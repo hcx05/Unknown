@@ -64,3 +64,14 @@ def test_show_lists_shares(home, tmp_path, capsys):
     main(["show", "10.0.0.5"])
     out = capsys.readouterr().out
     assert "share Dev" in out and "jdoe" in out and "[nxc-shares]" not in out
+
+
+def test_next_mentions_imported_shares_and_tags_once(home):
+    from foothold import advisor
+    main(["new", "S4", "--scope", "10.0.0.0/24"])
+    eng = store.load("S4")
+    nxc.merge(eng, nxc.parse(LOG))
+    eng.questions = ["Q1 哪個 share 可寫?"]
+    sug = [s for s in advisor.suggest(eng, include_blocked=True) if s.host == "10.0.0.5"]
+    assert any("已匯入" in s.text and s.topic_id == "smb-shares" for s in sug)
+    assert sum("〔題目" in s.text for s in sug) == 1

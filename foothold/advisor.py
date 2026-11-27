@@ -86,6 +86,7 @@ def question_focus(eng: Engagement) -> dict[str, list[str]]:
 def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool = False) -> list[Suggestion]:
     have = _have(eng)
     focus = question_focus(eng)
+    tagged: set[tuple[str, str]] = set()
     out: list[Suggestion] = []
     hosts = [h for h in eng.hosts if host_ip in (None, h.ip) and eng.in_scope(h.ip)]
     for h in hosts:
@@ -106,7 +107,12 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                 text = t.text
                 if pb.key in focus:
                     score += QUESTION_BONUS
-                    text += f"  〔題目:{focus[pb.key][0]}〕"
+                    if (h.ip, pb.key) not in tagged:   # tag once per host/service kind
+                        tagged.add((h.ip, pb.key))
+                        text += f"  〔題目:{focus[pb.key][0]}〕"
+                if t.id == "smb-shares" and svc.scripts.get("nxc-shares"):
+                    n = len(svc.scripts["nxc-shares"].splitlines())
+                    text += f"  (已匯入 {n} 個 share:foothold show {h.ip})"
                 if missing:
                     text += f"  (需先取得:{', '.join(missing)})"
                 out.append(

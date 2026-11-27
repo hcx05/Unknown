@@ -6,7 +6,9 @@ users, placeholder passwords). Nothing here touches the network.
 
 from __future__ import annotations
 
-from . import ingest
+import time
+
+from . import ingest, shell
 from .store import Engagement, list_names, save, set_current
 
 DEMO_NAME = "demo-lab"
@@ -17,14 +19,31 @@ FEROX = '200      GET       40l      120w     1500c http://10.10.10.5/admin\n301
 
 NETEXEC = 'SMB         10.10.10.5      445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:inlanefreight.local) (signing:False) (SMBv1:False)\nSMB         10.10.10.5      445    DC01             [-] inlanefreight.local\\bob:wrong STATUS_LOGON_FAILURE\nSMB         10.10.10.5      445    DC01             [+] inlanefreight.local\\svc_sql:Pass123 (Pwn3d!)\nWINRM       10.10.10.5      5985   DC01             [+] INLANEFREIGHT\\svc_sql:Pass123\nSMB         10.10.10.6      445    WS01             [+] INLANEFREIGHT\\admin:aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0\n'
 
+NETEXEC_SHARES = 'SMB         10.10.10.5      445    DC01             [+] inlanefreight.local\\svc_sql:Pass123\nSMB         10.10.10.5      445    DC01             [*] Enumerated shares\nSMB         10.10.10.5      445    DC01             Share           Permissions     Remark\nSMB         10.10.10.5      445    DC01             -----           -----------     ------\nSMB         10.10.10.5      445    DC01             ADMIN$                          Remote Admin\nSMB         10.10.10.5      445    DC01             IPC$            READ            Remote IPC\nSMB         10.10.10.5      445    DC01             Department      READ,WRITE      Team share\nSMB         10.10.10.5      445    DC01             SYSVOL          READ            Logon server share\nSMB         10.10.10.5      445    DC01             -Username-                    -Last PW Set-       -BadPW- -Description-\nSMB         10.10.10.5      445    DC01             administrator                 2026-01-01 10:00:00 0       Built-in account\nSMB         10.10.10.5      445    DC01             jjones                        2026-03-03 09:00:00 0\nSMB         10.10.10.5      445    DC01             [*] Enumerated 2 local users: INLANEFREIGHT\n'
+
+KERBRUTE = '2026/11/28 01:00:00 >  [+] VALID USERNAME:\t sbrown@INLANEFREIGHT.LOCAL\n2026/11/28 01:00:00 >  [+] VALID USERNAME:\t mholliday@INLANEFREIGHT.LOCAL\n'
+
+QUESTIONS = ("Q1 FTP 上那個檔案的名稱", "Q2 可寫 SMB share 的名稱", "Q3 user flag")
+
+
+def _history(t0: int) -> str:
+    """zsh extended history with commands a few minutes before t0."""
+    cmds = ("sudo nmap -sC -sV -oN scan.nmap 10.10.10.5", "feroxbuster -u http://10.10.10.5/",
+            "nxc smb 10.10.10.5 -u svc_sql -p 'Pass123' --shares", "ls -la")
+    return "".join(f": {t0 - 300 + 60 * i}:0;{c}\n" for i, c in enumerate(cmds))
+
 
 def build() -> Engagement:
     eng = Engagement(name=DEMO_NAME, scope=["10.10.10.0/24", "172.16.5.0/24"], platform="Foothold demo(虛構資料)")
     eng.log("engagement 建立", kind="milestone")
-    for name, text in (("scan.nmap", NMAP_NORMAL), ("ferox.txt", FEROX), ("nxc.log", NETEXEC)):
+    for name, text in (("scan.nmap", NMAP_NORMAL), ("ferox.txt", FEROX), ("nxc.log", NETEXEC),
+                       ("nxc-shares.log", NETEXEC_SHARES), ("kerbrute.txt", KERBRUTE)):
         ingest.ingest_text(eng, text, name)
-    eng.flags["user"] = "HTB{demo_user_flag}"
-    eng.log("flag user", kind="flag")
+    shell.merge(eng, shell.parse(_history(int(time.time()))))
+    eng.questions = list(QUESTIONS)
+    eng.flags[QUESTIONS[0]] = "note.txt"
+    eng.flags[QUESTIONS[2]] = "HTB{demo_user_flag}"
+    eng.log("flag Q3 user flag", kind="flag")
     return eng
 
 

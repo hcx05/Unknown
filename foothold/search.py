@@ -39,6 +39,14 @@ def search(eng: Engagement, needle: str, include_secrets: bool = False) -> list[
         chk("flag", label)
         if include_secrets:
             chk(f"flag {label}", val)
+    for u in eng.users:
+        chk(f"帳號({u.get('source', '')})", u.get("user"))
+    secrets = () if include_secrets else sorted({c.secret for c in eng.creds if len(c.secret) >= 4}, key=len, reverse=True)
+    for c in eng.shell:
+        text = c.get("cmd", "")
+        for sec in secrets:
+            text = text.replace(sec, "•" * 6)
+        chk(f"指令 {c.get('at', '')[:16].replace('T', ' ')}", text)
     for ev in eng.timeline:
         chk(f"時間線 {ev.at[:16].replace('T', ' ')}", ev.text)
     # de-dup (an IP matches both "host" and its own field)
