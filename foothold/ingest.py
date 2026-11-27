@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | nuclei | enum4linux-ng | bloodhound | hashdump | potfile | roast |
-  responder | ldif | smbmap | onesixtyone | netuser | rpcclient | kerbrute | nxc | web | None
+  responder | ldif | smbmap | showmount | onesixtyone | netuser | rpcclient | kerbrute | nxc | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from . import bloodhound, e4l, hashdump, ldif, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, users, web
+from . import bloodhound, e4l, hashdump, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, users, web
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -47,6 +47,8 @@ def detect(text: str) -> str | None:
         return "ldif"
     if smbmap.looks_like(text):
         return "smbmap"
+    if nfs.looks_like(text):
+        return "showmount"
     if snmp.looks_like(text):
         return "onesixtyone"
     if "User accounts for" in text and users.parse_netuser(text):
@@ -257,6 +259,15 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         counts = {t: sum(1 for _, tags in rows if t in tags and "disabled" not in tags) for t in ("asrep", "spn", "desc-pw")}
         extra = "".join(f" ｜ {label} {counts[t]}" for t, label in (("asrep", "不需預驗證"), ("spn", "有 SPN"), ("desc-pw", "⚠️ 描述疑似含密碼")) if counts[t])
         return f"ldap:帳號 {len(rows)}(新 {n})" + extra
+    if kind == "showmount":
+        st = nfs.merge(eng, nfs.parse(text))
+        eng.log(f"匯入 {name}(showmount):+{st['exports']} 匯出", kind="cmd")
+        line = f"showmount:新匯出 {st['exports']}"
+        if st["skipped_scope"]:
+            line += f" ｜ 略過 scope 外 {st['skipped_scope']}"
+        if st["unknown"]:
+            line += f" ｜ 找不到主機 {', '.join(st['unknown'])}(先匯入 nmap)"
+        return line
     if kind == "onesixtyone":
         st = snmp.merge(eng, snmp.parse(text))
         eng.log(f"匯入 {name}(onesixtyone):+{st['added']} community", kind="cmd")
@@ -284,7 +295,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、showmount -e)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:
