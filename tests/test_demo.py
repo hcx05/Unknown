@@ -28,3 +28,14 @@ def test_search_covers_users_and_cmds_without_leaking(home, capsys):
     hits = search(eng, "--shares")
     assert hits and all("Pass123" not in t for _, t in hits)
     assert any("Pass123" in t for _, t in search(eng, "--shares", include_secrets=True))
+
+
+def test_demo_has_local_and_roast():
+    from foothold import demo
+    from foothold.responder import uncracked
+    eng = demo.build()
+    h = eng.host("10.10.10.6")
+    keys = {x["key"] for x in h.local}
+    assert "group:docker" in keys and "suid:/opt/backup/run-backup" in keys
+    assert "svc_sql" not in uncracked(eng)  # svc_sql already has a password in the demo
+    assert any(c.kind == "krb5tgs" for c in eng.creds)
