@@ -1374,7 +1374,31 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+QUICKSTART = """Foothold:滲透測試/靶場進度戰情板(本機、無網路、不執行指令)
+
+開始:
+  foothold new <名稱> --scope 10.129.0.0/16   建立 engagement
+  foothold import scan.xml …                    匯入工具輸出(自動辨識)
+  foothold next                                 下一步(指向你的 Pentest-Note)
+  foothold demo                                 先看虛構示範
+
+全部指令:foothold -h"""
+
+
+def _bare() -> int:
+    from .store import get_current
+    cur = get_current()
+    if not cur:
+        print(QUICKSTART)
+        return 0
+    print(f"目前 engagement:{cur}")
+    print("  foothold board    一頁總覽\n  foothold next     下一步\n  foothold brief    給 Claude 讀的現況\n  foothold -h       全部指令")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    if (sys.argv[1:] if argv is None else argv) == []:
+        return _bare()
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)

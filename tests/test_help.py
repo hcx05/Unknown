@@ -36,3 +36,13 @@ def test_readme_documents_every_command():
     readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
     missing = [c for c in _subcommands() if f"`{c}" not in readme]
     assert not missing, f"README 沒寫到:{missing}"
+
+
+def test_bare_command_prints_quickstart(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    assert cli.main([]) == 0
+    assert "foothold new <名稱>" in capsys.readouterr().out
+    cli.main(["new", "q", "--scope", "10.0.0.0/24"])
+    capsys.readouterr()
+    assert cli.main([]) == 0
+    assert "目前 engagement:q" in capsys.readouterr().out
