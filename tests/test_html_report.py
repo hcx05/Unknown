@@ -72,3 +72,13 @@ def test_executive_summary(home):
     assert "攻擊路徑:" in summary and "題目:2/3" in summary
     page = html_report.render(eng)
     assert "<h2>摘要</h2>" in page and "<b><b>" not in page and "&lt;b&gt;SMB" in page
+
+
+def test_user_tag_line_in_reports():
+    from foothold import html_report, report, store
+    eng = store.Engagement(name="t", scope=["10.0.0.0/24"])
+    eng.users = [{"user": "mmorgan", "source": "x", "tags": ["asrep"]}, {"user": "old", "source": "x", "tags": ["asrep", "disabled"]},
+                 {"user": "svc_backup", "source": "x", "tags": ["desc-pw"]}]
+    line = report.user_tag_line(eng)
+    assert "不需預驗證 1(mmorgan)" in line and "old" not in line and "描述疑似含密碼 1(svc_backup)" in line
+    assert "帳號標記" in report.render(eng) and "mmorgan" in html_report.render(eng)

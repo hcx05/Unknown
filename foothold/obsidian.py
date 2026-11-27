@@ -216,7 +216,8 @@ def _timeline(eng: Engagement, reveal: bool = False) -> str:
         L.append(f"- `{short_time(ev.at)}` [{cell(ev.kind)}] {cell(ev.text)}")
     if eng.users:
         L += ["", "## 帳號名稱", ""]
-        L += [f"- {code(u['user'])} ({cell(u.get('source', ''))})" for u in eng.users]
+        L += [f"- {code(u['user'])} ({cell(u.get('source', ''))})" + (f" #{' #'.join(u['tags'])}" if u.get("tags") else "")
+              for u in eng.users]
     if eng.shell:
         secrets = set() if reveal else {c.secret for c in eng.creds if len(c.secret) >= 4}
         L += ["", "## 指令(shell 歷史)", ""]

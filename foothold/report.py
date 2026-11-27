@@ -26,6 +26,21 @@ def mask(secret: str) -> str:
     return f"{secret[0]}{'•' * (len(secret) - 2)}{secret[-1]}"
 
 
+TAG_ZH = {"asrep": "不需預驗證", "spn": "有 SPN", "admincount": "adminCount", "desc-pw": "描述疑似含密碼", "disabled": "停用"}
+
+
+def user_tag_line(eng) -> str:
+    """'不需預驗證 1(mmorgan) ｜ 有 SPN 2(…)' for tagged, enabled accounts."""
+    parts = []
+    for tag, label in TAG_ZH.items():
+        if tag == "disabled":
+            continue
+        names = [u["user"] for u in eng.users if tag in u.get("tags", []) and "disabled" not in u.get("tags", [])]
+        if names:
+            parts.append(f"{label} {len(names)}({', '.join(names[:5])}{'…' if len(names) > 5 else ''})")
+    return " ｜ ".join(parts)
+
+
 def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
     L: list[str] = []
     L.append(f"# {eng.name}")
@@ -46,6 +61,9 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
     L.append("> [!info] At a glance")
     L.append(f"> 主機 {nh} ｜ 開放服務 {ns} ｜ 憑證 {len(eng.creds)} ｜ finding {len(eng.findings)} ｜ flag {len(eng.flags)}"
              + (f" ｜ 帳號 {len(eng.users)}" if eng.users else ""))
+    tag_line = user_tag_line(eng)
+    if tag_line:
+        L.append(f"> 帳號標記:{cell(tag_line)}")
     L.append("")
 
     from .summary import SEV_ZH, executive, has_content
