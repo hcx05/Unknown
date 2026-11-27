@@ -192,7 +192,43 @@ def _linux_files(text: str, lines: list[str], out: dict[str, Clue]) -> None:
                 out.setdefault("path:dot", Clue("path:dot", "PATH 含目前目錄(. 或空項目)", LINUX + "PATH-Hijacking.md"))
 
 
+WIN_SHEET = "Cheatsheets/Windows-PrivEsc.md"
+# cmdkey /list:   "    Target: Domain:interactive=WS01\\bob"  followed by "    User: WS01\\bob"
+_CMDKEY = re.compile(r"^\s*Target:\s*(?:Domain|LegacyGeneric|Generic)[^\n]{0,200}$", re.M)
+_AIE = re.compile(r"AlwaysInstallElevated\s+REG_DWORD\s+0x1\b", re.I)
+# `wmic service get name,pathname` / sc qc: an unquoted executable path with a space before ".exe"
+_SVC_PATH = re.compile(r"(?<![\"'])\b([A-Za-z]:\\(?:[^\\\r\n\"]+\\)*[^\\\r\n\"]*\.exe)\b", re.I)
+
+
+def _windows_files(text: str, out: dict[str, Clue]) -> None:
+    if _CMDKEY.search(text) and re.search(r"(?im)^\s*User:\s*\S", text):
+        out.setdefault("win:cmdkey", Clue("win:cmdkey", "cmdkey 有已存的憑證(runas /savecred 候選)", WIN_SHEET))
+    # both hives must be set: two reg-query hits, or WinPEAS's two "set to 1 in HKLM/HKCU" lines
+    peas = set(re.findall(r"AlwaysInstallElevated set to 1 in (HKLM|HKCU)", text))
+    if len(_AIE.findall(text)) >= 2 or peas == {"HKLM", "HKCU"}:
+        out.setdefault("win:aie", Clue("win:aie", "AlwaysInstallElevated 在 HKLM 與 HKCU 都開啟", WIN_SHEET))
+    # only service listings: WinPEAS flags the line itself; wmic/sc output have a path header
+    if "No quotes and Space detected" in text:
+        svc_text = "\n".join(ln for ln in text.splitlines() if "No quotes and Space detected" in ln)
+    elif re.search(r"\bPathName\b|BINARY_PATH_NAME", text):
+        svc_text = text
+    else:
+        svc_text = ""
+    for m in _SVC_PATH.finditer(svc_text):
+        path = m.group(1)
+        low = path.lower()
+        if " " not in path or low.startswith("c:\\windows\\"):
+            continue
+        start = m.start(1)
+        if start > 0 and svc_text[start - 1] in "\"'":
+            continue
+        k = f"win:unquoted:{low[:120]}"
+        if len([x for x in out if x.startswith("win:unquoted:")]) < 5:
+            out.setdefault(k, Clue(k, f"服務路徑未加引號且含空白:{path[:120]}", WIN_SHEET))
+
+
 def _windows(text: str, out: dict[str, Clue]) -> None:
+    _windows_files(text, out)
     for line in text.splitlines():
         m = _PRIV_LINE.match(line.strip())
         if m and m.group(1) in WINDOWS_PRIVS:
@@ -224,5 +260,5 @@ def notes() -> set[str]:
                                  "Wildcard-Abuse.md", "Cron-Jobs.md", "Shadow-File-Cracking.md", "Editing-passwd-File.md",
                                  "Writable-systemd-Units.md", "Screen-Tmux-Hijacking.md", "PATH-Hijacking.md",
                                  "Kernel-Exploits.md", "Snap.md")}
-    refs |= {WINDOWS + "User-Privileges.md", WINDOWS + "Built-in-Groups.md"}
+    refs |= {WINDOWS + "User-Privileges.md", WINDOWS + "Built-in-Groups.md", WIN_SHEET}
     return refs

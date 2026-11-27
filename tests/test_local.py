@@ -228,3 +228,38 @@ def test_pspy_root_processes():
     assert "cron:/opt/scripts/backup.sh" in keys and "cron:tar-wildcard" in keys and "cron:/srv/clean.py" in keys
     assert keys["cron:/opt/scripts/backup.sh"].note.endswith("Cron-Jobs.md")
     assert not any("/home/dev" in k or "init" in k or "CRON" in k for k in keys)
+
+
+WIN_FILES = r"""
+C:\> cmdkey /list
+
+Currently stored credentials:
+
+    Target: Domain:interactive=WS01\administrator
+    Type: Domain Password
+    User: WS01\administrator
+
+C:\> reg query HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer
+    AlwaysInstallElevated    REG_DWORD    0x1
+C:\> reg query HKCU\SOFTWARE\Policies\Microsoft\Windows\Installer
+    AlwaysInstallElevated    REG_DWORD    0x1
+
+C:\> wmic service get name,pathname
+Name            PathName
+AppSvc          C:\Program Files\Lab App\Service Host\apphost.exe
+GoodSvc         "C:\Program Files\Good App\good.exe" -k
+Spooler         C:\Windows\System32\spoolsv.exe
+"""
+
+
+def test_windows_file_clues():
+    keys = {c.key for c in local.parse(WIN_FILES)}
+    assert {"win:cmdkey", "win:aie", r"win:unquoted:c:\program files\lab app\service host\apphost.exe"} <= keys
+    assert not any("good.exe" in k or "spoolsv" in k for k in keys)
+
+
+def test_windows_clues_need_context():
+    # a process list path with spaces, one hive only, no stored creds: nothing
+    text = ("Image Name   PID\nC:\\Program Files\\Windows Defender\\MsMpEng.exe 2001\n"
+            "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Installer\n    AlwaysInstallElevated    REG_DWORD    0x1\nHKCU query: not found\n")
+    assert not [c for c in local.parse(text) if c.key.startswith("win:")]
