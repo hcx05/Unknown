@@ -89,3 +89,10 @@ def test_suggestions_point_to_notes():
     nmap.merge(eng, nmap.parse_xml(NMAP_XML))
     smb = next(s for s in suggest(eng) if s.topic_id == "smb-shares")
     assert smb.note == "03-Services/SMB.md"
+
+
+def test_topic_note_overrides_playbook_note():
+    eng = Engagement(name="x", scope=["10.10.10.0/24"])
+    nmap.merge(eng, nmap.parse_xml(NMAP_XML))
+    vhost = next(s for s in suggest(eng) if s.topic_id == "http-vhost")
+    assert vhost.note == "02-Web/Fundamentals/Virtual-Hosts.md"

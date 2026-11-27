@@ -62,6 +62,7 @@ python -m foothold status
 | `status` | 摘要 |
 | `board` | 一頁總覽:主機 × 服務進度條 + 憑證可用矩陣 |
 | `cred-valid <id> <host> <service> [--remove]` | 記錄憑證在哪台哪個服務驗證可用(限 scope 內) |
+| `notes [--root PATH] [-v]` | 檢查建議指向的 Pentest-Note 筆記都存在(exit 0/4;自動找 `$FOOTHOLD_NOTES` 或隔壁 `../Pentest-Note`) |
 | `check <target>` | scope 閘門,exit 0=在範圍內 / 3=不在 |
 
 所有指令都吃 `-e <name>` 指定 engagement 而不改變目前選定的。

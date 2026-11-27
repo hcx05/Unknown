@@ -70,7 +70,7 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                 out.append(
                     Suggestion(
                         host=h.ip, service=label, topic_id=t.id,
-                        text=text, note=pb.note, phase=t.phase, score=score,
+                        text=text, note=kb.note_for(pb, t), phase=t.phase, score=score,
                     )
                 )
     out.sort(key=lambda s: (-s.score, s.host, s.service))

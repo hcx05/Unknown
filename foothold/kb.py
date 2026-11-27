@@ -23,6 +23,7 @@ class Topic:
     text: str            # what to look at, phrased as a goal not a command
     needs: tuple = ()
     phase: str = "enum"  # enum | auth
+    note: str = ""       # more specific note; falls back to the playbook note
 
 
 @dataclass(frozen=True)
@@ -72,18 +73,18 @@ PLAYBOOKS: tuple[Playbook, ...] = (
         "02-Web/README.md",
         (
             Topic("http-tech", "技術棧與框架指紋"),
-            Topic("http-vhost", "redirect 到網域名時把 hostname 加進 hosts,找 vhost"),
+            Topic("http-vhost", "redirect 到網域名時把 hostname 加進 hosts,找 vhost", note="02-Web/Fundamentals/Virtual-Hosts.md"),
             Topic("http-content", "目錄/檔案列舉、robots.txt、原始碼與版控外洩"),
-            Topic("http-cms", "CMS/套件版本對照漏洞"),
+            Topic("http-cms", "CMS/套件版本對照漏洞", note="02-Web/CMS/README.md"),
             Topic("http-login", "登入頁試預設與已知帳密", needs=("creds",), phase="auth"),
         ),
     ),
     Playbook(
         "kerberos", "Kerberos", (88,), ("kerberos-sec", "kerberos"), "07-Active-Directory/README.md",
         (
-            Topic("krb-users", "使用者列舉", needs=("domain",)),
-            Topic("krb-asrep", "AS-REP Roasting(免認證)", needs=("domain",)),
-            Topic("krb-roast", "Kerberoasting", needs=("creds", "domain"), phase="auth"),
+            Topic("krb-users", "使用者列舉", needs=("domain",), note="07-Active-Directory/Enumeration/Initial-Enumeration.md"),
+            Topic("krb-asrep", "AS-REP Roasting(免認證)", needs=("domain",), note="07-Active-Directory/Credential-Attacks/Kerberos/Kerberos-Attacks.md"),
+            Topic("krb-roast", "Kerberoasting", needs=("creds", "domain"), phase="auth", note="07-Active-Directory/Credential-Attacks/Kerberos/Roasting/Kerberoasting-from-Linux.md"),
         ),
     ),
     Playbook(
@@ -109,8 +110,8 @@ PLAYBOOKS: tuple[Playbook, ...] = (
     Playbook(
         "ldap", "LDAP", (389, 636, 3268, 3269), ("ldap", "ldaps"), "07-Active-Directory/README.md",
         (
-            Topic("ldap-anon", "匿名綁定,抓命名上下文與使用者"),
-            Topic("ldap-dump", "帶憑證匯出目錄", needs=("creds",), phase="auth"),
+            Topic("ldap-anon", "匿名綁定,抓命名上下文與使用者", note="07-Active-Directory/Fundamentals/LDAP.md"),
+            Topic("ldap-dump", "帶憑證匯出目錄", needs=("creds",), phase="auth", note="07-Active-Directory/Enumeration/Credentialed-Enumeration-Linux.md"),
         ),
     ),
     Playbook(
@@ -182,3 +183,19 @@ def for_service(port: int, name: str = "") -> Playbook | None:
 
 def known() -> dict:
     return {pb.key: pb.title for pb in PLAYBOOKS}
+
+
+def note_for(pb: Playbook, topic: Topic) -> str:
+    return topic.note or pb.note
+
+
+def all_notes() -> list[tuple[str, str]]:
+    """[(owner id, note path)] for every distinct note referenced."""
+    seen: dict[str, str] = {}
+    for pb in PLAYBOOKS:
+        if pb.note:
+            seen.setdefault(pb.note, pb.key)
+        for t in pb.topics:
+            if t.note:
+                seen.setdefault(t.note, t.id)
+    return sorted(((owner, path) for path, owner in seen.items()), key=lambda x: x[1])

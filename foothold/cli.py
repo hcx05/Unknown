@@ -226,6 +226,32 @@ def cmd_cred_valid(a) -> int:
     return 0
 
 
+def notes_root(explicit: str | None = None) -> Path | None:
+    """Locate the Pentest-Note repo: --root, $FOOTHOLD_NOTES, or a sibling ../Pentest-Note."""
+    import os
+    for cand in (explicit, os.environ.get("FOOTHOLD_NOTES"), "../Pentest-Note", "Pentest-Note"):
+        if cand and Path(cand).expanduser().is_dir():
+            return Path(cand).expanduser().resolve()
+    return None
+
+
+def cmd_notes(a) -> int:
+    """Check that every note Foothold points to exists in the user's Pentest-Note."""
+    from . import kb
+    root = notes_root(a.root)
+    if root is None:
+        return _err("找不到 Pentest-Note;用 --root 或設 FOOTHOLD_NOTES。")
+    missing = 0
+    for owner, rel in kb.all_notes():
+        ok = (root / rel).is_file()
+        missing += not ok
+        if a.verbose or not ok:
+            print(f"{'✓' if ok else '✗ 缺'}  {rel}  ({owner})")
+    total = len(kb.all_notes())
+    print(f"{root}:{total - missing}/{total} 篇筆記存在")
+    return 0 if missing == 0 else 4
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     text = report.render(eng, reveal=a.reveal)
@@ -294,6 +320,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("report", help="產生 Markdown 報告")
     sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true", help="顯示明文密碼/雜湊"); sp.set_defaults(func=cmd_report)
+
+    sp = sub.add_parser("notes", help="檢查建議指向的 Pentest-Note 筆記是否都存在(exit 0/4)")
+    sp.add_argument("--root"); sp.add_argument("-v", "--verbose", action="store_true"); sp.set_defaults(func=cmd_notes)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p

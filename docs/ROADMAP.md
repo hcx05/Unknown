@@ -15,6 +15,7 @@
 - [x] Claude 訂閱 skill(非 API)。(2026-11-28)
 - [x] `board` 一頁總覽:主機 × 服務進度條、已拿下主機標記。(2026-11-28)
 - [x] 憑證可用矩陣:`cred-valid <id> <host> <service>`(scope 檢查),board 與報告都會出表。(2026-11-28)
+- [x] Topic 級精確筆記(vhost、CMS、AS-REP、Kerberoasting、LDAP…)與 `notes` 連結檢查;目前對真實 Pentest-Note 23/23 存在。(2026-11-28)
 
 ## 待辦(依價值排序)
 
@@ -23,7 +24,6 @@
 - [ ] 偵測常見 foothold pattern 並升級為 finding 提示(例:SMB signing off + 有 hash → relay 候選)。
 - [ ] HTML 報告(單檔、可離線開),沿用 Pentest-Note 的視覺風格。
 - [ ] `foothold watch <scan-dir>`:監看資料夾,新 nmap 檔自動 import(仍不主動掃描)。
-- [ ] 與 Pentest-Note 的雙向連結檢查:`kb.py` 指到的筆記檔若在隔壁 repo 不存在就警告。
 - [ ] 多主機/網段的拓撲與樞紐(pivot)標記。
 - [ ] `export`:把 engagement 匯成可貼進 Obsidian 的多檔結構。
 

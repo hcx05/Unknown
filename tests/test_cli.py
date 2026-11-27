@@ -100,3 +100,20 @@ def test_board_and_cred_matrix(home, tmp_path, capsys):
 
     run(["cred-valid", "1", "10.10.10.5", "smb", "--remove"], capsys)
     assert store.load("B").creds[0].valid_on == []
+
+
+def test_notes_check(home, tmp_path, capsys):
+    from foothold import kb
+    root = tmp_path / "Pentest-Note"
+    notes = kb.all_notes()
+    for _, rel in notes[:-1]:
+        f = root / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("# x\n", encoding="utf-8")
+    code, out, _ = run(["notes", "--root", str(root)], capsys)
+    assert code == 4 and "✗" in out and notes[-1][1] in out
+    last = root / notes[-1][1]
+    last.parent.mkdir(parents=True, exist_ok=True)
+    last.write_text("# x\n", encoding="utf-8")
+    code, out, _ = run(["notes", "--root", str(root)], capsys)
+    assert code == 0
