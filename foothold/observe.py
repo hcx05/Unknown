@@ -25,7 +25,12 @@ NOTES = (
     "03-Services/NFS.md",
     "02-Web/README.md",
     "03-Services/SMB.md",
+    "07-Active-Directory/Credential-Attacks/Kerberos/Kerberos-Attacks.md",
+    "07-Active-Directory/Credential-Attacks/Default-Password-Policy.md",
 )
+
+POLICY_NOTE = "07-Active-Directory/Credential-Attacks/Default-Password-Policy.md"
+ASREP_NOTE = "07-Active-Directory/Credential-Attacks/Kerberos/Kerberos-Attacks.md"
 
 DEFAULT_SHARES = {"ipc$", "netlogon", "sysvol", "print$", "admin$", "c$"}
 
@@ -56,6 +61,37 @@ class Observation:
 
 def _valid_hostname(s: str) -> bool:
     return bool(_HOST_RE.match(s)) and not s.startswith("*")
+
+
+def _directory(eng: Engagement) -> list[Observation]:
+    """Findings from domain-level facts (user tags, password policy, host tags)."""
+    out: list[Observation] = []
+    dc = next((h.ip for h in eng.hosts if any(s.port == 88 for s in h.services)), "")
+    asrep = [u["user"] for u in eng.users if "asrep" in u.get("tags", []) and "disabled" not in u.get("tags", [])]
+    if asrep:
+        out.append(Observation(
+            key="domain|asrep", kind="finding", host=dc, title="帳號不需 Kerberos 預驗證", severity="medium",
+            detail="啟用中的帳號設了 DONT_REQ_PREAUTH:" + "、".join(asrep[:10]) + ("…" if len(asrep) > 10 else "") + "(來源:BloodHound)",
+            note=ASREP_NOTE,
+        ))
+    pol = eng.policy or {}
+    if pol.get("lockout_threshold") == 0:
+        out.append(Observation(
+            key="domain|no-lockout", kind="finding", host=dc, title="未設定帳號鎖定", severity="medium",
+            detail="網域密碼政策的鎖定門檻為 0/None,密碼噴灑與暴力猜測不受限制", note=POLICY_NOTE,
+        ))
+    if isinstance(pol.get("min_length"), int) and 0 <= pol["min_length"] < 8:
+        out.append(Observation(
+            key="domain|short-password", kind="finding", host=dc, title="密碼最短長度過短", severity="low",
+            detail=f"網域密碼政策最短長度 {pol['min_length']} 字元", note=POLICY_NOTE,
+        ))
+    for h in eng.hosts:
+        if "unconstrained-delegation" in h.tags and not any(s.port == 88 for s in h.services):
+            out.append(Observation(
+                key=f"{h.ip}|unconstrained", kind="finding", host=h.ip, title="非 DC 主機啟用無限制委派", severity="high",
+                detail="BloodHound 標記 unconstraineddelegation(DC 預設如此,其他主機不應該)",
+            ))
+    return out
 
 
 def observe(eng: Engagement) -> list[Observation]:
@@ -133,6 +169,7 @@ def observe(eng: Engagement) -> list[Observation]:
                             title=f"偵測到 AD 網域 {dom}", detail=f"{s.key} {script}",
                             action=("domain", dom),
                         ))
+    out.extend(_directory(eng))
     # de-duplicate by key, keep first
     seen, uniq = set(), []
     for o in out:
