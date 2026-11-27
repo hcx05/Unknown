@@ -60,6 +60,7 @@ foothold notes                         # 檢查建議指向的筆記都存在
 - 要寫 writeup → `foothold writeup --out <檔>` 產骨架,再依對話內容與時間線把 `<!-- TODO -->` 補成使用者的風格(繁中、先講結論、背景→偵察→步驟→攻擊鏈→學習重點→防禦);事實只用 engagement 裡有的,不要編造指令輸出;flag 保持遮蔽除非使用者要明文。
 - HTB Academy:使用者貼題目 → 存檔後 `question import <檔>`(認得頁面上的 `+ 1 …` 題目行),或 `question add` 逐題登錄;答出來就 `flag Q<n> <答案>`;`next` 會把題目提到的服務排前面(標〔題目:…〕)。
 - 使用者貼本機列舉輸出(id、sudo -l、getcap、SUID 清單、whoami /priv、cmdkey /list、wmic service、pspy,或 LinPEAS/WinPEAS 存檔)→ 存檔後 `local <IP> <檔>`,解釋每條線索並帶出筆記路徑;不要自己補利用步驟,讓使用者讀筆記。
+- 要離線破解 → `foothold creds --uncracked --export <資料夾>` 依類型輸出雜湊檔;模式與指令看使用者的筆記。
 - 破解完 → 請使用者把 hashcat potfile 存檔後 `import`;Foothold 會把密碼對回帳號,Responder、Kerberoast、AS-REP 雜湊也會自動結案(`creds --uncracked` 看剩下哪些)。不要代為破解。
 - `observe` 提議「帳號描述欄疑似含密碼」或「SNMP 輸出洩漏疑似帳密」時,內容 Foothold 不存;請使用者回原始輸出確認,不要猜密碼。
 - 寫 writeup 前 → 建議先 `cmds import`,讓指令區塊用使用者真的打過的指令,而不是你編的。

@@ -78,7 +78,7 @@ foothold writeup --out writeup.md      # 答案表、偵察、步驟、攻擊鏈
 | `watch <dir> [--interval 5] [--once]` | 監看資料夾,新檔/改過的檔自動匯入(只讀檔,不執行工具;寫到一半的檔下次再試) |
 | `import-web` / `import-nxc` | 指定格式的匯入(通常直接用 `import` 即可)。Web: feroxbuster / gobuster dir / ffuf JSON;有線索的路徑(`.git`、`wp-`、API…)會指向筆記 |
 | `cred <user> [secret] [--kind --domain --source]` | 記錄憑證 |
-| `creds [--kind K] [--uncracked] [--reveal]` | 列出憑證(預設遮蔽);`--uncracked` 只列還沒破出明文的雜湊 |
+| `creds [--kind K] [--uncracked] [--reveal] [--export DIR]` | 列出憑證(預設遮蔽);`--uncracked` 只列還沒破出明文的雜湊;`--export` 依類型寫成雜湊檔(0600、不覆蓋)給你離線破解 |
 | `finding <title> [--severity --host --detail]` | 記錄 finding |
 | `flag <label> <value>` / `note <text…> [--host IP]` | 記 flag / 時間線筆記(可綁主機) |
 | `question [add/rm] <題目…>` / `question import <檔/->` | HTB Academy 題目登錄與進度(`import` 直接吃頁面上複製的題目區);答案用 `flag Q2 <答案>`,`next` 會把題目提到的服務排前面 |
