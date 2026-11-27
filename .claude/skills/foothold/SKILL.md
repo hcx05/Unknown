@@ -24,7 +24,7 @@ foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
 foothold question import q.txt         # HTB Academy:貼上題目區 → Q1、Q2…;答案用 flag Q1 <答案>
 foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxbuster / gobuster(--url) / ffuf JSON / NetExec(含 --shares --users --pass-pol)
                                        # / kerbrute / BloodHound users·computers(.json 或 zip) / enum4linux-ng -oJ / smbmap / rpcclient / ldapsearch LDIF
-                                       # / onesixtyone / showmount -e / dig axfr / smtp-user-enum / net user / lookupsid·--rid-brute / ffuf·gobuster vhost / gobuster dns
+                                       # / onesixtyone / showmount -e / dig axfr / smtp-user-enum / net user / lookupsid·--rid-brute / GetADUsers / ffuf·gobuster vhost / gobuster dns
                                        # / Responder / Nuclei -jsonl / secretsdump / Kerberoast·AS-REP·IPMI 雜湊 / hashcat potfile
                                        # / WhatWeb / WPScan(文字或 JSON) / Metasploit *_login / hydra(成功登入 → 已驗證憑證)
 foothold watch ./scans                 # 監看資料夾,新檔自動匯入

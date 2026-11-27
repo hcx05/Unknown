@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 impacket GetADUsers 表格:帳號進名單。
 - `import` 認得 RID 列舉(impacket-lookupsid、NetExec `--rid-brute`):使用者帳號進名單,群組與電腦帳號略過。
 - `import` 認得 WhatWeb:技術與版本掛到 HTTP 服務;`next` 的 CMS 步驟認出 WordPress/Drupal 時直接指向那份筆記。
 - `import` 認得 WPScan(主控台或 JSON):版本與外掛摘要掛到 HTTP 服務,帳號進名單,有效登入記為憑證;`observe` 提議兩種 WordPress finding;`next` 的 CMS 步驟會提到已匯入。
