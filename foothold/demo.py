@@ -21,6 +21,8 @@ NETEXEC = 'SMB         10.10.10.5      445    DC01             [*] Windows Serve
 
 NETEXEC_SHARES = 'SMB         10.10.10.5      445    DC01             [+] inlanefreight.local\\svc_sql:Pass123\nSMB         10.10.10.5      445    DC01             [*] Enumerated shares\nSMB         10.10.10.5      445    DC01             Share           Permissions     Remark\nSMB         10.10.10.5      445    DC01             -----           -----------     ------\nSMB         10.10.10.5      445    DC01             ADMIN$                          Remote Admin\nSMB         10.10.10.5      445    DC01             IPC$            READ            Remote IPC\nSMB         10.10.10.5      445    DC01             Department      READ,WRITE      Team share\nSMB         10.10.10.5      445    DC01             SYSVOL          READ            Logon server share\nSMB         10.10.10.5      445    DC01             -Username-                    -Last PW Set-       -BadPW- -Description-\nSMB         10.10.10.5      445    DC01             administrator                 2026-01-01 10:00:00 0       Built-in account\nSMB         10.10.10.5      445    DC01             jjones                        2026-03-03 09:00:00 0\nSMB         10.10.10.5      445    DC01             [*] Enumerated 2 local users: INLANEFREIGHT\n'
 
+WHATWEB = "http://10.10.10.5 [200 OK] nginx[1.18.0], JQuery[3.5.1], MetaGenerator[WordPress 5.8], Title[Inlanefreight Blog], WordPress[5.8]\n"
+
 KERBRUTE = '2026/11/28 01:00:00 >  [+] VALID USERNAME:\t sbrown@INLANEFREIGHT.LOCAL\n2026/11/28 01:00:00 >  [+] VALID USERNAME:\t mholliday@INLANEFREIGHT.LOCAL\n'
 
 # fictional Kerberoast hash (random hex, not a real ticket)
@@ -47,7 +49,7 @@ def build() -> Engagement:
     eng = Engagement(name=DEMO_NAME, scope=["10.10.10.0/24", "172.16.5.0/24"], platform="Foothold demo(虛構資料)")
     eng.log("engagement 建立", kind="milestone")
     for name, text in (("scan.nmap", NMAP_NORMAL), ("ferox.txt", FEROX), ("nxc.log", NETEXEC),
-                       ("nxc-shares.log", NETEXEC_SHARES), ("kerbrute.txt", KERBRUTE)):
+                       ("nxc-shares.log", NETEXEC_SHARES), ("kerbrute.txt", KERBRUTE), ("whatweb.txt", WHATWEB)):
         ingest.ingest_text(eng, text, name)
     ingest.ingest_text(eng, ROAST, "spns.txt")
     linux = eng.host("10.10.10.6")

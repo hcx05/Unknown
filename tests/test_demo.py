@@ -39,3 +39,10 @@ def test_demo_has_local_and_roast():
     assert "group:docker" in keys and "suid:/opt/backup/run-backup" in keys
     assert "svc_sql" not in uncracked(eng)  # svc_sql already has a password in the demo
     assert any(c.kind == "krb5tgs" for c in eng.creds)
+
+
+def test_demo_cms_step_points_at_wordpress_note():
+    from foothold import advisor, demo
+    eng = demo.build()
+    cms = [s for s in advisor.suggest(eng, host_ip="10.10.10.5") if s.topic_id == "http-cms" and s.service.startswith("80/")]
+    assert cms and cms[0].note == "02-Web/CMS/WordPress.md"
