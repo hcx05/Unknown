@@ -40,3 +40,8 @@ def test_import_links_cracked_passwords(home, capsys):
 def test_detect_does_not_steal_other_formats():
     assert ingest.detect("Nmap scan report for 10.0.0.1\n22/tcp open ssh\n") == "nmap"
     assert ingest.detect("just some notes\nabc:def\n") is None
+
+
+def test_hex_plaintext_decoded():
+    rows = potfile.parse("31d6cfe0d16ae931b73c59d7e0c089c0:$HEX[50407373e5af86e7a2bc]\n")
+    assert rows[0][3] == "P@ss密碼"

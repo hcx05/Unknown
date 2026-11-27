@@ -20,7 +20,16 @@ _NT = re.compile(r"^([0-9a-fA-F]{32}):(.*)$")
 _TGS = re.compile(r"^\$krb5tgs\$\d+\$\*([^$*:]{1,128})\$([^$*:]{1,253})\$[^*]*\*\$[0-9a-fA-F]+\$[0-9a-fA-F]+:(.*)$")
 _ASREP = re.compile(r"^\$krb5asrep\$\d+\$([^@:$]{1,128})@([^:$]{1,253}):[0-9a-fA-F]+\$[0-9a-fA-F]+:(.*)$")
 _NETNTLM = re.compile(r"^([^:\s]{1,128})::([^:\s]{1,253}):[0-9a-fA-F]{16}:[0-9a-fA-F]{32}:[0-9a-fA-F]+:(.*)$")
+_HEXPLAIN = re.compile(r"^\$HEX\[([0-9a-fA-F]*)\]$")
 _USER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._$-]{0,127}$")
+
+
+def _plain(s: str) -> str:
+    """hashcat writes plaintexts containing ':' or non-ASCII as $HEX[..]."""
+    m = _HEXPLAIN.match(s)
+    if m and len(m.group(1)) % 2 == 0:
+        return bytes.fromhex(m.group(1)).decode("utf-8", errors="replace")
+    return s
 
 
 def parse(text: str) -> list[tuple[str, str, str, str]]:
@@ -32,9 +41,9 @@ def parse(text: str) -> list[tuple[str, str, str, str]]:
             m = rx.match(line)
             if m:
                 if kind == "nt":
-                    out.append((kind, m.group(1).lower(), "", m.group(2)))
+                    out.append((kind, m.group(1).lower(), "", _plain(m.group(2))))
                 elif _USER.match(m.group(1)):
-                    out.append((kind, m.group(1), m.group(2), m.group(3)))
+                    out.append((kind, m.group(1), m.group(2), _plain(m.group(3))))
                 break
     return out
 
