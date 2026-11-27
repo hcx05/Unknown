@@ -65,6 +65,54 @@ def parse_ffuf_json(text: str) -> list[Hit]:
     return out
 
 
+_VHOST_RE = re.compile(r"^(?=.{1,253}$)(?!-)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+$")
+
+
+def parse_ffuf_vhosts(text: str) -> list[tuple[str, int, str]]:
+    """[(target host, port, vhost)] from an ffuf JSON run that fuzzed the Host
+    header (`-H "Host: FUZZ.example.htb"`). Empty for ordinary path fuzzing."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return []
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        return []
+    cmd = data.get("commandline") if isinstance(data.get("commandline"), str) else ""
+    fuzz_host = bool(re.search(r"(?i)host:\s*\S*FUZZ", cmd))
+    out = []
+    for r in data["results"]:
+        if not isinstance(r, dict) or not isinstance(r.get("url"), str) or not isinstance(r.get("host"), str):
+            continue
+        try:
+            u = urlsplit(r["url"])
+            target, port = u.hostname or "", u.port or (443 if u.scheme == "https" else 80)
+        except ValueError:
+            continue
+        vhost = r["host"].split(":")[0].strip().lower().rstrip(".")
+        if (fuzz_host or vhost != target.lower()) and _VHOST_RE.match(vhost) and vhost != target.lower():
+            if (target, port, vhost) not in out:
+                out.append((target, port, vhost))
+    return out
+
+
+def merge_vhosts(eng: Engagement, rows: list[tuple[str, int, str]]) -> dict:
+    st = {"added": 0, "skipped_scope": 0, "unknown_host": set(), "names": []}
+    for target, _port, vhost in rows:
+        if not eng.in_scope(target):
+            st["skipped_scope"] += 1
+            continue
+        ip = _resolve_host(eng, target)
+        if ip is None:
+            st["unknown_host"].add(target)
+            continue
+        h = eng.host(ip)
+        if vhost not in h.hostnames:
+            h.hostnames.append(vhost)
+            st["added"] += 1
+            st["names"].append(vhost)
+    return st
+
+
 def parse(text: str, base: str | None = None) -> tuple[str, list[Hit]]:
     """Auto-detect the format. Returns (format name, hits)."""
     stripped = text.lstrip()

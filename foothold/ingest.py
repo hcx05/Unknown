@@ -119,6 +119,17 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if st["out_of_scope"]:
             line += f" ｜ 略過 scope 外 {len(st['out_of_scope'])}"
         return line
+    if kind == "web" and web.parse_ffuf_vhosts(text):
+        st = web.merge_vhosts(eng, web.parse_ffuf_vhosts(text))
+        eng.log(f"匯入 {name}(ffuf vhost):+{st['added']} 主機名", kind="cmd")
+        line = f"ffuf vhost:新主機名 {st['added']}" + (f"({', '.join(st['names'][:5])})" if st["names"] else "")
+        if st["added"]:
+            line += "(foothold hosts 產生 /etc/hosts 行)"
+        if st["skipped_scope"]:
+            line += f" ｜ 略過 scope 外 {st['skipped_scope']}"
+        if st["unknown_host"]:
+            line += f" ｜ 找不到主機:{', '.join(sorted(st['unknown_host']))}"
+        return line
     if kind == "web":
         fmt, hits = web.parse(text, base=base_url)
         st = web.merge(eng, hits)

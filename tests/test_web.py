@@ -94,3 +94,23 @@ def test_malformed_port_does_not_abort_import():
     eng = _eng()
     st = web.merge(eng, [web.Hit("http://10.10.10.5:99999/x", 200), web.Hit("http://10.10.10.5/ok", 200)])
     assert st["added"] == 1
+
+
+def test_ffuf_vhost_fuzzing():
+    import json
+
+    from foothold import ingest, nmap, store, web
+    doc = {"commandline": "ffuf -w subdomains.txt:FUZZ -u http://10.0.0.1/ -H 'Host: FUZZ.academy.htb' -fs 986",
+           "results": [{"input": {"FUZZ": "admin"}, "status": 200, "length": 0, "url": "http://10.0.0.1/", "host": "admin.academy.htb"},
+                       {"input": {"FUZZ": "bad"}, "status": 200, "length": 0, "url": "http://10.0.0.1/", "host": "bad\x1b.academy.htb"},
+                       {"input": {"FUZZ": "x"}, "status": 200, "length": 0, "url": "http://10.9.9.9/", "host": "x.academy.htb"}]}
+    text = json.dumps(doc)
+    assert web.parse_ffuf_vhosts(text) == [("10.0.0.1", 80, "admin.academy.htb"), ("10.9.9.9", 80, "x.academy.htb")]
+    eng = store.Engagement(name="v", scope=["10.0.0.0/24"])
+    nmap.merge(eng, nmap.parse_normal("Nmap scan report for 10.0.0.1\nPORT STATE SERVICE\n80/tcp open http\n"))
+    line = ingest.ingest_text(eng, text, "vhosts.json")
+    assert line.startswith("ffuf vhost:新主機名 1(admin.academy.htb)") and "略過 scope 外 1" in line
+    assert "admin.academy.htb" in eng.host("10.0.0.1").hostnames
+    # ordinary path fuzzing is unaffected
+    paths = {"commandline": "ffuf -u http://10.0.0.1/FUZZ", "results": [{"status": 200, "length": 5, "url": "http://10.0.0.1/admin", "host": "10.0.0.1"}]}
+    assert web.parse_ffuf_vhosts(json.dumps(paths)) == []
