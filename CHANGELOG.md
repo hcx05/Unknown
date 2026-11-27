@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Markdown 與 HTML 報告在主機區塊列出網站指紋(WhatWeb 技術、WPScan 摘要)。
 - `next` 每一步下方列出 Foothold 讀得懂的工具輸出(只列名稱,`-q` 隱藏),跑完直接 import 回來。
 - `import` 認得 ldapdomaindump `domain_users.json`:帳號與五種標記,群組與電腦帳號略過。
 - `import` 認得 impacket GetADUsers 表格:帳號進名單。
