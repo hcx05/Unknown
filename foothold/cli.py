@@ -213,16 +213,19 @@ def cmd_import_nxc(a) -> int:
     path = Path(a.file)
     if not path.exists():
         return _err(f"找不到檔案 {path}")
-    rows = nxc.parse(path.read_text(encoding="utf-8", errors="replace"))
-    if not rows:
+    from . import users
+    text = path.read_text(encoding="utf-8", errors="replace")
+    rows, urows = nxc.parse(text), users.parse_nxc(text)
+    if not rows and not urows:
         return _err("沒有可辨識的 NetExec/CrackMapExec 行")
     st = nxc.merge(eng, rows)
+    st["users"], _ = users.merge_nxc(eng, urows)
     eng.log(f"匯入 {path.name}(netexec):+{st['creds_new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
     for who in st["admin"]:
         eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")
     save(eng)
     print(f"✓ 匯入 {path.name}:{len(rows)} 行")
-    print(f"  新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 主機/網域/簽章資訊 {st['facts']} ｜ share {st['shares']}")
+    print(f"  新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 主機/網域/簽章資訊 {st['facts']} ｜ share {st['shares']} ｜ 新帳號 {st['users']}")
     for who in st["admin"]:
         print(f"  ★ 管理員權限:{who}")
     if st["out_of_scope"]:
@@ -863,6 +866,36 @@ def cmd_stats(a) -> int:
     return 0
 
 
+def cmd_users(a) -> int:
+    from . import users
+    eng = _resolve(a.engagement)
+    if a.action == "add":
+        bad = [n for n in a.names if not users.valid(n)]
+        if bad:
+            return _err(f"帳號名稱格式不對:{', '.join(bad)}")
+        n = users.merge(eng, a.names, "manual")
+        save(eng)
+        print(f"✓ 新增 {n} 個帳號;共 {len(eng.users)}")
+        return 0
+    if a.action == "rm":
+        n = users.remove(eng, a.names)
+        save(eng)
+        print(f"✓ 移除 {n} 個帳號")
+        return 0
+    rows = users.all_names(eng)
+    if a.plain:
+        for name, _src in rows:
+            print(name)
+        return 0
+    if not rows:
+        print("(沒有帳號;import NetExec --users 或 kerbrute 輸出,或 `foothold users add 名稱…`)")
+        return 0
+    print(f"帳號 {len(rows)}(只有名稱,不含密碼;--plain 一行一個)")
+    for name, src in rows:
+        print(f"  {name:<24} {src}")
+    return 0
+
+
 def cmd_question(a) -> int:
     eng = _resolve(a.engagement)
     if a.action == "add":
@@ -1058,6 +1091,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("stats", help="跨所有 engagement 的學習統計(到第一組憑證/flag/管理員的耗時、常見服務與 finding)")
     sp.add_argument("--platform", help="只看某平台,例如 HTB"); sp.set_defaults(func=cmd_stats)
+
+    sp = sub.add_parser("users", help="收集到的帳號名稱:add <名稱…> / rm <名稱…> / (無參數)列出;--plain 一行一個")
+    sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "rm"])
+    sp.add_argument("names", nargs="*"); sp.add_argument("--plain", action="store_true")
+    sp.set_defaults(func=cmd_users)
 
     sp = sub.add_parser("question", help="HTB Academy 題目:add <label…> / rm <label…> / (無參數)進度;答案用 flag <label> <答案>")
     sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "rm"])

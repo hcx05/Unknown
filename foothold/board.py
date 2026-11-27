@@ -62,7 +62,7 @@ def render(eng: Engagement, stream=None) -> str:
     L.append(c("1", title))
     L.append(f"scope {', '.join(eng.scope) or c('31', '(空 — 什麼都未授權)')}"
              + (f"   domain {eng.domain}" if eng.domain else ""))
-    L.append(f"creds {len(eng.creds)}   findings {len(eng.findings)}   flags {len(eng.flags)}"
+    L.append(f"creds {len(eng.creds)}   users {len(eng.users)}   findings {len(eng.findings)}   flags {len(eng.flags)}"
              + (f"  ({', '.join(eng.flags)})" if eng.flags else ""))
     if eng.questions:
         done_q = sum(1 for q in eng.questions if eng.flags.get(q))

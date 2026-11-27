@@ -44,10 +44,10 @@
 - [x] `question`:HTB Academy 題目登錄與進度(board、writeup 答案表依題序、未答標 TODO;報告、Obsidian 勾選清單、`stats` 也顯示)。(2026-11-28)
 - [x] NetExec `--shares`:share 依登入帳號(或匿名)記到 SMB 服務,`show` 列出;`observe` 提議「SMB share 可寫」「SMB 匿名可讀 share」。(2026-11-28)
 - [x] `next` 依未答題目的關鍵字(SMB、Kerberoast、NFS…)把對應服務排前面並標〔題目:…〕。(2026-11-28)
+- [x] `users`:從 NetExec `--users`(新舊兩種表格)、kerbrute userenum 收集帳號名稱(不含密碼),`--plain` 一行一個;憑證的帳號一併列出。(2026-11-28)
 
 ## 待辦(依價值排序)
 
-1. 使用者名單:從 NetExec `--users`、kerbrute `VALID USERNAME` 收集帳號,`users` 列出/匯出成清單(只存名稱與來源)。
 
 ## 不做
 

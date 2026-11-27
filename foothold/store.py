@@ -133,6 +133,7 @@ class Engagement:
     ingested: dict = field(default_factory=dict)  # watched file path -> sha256
     timer: dict = field(default_factory=dict)  # {"started", "deadline"} ISO times
     questions: list = field(default_factory=list)  # ordered question labels; answers live in flags
+    users: list = field(default_factory=list)      # [{"user", "source"}] account names, no secrets
     created: str = field(default_factory=now_iso)
     schema: int = SCHEMA_VERSION
 

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `question`:登錄 HTB Academy 題目;`board` 顯示進度與待答,writeup 答案表依題目順序、未答標 TODO;Markdown/HTML 報告、Obsidian(勾選清單)、`stats` 都顯示題目進度。
+- `users`:匯入 NetExec `--users` 與 kerbrute 的帳號名稱,`users --plain` 輸出清單。
 - `next` 依未答題目的關鍵字把相關服務排前面。
 - NetExec `--shares` 匯入:share 依帳號歸屬,`show` 列出,`observe` 提議可寫/匿名可讀 share,writeup 附修補建議。
 - 不再追蹤 build/、egg-info。

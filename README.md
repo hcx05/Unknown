@@ -61,12 +61,14 @@ foothold status
 | `use <name>` / `list` | 切換 / 列出 engagements |
 | `scope add\|rm <值…>` | 管理授權範圍 |
 | `set domain\|attacker_ip\|platform <值>` | 設定欄位 |
-| `import <file> [--url BASE]` | 匯入工具輸出,**自動辨識** nmap(`-oX`/`-oG`/`-oN`,含 `-sC` 腳本輸出)、feroxbuster、gobuster dir、ffuf JSON、NetExec |
+| `import <file> [--url BASE]` | 匯入工具輸出,**自動辨識** nmap(`-oX`/`-oG`/`-oN`,含 `-sC` 腳本輸出)、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute |
 | `watch <dir> [--interval 5] [--once]` | 監看資料夾,新檔/改過的檔自動匯入(只讀檔,不執行工具;寫到一半的檔下次再試) |
 | `import-web` / `import-nxc` | 指定格式的匯入(通常直接用 `import` 即可)。Web: feroxbuster / gobuster dir / ffuf JSON;有線索的路徑(`.git`、`wp-`、API…)會指向筆記 |
 | `cred <user> [secret] [--kind --domain --source]` | 記錄憑證 |
 | `finding <title> [--severity --host --detail]` | 記錄 finding |
 | `flag <label> <value>` / `note <text…> [--host IP]` | 記 flag / 時間線筆記(可綁主機) |
+| `question [add|rm] <題目…>` | HTB Academy 題目登錄與進度;答案用 `flag <題目> <答案>`,`next` 會把題目提到的服務排前面 |
+| `users [add|rm] [名稱…] [--plain]` | 帳號名稱清單(NetExec `--users`、kerbrute 自動收集;不含密碼) |
 | `show <host>` [--scripts] | 單機詳情:服務與檢查項進度、NSE 輸出、路徑、可用憑證、finding、主機筆記(可用主機名) |
 | `rm cred\|finding\|flag\|host\|undone <key>` | 刪除一筆(刪主機會連帶清掉 done、樞紐、可用標記);`undo` 可復原 |
 | `edit-finding <id> [--title --severity --host --detail --evidence]` | 修改 finding |

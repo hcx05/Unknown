@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import nmap, nxc, web
+from . import nmap, nxc, users, web
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -26,7 +26,9 @@ def detect(text: str) -> str | None:
         return "nmap"
     if "Nmap scan report for" in text:
         return "nmap"
-    if nxc.parse(text):
+    if "VALID USERNAME:" in text and users.parse_kerbrute(text):
+        return "kerbrute"
+    if nxc.parse(text) or users.parse_nxc(text):
         return "nxc"
     if head.startswith("{"):
         try:
@@ -74,16 +76,23 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         return line
     if kind == "nxc":
         st = nxc.merge(eng, nxc.parse(text))
+        st["users"], _ = users.merge_nxc(eng, users.parse_nxc(text))
         eng.log(f"匯入 {name}(netexec):+{st['creds_new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
         for who in st["admin"]:
             eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")
         line = f"netexec:新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 資訊 {st['facts']} ｜ share {st['shares']}"
+        if st["users"]:
+            line += f" ｜ 新帳號 {st['users']}"
         if st["admin"]:
             line += f" ｜ ★ 管理員 {', '.join(st['admin'])}"
         if st["out_of_scope"]:
             line += f" ｜ 略過 scope 外 {len(st['out_of_scope'])}"
         return line
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG、feroxbuster、gobuster dir、ffuf JSON、NetExec)")
+    if kind == "kerbrute":
+        n = users.merge(eng, users.parse_kerbrute(text), "kerbrute")
+        eng.log(f"匯入 {name}(kerbrute):+{n} 帳號", kind="cmd")
+        return f"kerbrute:新帳號 {n}"
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute)")
 
 
 def ingest_file(eng: Engagement, path: Path, base_url: str | None = None) -> str:
