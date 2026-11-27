@@ -86,7 +86,7 @@ IMPORTS: dict[str, tuple[str, ...]] = {
     "http-content": ("feroxbuster", "gobuster dir", "ffuf JSON"), "http-cms": ("WPScan", "WhatWeb", "Nuclei"),
     "krb-users": ("kerbrute",), "krb-policy": ("NetExec --pass-pol",), "krb-spray": ("NetExec", "kerbrute"),
     "krb-asrep": ("AS-REP 雜湊檔",), "krb-roast": ("Kerberoast 雜湊檔",),
-    "rpc-enum": ("rpcclient", "lookupsid", "enum4linux-ng"), "smb-shares": ("NetExec --shares", "smbmap", "enum4linux-ng"),
+    "rpc-enum": ("rpcclient", "lookupsid", "GetADUsers", "enum4linux-ng"), "smb-shares": ("NetExec --shares", "smbmap", "smbclient -L", "enum4linux-ng"),
     "smb-auth": ("NetExec",), "snmp-walk": ("onesixtyone",), "ldap-anon": ("ldapsearch LDIF",),
     "ldap-dump": ("BloodHound", "ldapdomaindump", "GetADUsers"), "nfs-exports": ("showmount -e",),
 }
