@@ -49,3 +49,23 @@ def test_description_password_tag():
     text = E4L.replace('"acb": "0x00000210"}', '"acb": "0x00000210", "description": "Password: Fict1onal"}')
     parsed = e4l.parse(text)
     assert parsed["users"][0] == ("jjones", ["desc-pw"])
+
+
+def test_privileged_group_members_tagged_admincount():
+    import json
+
+    from foothold import e4l, store
+    data = {
+        "target": {"host": "10.0.0.5"},
+        "users": {"1000": {"username": "jdoe", "description": ""}},
+        "groups": {
+            "512": {"groupname": "Domain Admins", "members": ["LAB\\Administrator", "jdoe", "WS01$"]},
+            "513": {"groupname": "Domain Users", "members": ["alice"]},
+        },
+    }
+    eng = store.Engagement(name="e", scope=["10.0.0.0/24"])
+    e4l.merge(eng, e4l.parse(json.dumps(data)))
+    by = {u["user"].lower(): u for u in eng.users}
+    assert "admincount" in by["jdoe"]["tags"]
+    assert "admincount" in by["administrator"]["tags"]
+    assert "ws01$" not in by and "alice" not in by

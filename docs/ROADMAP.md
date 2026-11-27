@@ -96,7 +96,7 @@
 
 ## 待辦(依價值排序)
 
-- [ ] `enum4linux-ng` 的群組成員與 RID 週期資訊併入(目前只取帳號、share、政策)。
+- [x] `enum4linux-ng` 特權群組成員(Domain/Enterprise Admins 等)→ 標記 admincount。(2026-11-28)
 - [ ] Certipy / AD CS(ESCx)輸出:等 Pentest-Note 有對應筆記再做,否則無處對應。
 - [x] `brief --json`:給程式/skill 讀的結構化現況(與人讀版並存,秘密遮蔽)。(2026-11-28)
 

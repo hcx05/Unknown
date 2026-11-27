@@ -14,6 +14,9 @@ from .nxc import ANON, add_shares
 from .store import Engagement
 
 _SHARE_RE = re.compile(r"^[^\x00-\x1f\x7f\t]{1,80}$")
+# membership in any of these means the account is privileged (tag as admincount)
+PRIV_GROUPS = {"domain admins", "enterprise admins", "administrators",
+               "schema admins", "backup operators", "account operators"}
 
 
 def looks_like(text: str) -> bool:
@@ -47,6 +50,25 @@ def parse(text: str) -> dict:
             if isinstance(entry, dict) and isinstance(entry.get("username"), str):
                 desc = entry.get("description") if isinstance(entry.get("description"), str) else ""
                 out["users"].append((entry["username"], ["desc-pw"] if users.desc_has_password(desc) else []))
+    g = data.get("groups")
+    if isinstance(g, dict):
+        for info in g.values():
+            if not isinstance(info, dict):
+                continue
+            gname = info.get("groupname") or info.get("name")
+            if not isinstance(gname, str) or gname.strip().lower() not in PRIV_GROUPS:
+                continue
+            members = info.get("members")
+            if isinstance(members, dict):
+                members = list(members.values())
+            if not isinstance(members, list):
+                continue
+            for mem in members:
+                mname = mem if isinstance(mem, str) else (mem.get("username") or mem.get("name")) if isinstance(mem, dict) else None
+                if isinstance(mname, str):
+                    mname = mname.split("\\")[-1].strip()
+                    if users.valid(mname) and not mname.endswith("$"):
+                        out["users"].append((mname, ["admincount"]))
     s = data.get("shares")
     if isinstance(s, dict):
         for name, info in s.items():
