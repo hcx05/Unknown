@@ -67,3 +67,27 @@ def test_cli_accept_and_dismiss(home, capsys):
 def test_gap_nudges_observe():
     from foothold.advisor import gaps
     assert any("foothold observe" in g for g in gaps(_eng()))
+
+
+def test_simple_rules():
+    eng = Engagement(name="o", scope=["10.0.0.0/24"])
+    h = eng.host("10.0.0.7", create=True)
+    h.services += [
+        Service(port=161, proto="udp", name="snmp", scripts={"snmp-sysdescr": "Linux box 5.4"}),
+        Service(port=6379, name="redis", scripts={"redis-info": "  Version: 6.0.9\n  Role: master"}),
+        Service(port=2049, name="nfs", scripts={"nfs-showmount": "\n  /srv/share *\n"}),
+        Service(port=80, name="http", scripts={"http-methods": "Supported Methods: GET PUT\n  Potentially risky methods: PUT"}),
+    ]
+    titles = {o.title for o in observe(eng)}
+    assert {"SNMP 以預設 community 回應", "Redis 未要求認證", "NFS 對任意主機匯出", "HTTP 允許 PUT/DELETE 等危險方法"} <= titles
+
+
+def test_simple_rules_quiet_cases():
+    eng = Engagement(name="o", scope=["10.0.0.0/24"])
+    h = eng.host("10.0.0.8", create=True)
+    h.services += [
+        Service(port=2049, name="nfs", scripts={"nfs-showmount": "\n  /srv/share 10.0.0.0/24\n"}),
+        Service(port=80, name="http", scripts={"http-methods": "Supported Methods: GET HEAD POST OPTIONS"}),
+        Service(port=6379, name="redis", scripts={"redis-info": ""}),
+    ]
+    assert observe(eng) == []

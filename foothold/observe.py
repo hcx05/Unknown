@@ -19,6 +19,20 @@ NOTES = (
     "07-Active-Directory/Credential-Attacks/NTLM/Relay-Attacks/NTLM-Relay-Attack-Intro.md",
     "03-Services/FTP.md",
     "02-Web/Vulnerabilities/Git-Exposure.md",
+    "03-Services/SNMP.md",
+    "03-Services/Redis.md",
+    "03-Services/NFS.md",
+    "02-Web/README.md",
+)
+
+# (script id, regex that must match its output, title, severity, note)
+SIMPLE_RULES: tuple[tuple[str, str, str, str, str], ...] = (
+    ("snmp-info", r"\S", "SNMP 以預設 community 回應", "medium", "03-Services/SNMP.md"),
+    ("snmp-sysdescr", r"\S", "SNMP 以預設 community 回應", "medium", "03-Services/SNMP.md"),
+    ("redis-info", r"(?i)version", "Redis 未要求認證", "high", "03-Services/Redis.md"),
+    ("mongodb-info", r"(?i)(version|buildinfo)", "MongoDB 未要求認證", "high", ""),
+    ("nfs-showmount", r"(?m)^\s*/\S*\s+\*\s*$|\(everyone\)|\s\*$", "NFS 對任意主機匯出", "medium", "03-Services/NFS.md"),
+    ("http-methods", r"(?i)potentially risky methods:.*\b(PUT|DELETE)\b", "HTTP 允許 PUT/DELETE 等危險方法", "medium", "02-Web/README.md"),
 )
 
 _HOST_RE = re.compile(r"^(?=.{1,253}$)(?!-)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+$")
@@ -66,6 +80,14 @@ def observe(eng: Engagement) -> list[Observation]:
                     detail=f"{s.key}:nmap http-git 偵測到版本庫",
                     note="02-Web/Vulnerabilities/Git-Exposure.md",
                 ))
+            for sid, rx, title, sev, note in SIMPLE_RULES:
+                txt = sc.get(sid, "")
+                if txt and re.search(rx, txt):
+                    out.append(Observation(
+                        key=f"{h.ip}|{s.key}|{title}", kind="finding", host=h.ip,
+                        title=title, severity=sev,
+                        detail=f"{s.key}:nmap {sid} 有回應", note=note,
+                    ))
             # intel: names from TLS certificates
             cert = sc.get("ssl-cert", "")
             names = set(re.findall(r"commonName=([^\s/,]+)", cert))

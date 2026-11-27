@@ -23,13 +23,14 @@
 - [x] Markdown 輸出硬化:banner/路徑/標題中的 `|`、反引號、換行、HTML 不會撐壞表格或注入標記(`mdsafe.py`)。(2026-11-28)
 - [x] `observe`:從已存 NSE 輸出決定性找出 SMB 簽章未強制、FTP 匿名、.git 暴露,以及 TLS 憑證主機名、AD 網域;只提議,`--accept/--dismiss` 才寫入;`next` 會提醒。(2026-11-28)
 - [x] `import-nxc`:NetExec/CrackMapExec 輸出;`[+]` 成為憑證並標記 `ip:協定` 可用、Pwn3d! 記為管理員里程碑;`[*]` 帶入主機名/網域/SMB 簽章(餵給 observe);去 ANSI、驗證值、scope 檢查、可重複匯入。(2026-11-28)
+- [x] 可安裝 0.2.0:`pipx install .`、XDG 資料目錄、CHANGELOG、skill 全指令。(2026-11-28)
+- [x] `observe` 規則擴充:SNMP 預設 community、Redis/MongoDB 未認證、NFS 任意主機匯出、HTTP 危險方法(規則表 `SIMPLE_RULES`,好加新規則)。匿名 LDAP rootDSE 在 AD 屬正常行為,刻意不報。(2026-11-28)
 
 ## 待辦(依價值排序)
 
 - [ ] `foothold watch <scan-dir>`:監看資料夾,新 nmap 檔自動 import(仍不主動掃描)。
 - [ ] 多主機/網段的拓撲與樞紐(pivot)標記。
 
-- [ ] `observe` 規則擴充:SNMP 預設 community、Redis/MongoDB 未授權、匿名 LDAP bind、NFS 對外 export(都只從使用者已存的掃描輸出判斷)。
 
 ## 不做
 
