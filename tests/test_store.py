@@ -1,0 +1,62 @@
+from foothold import store
+from foothold.store import Credential, Engagement, Finding
+
+
+def test_save_load_roundtrip(home):
+    eng = Engagement(name="Box Lab", scope=["10.10.10.0/24"], domain="corp.local")
+    h = eng.host("10.10.10.5", create=True)
+    h.hostnames.append("dc01")
+    eng.add_cred(Credential(user="svc", secret="pw", kind="password"))
+    eng.add_finding(Finding(title="anon smb", severity="medium", host="10.10.10.5"))
+    store.save(eng)
+
+    got = store.load("Box Lab")
+    assert got.name == "Box Lab"
+    assert got.domain == "corp.local"
+    assert got.host("10.10.10.5").hostnames == ["dc01"]
+    assert got.creds[0].user == "svc"
+    assert got.findings[0].severity == "medium"
+
+
+def test_slug_and_listing(home):
+    store.save(Engagement(name="HTB — Blog!"))
+    store.save(Engagement(name="Second"))
+    assert store.list_names() == ["htb-blog", "second"]
+
+
+def test_current_prefers_env(home, monkeypatch):
+    store.save(Engagement(name="a"))
+    store.set_current("a")
+    assert store.get_current() == "a"
+    monkeypatch.setenv("FOOTHOLD_ENGAGEMENT", "Other One")
+    assert store.get_current() == "other-one"
+
+
+def test_dedup_credentials(home):
+    eng = Engagement(name="x")
+    a = eng.add_cred(Credential(user="u", secret="p"))
+    b = eng.add_cred(Credential(user="u", secret="p"))
+    assert a.id == b.id == 1
+    assert len(eng.creds) == 1
+    c = eng.add_cred(Credential(user="u", secret="p", kind="hash"))
+    assert c.id == 2
+
+
+def test_in_scope():
+    eng = Engagement(name="x", scope=["10.10.10.0/24", "*.corp.local", "example.com"])
+    assert eng.in_scope("10.10.10.5")
+    assert not eng.in_scope("10.10.11.5")
+    assert eng.in_scope("web.corp.local")
+    assert eng.in_scope("example.com")
+    assert not eng.in_scope("evil.com")
+
+
+def test_empty_scope_denies():
+    assert not Engagement(name="x").in_scope("10.0.0.1")
+
+
+def test_hostname_in_scope_via_known_host():
+    eng = Engagement(name="x", scope=["10.10.10.0/24"])
+    h = eng.host("10.10.10.5", create=True)
+    h.hostnames.append("dc01.corp.local")
+    assert eng.in_scope("dc01.corp.local")

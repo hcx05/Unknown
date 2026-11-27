@@ -1,0 +1,95 @@
+"""Turn the current engagement state into a ranked list of next actions.
+
+Pure function of state: no network, no execution. Foothold suggests; the
+operator decides and runs the commands from their own notes.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from . import kb
+from .store import Engagement
+
+
+@dataclass
+class Suggestion:
+    host: str
+    service: str       # e.g. "445/tcp SMB"
+    topic_id: str
+    text: str
+    note: str          # Pentest-Note path, or ""
+    phase: str
+    score: int
+
+    def line(self) -> str:
+        where = f"{self.host}  {self.service}"
+        tail = f"  →  {self.note}" if self.note else ""
+        return f"[{self.score:>2}] {where:<28} {self.text}{tail}"
+
+
+def _have(eng: Engagement) -> set[str]:
+    have = set()
+    if eng.creds:
+        have.add("creds")
+    if eng.domain:
+        have.add("domain")
+    return have
+
+
+# higher = look sooner
+_PHASE_BONUS = {"enum": 10, "auth": 6}
+_SERVICE_BONUS = {
+    "http": 6, "smb": 6, "kerberos": 5, "ldap": 4, "ftp": 3,
+    "rpc": 3, "dns": 3, "snmp": 2, "nfs": 2,
+}
+
+
+def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool = False) -> list[Suggestion]:
+    have = _have(eng)
+    out: list[Suggestion] = []
+    hosts = [h for h in eng.hosts if host_ip in (None, h.ip)]
+    for h in hosts:
+        for svc in h.services:
+            pb = kb.for_service(svc.port, svc.name)
+            if pb is None:
+                continue
+            for t in pb.topics:
+                missing = [n for n in t.needs if n not in have]
+                if missing and not include_blocked:
+                    continue
+                done_key = f"{h.ip}|{svc.key}|{t.id}"
+                if done_key in eng.done:
+                    continue
+                score = _PHASE_BONUS.get(t.phase, 5) + _SERVICE_BONUS.get(pb.key, 1)
+                score -= 4 * len(missing)
+                label = f"{svc.key} {pb.title}"
+                text = t.text
+                if missing:
+                    text += f"  (需先取得:{', '.join(missing)})"
+                out.append(
+                    Suggestion(
+                        host=h.ip, service=label, topic_id=t.id,
+                        text=text, note=pb.note, phase=t.phase, score=score,
+                    )
+                )
+    out.sort(key=lambda s: (-s.score, s.host, s.service))
+    return out
+
+
+def gaps(eng: Engagement) -> list[str]:
+    """High-level nudges about the engagement as a whole."""
+    g: list[str] = []
+    if not eng.scope:
+        g.append("尚未設定 scope:只有在 scope 內的目標才會被接受。用 `foothold scope add <CIDR>`。")
+    if not eng.hosts:
+        g.append("還沒有主機:匯入 nmap 結果 `foothold import <scan.xml>`。")
+    if eng.hosts and not eng.creds:
+        g.append("還沒有任何憑證:列舉階段的目標就是生出第一組可用帳密。")
+    ad_ports = {88, 389, 636}
+    if any(s.port in ad_ports for h in eng.hosts for s in h.services) and not eng.domain:
+        g.append("偵測到 AD 相關服務但未設定網域:用 `foothold set domain <name>` 以解鎖 AD 檢查。")
+    open_total = sum(len(h.services) for h in eng.hosts)
+    if open_total and not eng.findings:
+        g.append("尚無任何 finding:確認列舉結果有被記錄下來。")
+    return g

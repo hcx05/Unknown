@@ -1,0 +1,34 @@
+# Foothold 路線圖
+
+排程 session 每小時挑「下一個最有價值」的項目做完、跑 `pytest`、commit 並 push。
+做完一項就勾掉並補一行日期;新想到的放進待辦。
+
+## 已完成
+
+- [x] 核心狀態模型與 JSON 持久化(`store.py`):hosts / services / creds / findings / flags / timeline / done,原子寫入、schema 版本。(2026-11-28)
+- [x] Scope 閘門:CIDR / 萬用網域 / hostname;空 scope 拒絕一切;`check` 給 exit code。(2026-11-28)
+- [x] nmap 解析:XML 與 greppable,拒絕 XML entity,合併不重複。(2026-11-28)
+- [x] 服務→Pentest-Note 對照表 `kb.py`(17 種服務)。(2026-11-28)
+- [x] 狀態感知的下一步引擎 `advisor.py`:auth 階段依憑證/網域解鎖,缺口提醒。(2026-11-28)
+- [x] Markdown 報告,密碼/flag 預設遮蔽。(2026-11-28)
+- [x] CLI 全指令 + 22 項測試。(2026-11-28)
+- [x] Claude 訂閱 skill(非 API)。(2026-11-28)
+
+## 待辦(依價值排序)
+
+- [ ] `foothold board`:一頁式終端機總覽(主機矩陣 × 服務,顏色標狀態),比 `status` 更一目了然。
+- [ ] 憑證「可用矩陣」:記錄每組憑證在哪台哪個服務驗證過(valid_on),報告裡出一張「誰能上哪」的表。
+- [ ] `import` 支援更多來源:gobuster/feroxbuster 輸出(補 http 路徑)、CrackMapExec 的 `--log`。
+- [ ] `next` 依「攻擊路徑」聚合:把同一主機、同一階段的建議收成一組,而非逐條。
+- [ ] 偵測常見 foothold pattern 並升級為 finding 提示(例:SMB signing off + 有 hash → relay 候選)。
+- [ ] HTML 報告(單檔、可離線開),沿用 Pentest-Note 的視覺風格。
+- [ ] `foothold watch <scan-dir>`:監看資料夾,新 nmap 檔自動 import(仍不主動掃描)。
+- [ ] 與 Pentest-Note 的雙向連結檢查:`kb.py` 指到的筆記檔若在隔壁 repo 不存在就警告。
+- [ ] 多主機/網段的拓撲與樞紐(pivot)標記。
+- [ ] `export`:把 engagement 匯成可貼進 Obsidian 的多檔結構。
+
+## 不做
+
+- 不內建掃描器、不執行攻擊指令、不連線目標。
+- 不接任何 LLM API;要 AI 只透過 Claude 訂閱的 skill。
+- 不重寫一份指令大全;指令的單一來源是 Pentest-Note。

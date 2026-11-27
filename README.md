@@ -1,0 +1,89 @@
+# Foothold
+
+**滲透測試 engagement 的本機進度戰情板。** 給在打 HTB / HTB Academy / THM / OSCP 實驗或做授權滲透測試的人:記錄你列舉到的主機、服務、憑證、finding 與 flag,擋住 scope 外的目標,並根據「已開放的服務 + 你目前握有的東西」算出下一步該看什麼——而且把每一條建議指回你自己的 [Pentest-Note](https://github.com/hcx05/Pentest-Note) 筆記。
+
+> [!info] At a glance
+> - **做什麼**:把一場 engagement 的狀態整理成可查、可報告、有下一步提示的單一檔案。
+> - **不做什麼**:不連線、不掃描、不執行任何攻擊指令。指令由你自己在終端機跑,結果餵回來。
+> - **AI**:要接只接 Claude 訂閱(本 repo 內的 `foothold` skill),**不接 API、不需 key**。
+
+## 為什麼
+
+打靶場時狀態散在好幾個終端機、幾份隨手記的 txt 和腦袋裡:這台開了哪些 port、那組密碼在哪台能用、AD 網域叫什麼、哪些還沒列舉完。Foothold 把這些收進一個乾淨、可 `git diff` 的 JSON,並且:
+
+- **Scope 閘門**——授權範圍以外的目標會被明確擋下(`foothold check` 可當 script 的前置驗證,exit 0/3)。
+- **狀態感知的下一步**——有 AD 服務但還沒設網域?它會提醒;還沒有任何憑證?auth 階段的建議會先鎖著,拿到第一組帳密後自動解鎖。
+- **單一來源**——Foothold 不重寫一份指令大全;每條建議帶一個 Pentest-Note 路徑,指令看你自己的筆記。
+
+## 安裝
+
+只用標準函式庫,Python 3.10+,免安裝第三方套件。
+
+```bash
+git clone https://github.com/hcx05/Unknown.git foothold
+cd foothold
+python -m pytest -q        # 可選,跑測試
+```
+
+引擎會把 engagement 存在 `./engagements/`(可用環境變數 `FOOTHOLD_HOME` 改)。
+
+## 快速上手
+
+```bash
+python -m foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
+nmap -sCV -oX scan.xml 10.10.10.5     # 你自己跑
+python -m foothold import scan.xml
+python -m foothold next                # 下一步建議 + 缺口提醒
+
+python -m foothold set domain inlanefreight.local
+python -m foothold cred svc_sql 'Pass123' --kind password
+python -m foothold finding "SMB anonymous read" --severity medium --host 10.10.10.5
+python -m foothold flag user 'HTB{...}'
+
+python -m foothold report --out report.md   # 密碼/flag 預設遮蔽
+python -m foothold status
+```
+
+## 指令
+
+| 指令 | 作用 |
+|---|---|
+| `new <name> [--scope … --platform --domain --attacker-ip]` | 建立 engagement 並設為目前 |
+| `use <name>` / `list` | 切換 / 列出 engagements |
+| `scope add\|rm <值…>` | 管理授權範圍 |
+| `set domain\|attacker_ip\|platform <值>` | 設定欄位 |
+| `import <nmap.xml\|.gnmap>` | 匯入掃描結果(`-oX` 或 `-oG`) |
+| `cred <user> [secret] [--kind --domain --source]` | 記錄憑證 |
+| `finding <title> [--severity --host --detail]` | 記錄 finding |
+| `flag <label> <value>` / `note <text…>` | 記 flag / 時間線筆記 |
+| `done <host> <service> <topic>` | 把某檢查項標記完成(不再出現在建議) |
+| `next [--host --all --limit]` | 下一步建議(`--all` 連鎖住的也列) |
+| `report [--out --reveal]` | 產生 Markdown 報告 |
+| `status` | 摘要 |
+| `check <target>` | scope 閘門,exit 0=在範圍內 / 3=不在 |
+
+所有指令都吃 `-e <name>` 指定 engagement 而不改變目前選定的。
+
+## 和你的其他工具搭配
+
+- **Pentest-Note**:建議的 `→ 03-Services/SMB.md` 就是那個 repo 的相對路徑。把兩個 repo 放旁邊,照著走。
+- **Claude Code**:本 repo 內的 `.claude/skills/foothold` 讓 Claude(訂閱,非 API)直接幫你記狀態、講下一步、出報告。對話即可,不用背指令。
+
+## 設計與安全
+
+- 純狀態函式:`advisor` 不碰網路、不執行東西;要不要、怎麼打由操作者決定。
+- 掃描輸出(banner、script、網頁)一律當**資料**存放,不當指令執行;nmap XML 匯入會拒絕含實體宣告(entity)的檔案。
+- 報告預設遮蔽密碼、雜湊與 flag,方便分享;`--reveal` 才出明文。
+- 空 scope = 什麼都不授權。
+
+## 法律
+
+只對你有**明確書面授權**的系統使用(你自己的實驗室、靶場、或授權範圍內的 engagement)。未授權存取違法。本工具本身不執行任何攻擊,只整理你自己的紀錄。
+
+## 開發
+
+```bash
+python -m pytest -q
+```
+
+結構:`foothold/store.py`(狀態與持久化)、`nmap.py`(解析/合併)、`kb.py`(服務→筆記對照)、`advisor.py`(下一步)、`report.py`(Markdown)、`cli.py`(介面)。路線圖見 [docs/ROADMAP.md](docs/ROADMAP.md)。
