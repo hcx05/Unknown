@@ -65,3 +65,30 @@ def test_hashes_tag_users_and_observe():
     tags = {u["user"]: u.get("tags", []) for u in eng.users}
     assert tags["sqlsvc"] == ["spn"] and tags["jjones"] == ["asrep"]
     assert any(o.key == "domain|asrep" for o in observe.observe(eng))
+
+
+SPN_TABLE = """Impacket v0.12.0 - Copyright Fortra, LLC and its affiliated companies
+
+ServicePrincipalName                         Name         MemberOf                                      PasswordLastSet             LastLogon  Delegation
+-------------------------------------------  -----------  --------------------------------------------  --------------------------  ---------  ----------
+MSSQLSvc/DB01.lab.local:1433                 sqldev       CN=Dev,CN=Users,DC=lab,DC=local               2026-02-15 17:15:51.000000  <never>
+backupjob/veam001.lab.local                  BACKUPAGENT  CN=Domain Admins,CN=Users,DC=lab,DC=local     2026-02-15 17:15:51.000000  <never>
+
+"""
+NP_TABLE = """Name     MemberOf  PasswordLastSet             LastLogon                   UAC
+-------  --------  --------------------------  --------------------------  --------
+mmorgan            2026-01-01 10:00:00.000000  2026-03-01 10:00:00.000000  0x410200
+"""
+
+
+def test_impacket_tables():
+    assert roast.parse_tables(SPN_TABLE) == [("sqldev", "spn"), ("BACKUPAGENT", "spn")]
+    assert roast.parse_tables(NP_TABLE) == [("mmorgan", "asrep")]
+    eng = _eng()
+    line = ingest.ingest_text(eng, SPN_TABLE + NP_TABLE, "tables.txt")
+    assert line.startswith("impacket 帳號表:帳號 3(新 3)")
+    tags = {u["user"]: u["tags"] for u in eng.users}
+    assert tags == {"sqldev": ["spn"], "BACKUPAGENT": ["spn"], "mmorgan": ["asrep"]}
+    # with hashes the table tags users too and the hash line wins the summary
+    line = ingest.ingest_text(eng, GETUSERSPNS, "spns.txt")
+    assert line.startswith("kerberos roast")

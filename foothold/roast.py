@@ -48,7 +48,42 @@ def parse(text: str) -> list[dict]:
 
 
 def looks_like(text: str) -> bool:
-    return "$krb5" in text and bool(parse(text))
+    return ("$krb5" in text and bool(parse(text))) or bool(parse_tables(text))
+
+
+_DASHES = re.compile(r"-{2,}")
+
+
+def parse_tables(text: str) -> list[tuple[str, str]]:
+    """[(user, tag)] from impacket's account tables printed without -request:
+    GetUserSPNs (ServicePrincipalName / Name columns -> "spn") and
+    GetNPUsers (Name / MemberOf / … / UAC columns -> "asrep")."""
+    lines = [_ANSI.sub("", l.rstrip()) for l in text.splitlines()]
+    out: list[tuple[str, str]] = []
+    for i in range(len(lines) - 1):
+        head, dash = lines[i], lines[i + 1]
+        if not dash.strip() or set(dash.strip()) - {"-", " "}:
+            continue
+        cols = [(m.start(), m.end()) for m in _DASHES.finditer(dash)]
+        names = [head[s:e + 2].strip() for s, e in cols]
+        if "Name" not in names:
+            continue
+        if "ServicePrincipalName" in names:
+            tag = "spn"
+        elif "UAC" in names or names[:2] == ["Name", "MemberOf"]:
+            tag = "asrep"
+        else:
+            continue
+        ci = names.index("Name")
+        s = cols[ci][0]
+        e = cols[ci + 1][0] if ci + 1 < len(cols) else None
+        for row in lines[i + 2:]:
+            if not row.strip() or row.startswith(("[", "$")):
+                break
+            name = row[s:e].strip() if e else row[s:].split()[0] if row[s:].split() else ""
+            if _USER.match(name) and (name, tag) not in out:
+                out.append((name, tag))
+    return out
 
 
 def merge(eng: Engagement, rows: list[dict]) -> dict:

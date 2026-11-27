@@ -68,7 +68,7 @@ def test_ingest_survives_garbage():
 
 LINE_PARSERS = [nxc.parse_policy, nmap.parse_normal, nmap.parse_greppable, nxc.parse, users.parse_nxc, users.parse_kerbrute,
                 shell.parse, local.parse, web.parse_ferox, lambda t: web.parse_gobuster(t, "http://10.0.0.1"),
-                potfile.parse, responder.parse, hashdump.parse, roast.parse, smbmap.parse, users.parse_rpcclient, users.parse_nxc_tagged, ldif.parse]
+                potfile.parse, responder.parse, hashdump.parse, roast.parse, smbmap.parse, roast.parse_tables, users.parse_rpcclient, users.parse_nxc_tagged, ldif.parse]
 
 
 @pytest.mark.parametrize("parser", LINE_PARSERS)
