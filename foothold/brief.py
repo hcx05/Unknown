@@ -79,6 +79,13 @@ def render(eng: Engagement, steps: int = 8) -> str:
         L += [f"- {ip} {cell(x['text'])} → {x['note']}" for ip, x in lc[:10]]
         L.append("")
 
+    recent = eng.timeline[-6:]
+    if recent:
+        from .store import short_time
+        L += ["## 最近", ""]
+        L += [f"- {short_time(ev.at)} [{ev.kind}] {cell(ev.text[:160])}" for ev in recent]
+        L.append("")
+
     sug = suggest(eng)[:steps]
     if sug:
         L += ["## 下一步(前幾名)", ""]

@@ -6,7 +6,7 @@ from foothold import brief, demo
 def test_brief_demo_masks_and_covers_sections():
     eng = demo.build()
     text = brief.render(eng)
-    for head in ("## 主機", "## 憑證(遮蔽)", "## 狀態", "## 下一步(前幾名)"):
+    for head in ("## 主機", "## 憑證(遮蔽)", "## 狀態", "## 最近", "## 下一步(前幾名)"):
         assert head in text, head
     assert "Pass123" not in text and "10.10.10.5" in text
     assert len(text.splitlines()) < 120
