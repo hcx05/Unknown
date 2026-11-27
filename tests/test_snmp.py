@@ -48,3 +48,14 @@ def test_snmpwalk():
     obs = {o.title: o for o in observe.observe(eng)}
     assert "SNMP 輸出洩漏疑似帳密" in obs and "Fict" not in obs["SNMP 輸出洩漏疑似帳密"].detail
     assert "SNMP 輸出洩漏疑似帳密" in writeup.REMEDIATION
+
+
+def test_flag_like_strings_are_counted_not_shown():
+    from foothold import ingest
+    eng = store.Engagement(name="f", scope=["10.0.0.0/24"])
+    eng.hosts.append(store.Host(ip="10.0.0.50"))
+    text = WALK + 'iso.3.6.1.2.1.1.6.0 = STRING: "HTB{fict_snmp_flag}"\n'
+    line = ingest.ingest_text(eng, text, "snmpwalk_10.0.0.50.txt")
+    assert "1 個像 flag 的字串" in line and "fict_snmp_flag" not in line
+    eng.flags["Q1"] = "HTB{fict_snmp_flag}"
+    assert "像 flag" not in ingest.ingest_text(eng, text, "snmpwalk_10.0.0.50.txt")

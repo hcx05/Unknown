@@ -114,6 +114,7 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
 
 
+_FLAG = re.compile(r"\b(?:HTB|THM|FLAG|flag)\{[^\s{}]{1,120}\}")
 _DOMAIN_RE = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+$")
 
 
@@ -150,6 +151,11 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
             eng.policy.update(pol)
             eng.log(f"密碼政策:{nxc.policy_line(eng.policy)}", kind="note")
             line += f" ｜ 密碼政策:{nxc.policy_line(eng.policy)}"
+    flags = {m.group(0) for m in _FLAG.finditer(text[:MAX_BYTES])}
+    known = set(eng.flags.values())
+    new_flags = [f for f in flags if f not in known]
+    if new_flags:
+        line += f" ｜ 輸出裡有 {len(new_flags)} 個像 flag 的字串(值不顯示;回原檔確認後 foothold flag <題目> <值>)"
     if not eng.domain:
         dom = domain_hint(kind, text)
         if dom:
