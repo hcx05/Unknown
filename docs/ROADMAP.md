@@ -87,11 +87,18 @@
 - [x] mimikatz `sekurlsa::logonpasswords` / `lsadump::sam` 匯入(NT 雜湊與明文,略過機器帳號與空雜湊;輸出無主機,不標記可用)。(2026-11-28)
 - [x] NetExec `--loggedon-users` / `--sessions` 帳號併入名單。(2026-11-28)
 
+- [x] 密碼重用分析:同一祕密出現在多個帳號、或一組憑證在多台主機有效時,`brief`/`board`/報告/Obsidian/writeup 全面點出(祕密仍遮蔽)。(2026-11-28)
+- [x] 里程碑提示:偵測到密碼重用時提示橫向;有可用網域帳密但未跑圖收集時提示 BloodHound(`advisor._milestone_gaps`)。(2026-11-28)
+- [x] secretsdump 來源標示:NTDS/DCSync 網域庫、本機 SAM、一般三種分開記在憑證 source;NTDS 記為網域淪陷里程碑。(2026-11-28)
+- [x] 密碼噴灑安全頻率:依鎖定門檻與觀察視窗算出每視窗安全嘗試次數。(2026-11-28)
+- [x] 網域拿下後 `next` 轉為收 flag、寫報告、pass-the-hash。(2026-11-28)
+- [x] Kerberos roast 雜湊標出 RC4/AES 加密類型與破解難度,`next` 顯示分佈。(2026-11-28)
+
 ## 待辦(依價值排序)
 
-- [x] 密碼重用分析:同一祕密出現在多個帳號、或一組憑證在多台主機有效時,於 `brief`/`board` 點出(祕密仍遮蔽)。(2026-11-28)
-- [x] 里程碑提示:偵測到密碼重用時提示橫向;有可用網域帳密但未跑圖收集時提示 BloodHound(`advisor._milestone_gaps`)。(2026-11-28)
-- [x] secretsdump 來源標示:NTDS/DCSync 網域庫、本機 SAM、一般三種分開記在憑證 source。(2026-11-28)
+- [ ] `enum4linux-ng` 的群組成員與 RID 週期資訊併入(目前只取帳號、share、政策)。
+- [ ] Certipy / AD CS(ESCx)輸出:等 Pentest-Note 有對應筆記再做,否則無處對應。
+- [ ] `brief --json`:給程式/skill 讀的結構化現況(與人讀版並存)。
 
 ## 不做
 
