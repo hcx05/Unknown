@@ -455,6 +455,21 @@ def cmd_pivot(a) -> int:
     return 0
 
 
+def cmd_writeup(a) -> int:
+    from . import writeup
+    eng = _resolve(a.engagement)
+    text = writeup.render(eng, reveal=a.reveal)
+    if a.out:
+        out = Path(a.out)
+        if out.exists() and not a.force:
+            return _err(f"{out} 已存在;怕覆蓋你寫好的內容,加 --force 才覆寫")
+        out.write_text(text, encoding="utf-8")
+        print(f"✓ writeup 骨架寫入 {out}(<!-- TODO --> 處待補)")
+    else:
+        print(text)
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -563,6 +578,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("export", help="匯出成 Obsidian 資料夾(README、hosts/、creds、timeline)")
     sp.add_argument("out", help="輸出目錄,例如 ../Pentest-Note/Engagements")
     sp.add_argument("--reveal", action="store_true"); sp.set_defaults(func=cmd_export)
+
+    sp = sub.add_parser("writeup", help="依 HTB-Academy writeup 版型產生骨架(答案表、偵察、步驟、攻擊鏈、防禦)")
+    sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true"); sp.add_argument("--force", action="store_true")
+    sp.set_defaults(func=cmd_writeup)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p

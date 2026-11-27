@@ -1,0 +1,48 @@
+from foothold import nmap, writeup
+from foothold.cli import main
+from foothold.observe import SIMPLE_RULES
+from foothold.store import Credential, Engagement, Finding
+
+from .conftest import NMAP_XML
+
+
+def _eng():
+    eng = Engagement(name="AS-REPRoasting from Linux", platform="HTB Academy / Kerberos Attacks", scope=["10.10.10.0/24"])
+    nmap.merge(eng, nmap.parse_xml(NMAP_XML))
+    eng.add_cred(Credential(user="htb-student", secret="Academy1", domain="INLANEFREIGHT", source="given"))
+    eng.add_finding(Finding(title="SMB 簽章未強制", host="10.10.10.5", severity="medium"))
+    eng.log("取得 amber.smith 的 AS-REP hash", kind="milestone")
+    eng.log("flag q1", kind="flag")
+    eng.flags["q1 — Amber 的密碼"] = "teddybear"
+    return eng
+
+
+def test_structure_matches_house_style():
+    md = writeup.render(_eng())
+    heads = [l for l in md.splitlines() if l.startswith("#")]
+    assert heads[0] == "# AS-REPRoasting from Linux — Writeup"
+    for h in ("## 答案", "## 0. 背景", "## 1. 偵察", "## 2. 取得 amber.smith 的 AS-REP hash", "## 3. flag q1",
+              "## 攻擊鏈總結", "## 學習重點", "## 防禦"):
+        assert h in heads, h
+    assert "> 授權帳號:`INLANEFREIGHT\\htb-student : A••••••1`" in md
+    assert "teddybear" not in md and "t•••••••r" in md
+    assert "強制 SMB signing" in md
+
+
+def test_reveal():
+    assert "teddybear" in writeup.render(_eng(), reveal=True)
+
+
+def test_every_proposable_finding_has_remediation():
+    titles = {"SMB 簽章未強制", "FTP 允許匿名登入", "網站暴露 .git 目錄"} | {r[2] for r in SIMPLE_RULES}
+    assert titles <= set(writeup.REMEDIATION)
+
+
+def test_cli_refuses_overwrite(home, tmp_path, capsys):
+    main(["new", "X", "--scope", "10.10.10.0/24"])
+    out = tmp_path / "w.md"
+    assert main(["writeup", "--out", str(out)]) == 0
+    out.write_text("my edits", encoding="utf-8")
+    assert main(["writeup", "--out", str(out)]) == 1
+    assert out.read_text(encoding="utf-8") == "my edits"
+    assert main(["writeup", "--out", str(out), "--force"]) == 0

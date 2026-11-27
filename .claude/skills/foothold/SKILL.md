@@ -45,6 +45,7 @@ foothold notes                         # 檢查建議指向的筆記都存在
 - 「下一步」→ `next`;做完一項就 `done`。
 - 給了帳密或 flag → `cred` / `flag`,驗證可用就 `cred-valid`,再重跑 `next`(通常會解鎖帶憑證的建議)。
 - 要報告 → `report`(md 或 html)或 `export`(Obsidian)。
+- 要寫 writeup → `foothold writeup --out <檔>` 產骨架,再依對話內容與時間線把 `<!-- TODO -->` 補成使用者的風格(繁中、先講結論、背景→偵察→步驟→攻擊鏈→學習重點→防禦);事實只用 engagement 裡有的,不要編造指令輸出;flag 保持遮蔽除非使用者要明文。
 - 問能不能打某目標 → `check`。
 
 ## AI 整合

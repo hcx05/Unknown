@@ -1,0 +1,118 @@
+"""Writeup skeleton in the HTB-Academy house style.
+
+Structure mirrors the user's existing writeups:
+  # <name> — Writeup / quote header / ## 答案 / ## 0. 背景 / ## 1. 偵察 /
+  ## 2..N steps (from timeline milestones) / ## 攻擊鏈總結 / ## 學習重點 / ## 防禦
+
+Facts come from the engagement; prose is left as <!-- TODO --> prompts for the
+author (or Claude via the skill) to fill. Flags and secrets masked by default.
+"""
+
+from __future__ import annotations
+
+from .mdsafe import cell, code
+from .report import SEV_ORDER, mask
+from .store import Engagement, short_time
+
+# Remediation lines for findings Foothold itself can propose (see observe.py).
+REMEDIATION = {
+    "SMB 簽章未強制": "所有主機強制 SMB signing(GPO:Microsoft network server: Digitally sign communications (always) = Enabled)。",
+    "FTP 允許匿名登入": "停用匿名登入;確實需要時限定唯讀、隔離目錄,且不放敏感檔。",
+    "網站暴露 .git 目錄": "不要把 .git 部署到網站根目錄;Web server 拒絕 /.git 路徑;外洩過的帳密全部輪替。",
+    "SNMP 以預設 community 回應": "改掉 public/private 等預設 community,改用 SNMPv3 並以 ACL 限定管理端。",
+    "Redis 未要求認證": "設定 requirepass/ACL、bind 到內部介面並保持 protected-mode。",
+    "MongoDB 未要求認證": "啟用 authorization,只 bind 內部介面。",
+    "NFS 對任意主機匯出": "限定匯出對象主機,使用 root_squash,不要匯出含敏感資料的目錄。",
+    "HTTP 允許 PUT/DELETE 等危險方法": "Web server 停用不需要的 HTTP 方法(PUT、DELETE、TRACE)。",
+}
+
+_STEP_KINDS = ("milestone", "flag")
+
+
+def _steps(eng: Engagement) -> list:
+    steps = []
+    for ev in eng.timeline:
+        if ev.kind in _STEP_KINDS and ev.text != "engagement 建立":
+            steps.append(ev)
+    return steps
+
+
+def render(eng: Engagement, reveal: bool = False) -> str:
+    L: list[str] = [f"# {cell(eng.name)} — Writeup", ""]
+    primary = eng.hosts[0] if eng.hosts else None
+    hdr = [f"> {cell(eng.platform) or '<!-- 平台 / 模組 -->'}"]
+    if primary:
+        names = f" ({cell(', '.join(primary.hostnames))})" if primary.hostnames else ""
+        extra = f",另 {len(eng.hosts) - 1} 台" if len(eng.hosts) > 1 else ""
+        hdr.append(f"> 目標:{code(primary.ip)}{names}{extra}")
+    given = [c for c in eng.creds if c.source in ("given", "provided", "授權")]
+    if given:
+        c = given[0]
+        who = f"{c.domain}\\{c.user}" if c.domain else c.user
+        hdr.append(f"> 授權帳號:{code(who + ' : ' + (c.secret if reveal else mask(c.secret)))}")
+    hdr.append(f"> 日期:{eng.created[:10]}")
+    L += ["\n".join(hdr), "", "---", ""]
+
+    # answers
+    L += ["## 答案", ""]
+    if eng.flags:
+        L += ["| 題目 | 答案 |", "|------|------|"]
+        for label, val in eng.flags.items():
+            L.append(f"| {cell(label)} | **{code(val if reveal else mask(val))}** |")
+    else:
+        L.append("<!-- TODO: 還沒有 flag;拿到後 `foothold flag <題目> <答案>` 再重產 -->")
+    L += ["", "---", ""]
+
+    L += ["## 0. 背景", "", "<!-- TODO: 這題在練什麼、前提條件、和前一題的差別 -->", ""]
+
+    # recon
+    L += ["## 1. 偵察", ""]
+    if eng.hosts:
+        for h in sorted(eng.hosts, key=lambda x: x.ip):
+            title = h.ip + (f"({cell(', '.join(h.hostnames))})" if h.hostnames else "")
+            L += [f"**{title}**", "", "| Port | 服務 | 版本 |", "|---|---|---|"]
+            for s in sorted(h.services, key=lambda x: (x.proto, x.port)):
+                L.append(f"| `{s.key}` | {cell(s.name or '?')} | {cell(' '.join(x for x in (s.product, s.version) if x))} |")
+            L.append("")
+        L += ["<!-- TODO: 從這些服務判斷出什麼(例如:是不是 DC、哪個入口最可疑) -->", ""]
+    else:
+        L += ["<!-- TODO: 偵察結果 -->", ""]
+
+    # steps from the timeline
+    steps = _steps(eng)
+    for i, ev in enumerate(steps, start=2):
+        L += [f"## {i}. {cell(ev.text)}", "", f"<!-- {short_time(ev.at)} ・ TODO: 怎麼做到的、用了什麼、為什麼這樣判斷 -->", "", "```bash", "# 指令", "```", ""]
+
+    # findings
+    fs = sorted(eng.findings, key=lambda x: SEV_ORDER.get(x.severity, 9))
+    if fs:
+        L += ["## Findings", "", "| 嚴重度 | 標題 | 主機 |", "|---|---|---|"]
+        for f in fs:
+            L.append(f"| {cell(f.severity)} | {cell(f.title)} | {cell(f.host or '-')} |")
+        L.append("")
+
+    # chain
+    L += ["## 攻擊鏈總結", "", "```"]
+    if steps:
+        first = primary.ip if primary else "目標"
+        L.append(f"{first}  偵察")
+        for ev in steps:
+            L += ["      │", "      ▼", ev.text.replace("`", "'")]
+    else:
+        L.append("<!-- TODO -->")
+    L += ["```", ""]
+
+    L += ["## 學習重點", "", "<!-- TODO: 這題最關鍵的判斷、卡住的地方、下次會先做什麼 -->", ""]
+
+    L += ["## 防禦", ""]
+    seen = set()
+    for f in fs:
+        line = REMEDIATION.get(f.title)
+        if line and line not in seen:
+            seen.add(line)
+            L.append(f"- {line}")
+    if not seen:
+        L.append("<!-- TODO: 對應每個 finding 的修補與偵測方式 -->")
+    else:
+        L.append("- <!-- TODO: 其他 finding 的修補與偵測 -->")
+    return "\n".join(L).rstrip() + "\n"
