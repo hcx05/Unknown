@@ -21,7 +21,9 @@ import re
 
 from .store import Credential, Engagement, Service
 
-_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+# colour codes, other escape sequences and stray control characters (tab/newline kept):
+# tool output is untrusted and parts of it are echoed back to the terminal
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\n]*\x07|[\x00-\x08\x0b-\x1f\x7f]")
 _LINE = re.compile(r"^(?P<proto>[A-Z][A-Z0-9]{1,9})\s+(?P<ip>\S+)\s+(?P<port>\d{1,5})\s+(?P<name>\S+)\s+\[(?P<mark>[*+\-!])\]\s+(?P<msg>.*)$")
 _ROW = re.compile(r"^(?P<proto>[A-Z][A-Z0-9]{1,9})\s+(?P<ip>\S+)\s+(?P<port>\d{1,5})\s+(?P<name>\S+)\s+(?P<msg>[^\[].*)$")
 _SHARE = re.compile(r"^(?P<share>\S.*?)\s+(?P<perm>READ,WRITE|READ|WRITE)(?:\s+(?P<remark>.*))?$")

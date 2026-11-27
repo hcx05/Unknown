@@ -69,7 +69,7 @@ _CAP_LINE = re.compile(r"^(/\S+)\s*(?:=\s*|\s+)([a-z_,]+[+=][a-z+=,]*)\s*$")
 _PRIV_LINE = re.compile(r"^(Se[A-Za-z]{2,40}Privilege)\s+.*?\s(Enabled|Disabled)\s*$")
 # WinPEAS: "SeImpersonatePrivilege: SE_PRIVILEGE_ENABLED_BY_DEFAULT, SE_PRIVILEGE_ENABLED"
 _PEAS_PRIV = re.compile(r"^(Se[A-Za-z]{2,40}Privilege):\s*(SE_PRIVILEGE_[A-Z_, ]{0,200}|DISABLED)\s*$")
-_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\n]*\x07|[\x00-\x08\x0b-\x1f\x7f]")
 _PEAS_NOTE = re.compile(r"\s+--->.*$")
 
 

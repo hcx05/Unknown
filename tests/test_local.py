@@ -203,3 +203,9 @@ def test_version_clues():
     assert "5.4.0-42-generic" in keys["kernel"] and "1.8.31" in keys["sudo:version"] and "2.32.5" in keys["snapd"]
     assert "kernel" in {c.key for c in local.parse("Linux version 6.1.0-13-amd64 (debian-kernel@lists.debian.org)")}
     assert not local.parse("Linux is great\n")
+
+
+def test_control_chars_stripped():
+    text = "User lab may run the following commands on web:\n    (root) NOPASSWD: /usr/bin/fi\x07nd\x1b]0;title\x07\n"
+    clue = [c for c in local.parse(text) if c.key.startswith("sudo:")][0]
+    assert "\x07" not in clue.text and "\x1b" not in clue.text and "/usr/bin/find" in clue.text
