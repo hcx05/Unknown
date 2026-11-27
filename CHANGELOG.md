@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 服務對照補齊 Pentest-Note `03-Services/` 每一份筆記:Telnet、IMAP/POP3、R-Services、IPMI、Rsync,MSRPC 多一項 WMI;`observe` 對明文 Telnet、R-Services 提議 finding。
 ## 0.6.0 — 2026-11-28
 
 - `import` 認得 ldapsearch / windapsearch 的 LDIF:帳號名單,依 userAccountControl、servicePrincipalName、adminCount、description 標 asrep/spn/disabled/admincount/desc-pw。Kerberoast/AS-REP 雜湊匯入時也會替帳號標 spn/asrep;BloodHound 與 enum4linux-ng 的描述欄同樣偵測 desc-pw。
