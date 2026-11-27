@@ -47,6 +47,27 @@ def parse(text: str) -> list[dict]:
     return out
 
 
+_ENC = re.compile(r"^\$krb5(?:tgs|asrep)\$(\d{1,2})\$")
+_ENC_NAME = {"23": "RC4", "17": "AES128", "18": "AES256"}
+
+
+def enc_label(secret: str) -> str:
+    """Encryption type of a Kerberos roast hash from its hashcat prefix
+    ('RC4', 'AES128', 'AES256'), or '' if not a roast hash. RC4 (etype 23)
+    cracks far faster offline than AES (17/18)."""
+    m = _ENC.match(secret or "")
+    return _ENC_NAME.get(m.group(1), "") if m else ""
+
+
+def crack_hint(secret: str) -> str:
+    enc = enc_label(secret)
+    if enc == "RC4":
+        return "RC4,離線破解較快"
+    if enc.startswith("AES"):
+        return f"{enc},較慢,需較強字典/算力"
+    return ""
+
+
 def looks_like(text: str) -> bool:
     return ("$krb5" in text and bool(parse(text))) or bool(parse_tables(text))
 

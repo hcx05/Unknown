@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `creds` 對 Kerberos roast 雜湊標出加密類型與破解難度(RC4 易破、AES 較慢),幫你決定先打哪個。
 - 拿下網域雜湊庫(NTDS/DCSync 里程碑)後,`next`/`board` 的提示轉為收 flag、寫報告、必要時 pass-the-hash,不再只催列舉。
 - Obsidian 匯出的 creds 頁也加上「密碼重用與橫向」區塊,與報告一致(秘密遮蔽)。
 - Markdown 與 HTML 報告新增「密碼重用與橫向」區塊(秘密仍遮蔽),列出共用密碼的帳號與跨主機有效的憑證。

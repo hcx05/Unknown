@@ -103,3 +103,14 @@ def test_next_mentions_collected_hashes():
     ingest.ingest_text(eng, GETUSERSPNS, "spns.txt")
     roast_tips = [s.text for s in advisor.suggest(eng, include_blocked=True) if "Kerberoasting" in s.text]
     assert roast_tips and "已取得 2 筆雜湊" in roast_tips[0] and "已標記" not in roast_tips[0]
+
+
+def test_enc_label_and_crack_hint():
+    from foothold import roast
+    assert roast.enc_label("$krb5tgs$23$*svc$LAB$MSSQL*$aa$bb") == "RC4"
+    assert roast.enc_label("$krb5tgs$18$svc$LAB$*MSSQL*$aa$bb") == "AES256"
+    assert roast.enc_label("$krb5asrep$23$jdoe@LAB:aa$bb") == "RC4"
+    assert roast.enc_label("") == ""
+    assert "較快" in roast.crack_hint("$krb5tgs$23$x")
+    assert "AES256" in roast.crack_hint("$krb5tgs$18$x")
+    assert roast.crack_hint("nope") == ""

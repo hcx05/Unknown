@@ -1098,6 +1098,11 @@ def cmd_creds(a) -> int:
         if not a.reveal and len(secret) > 20:
             secret = secret[:19] + "…"  # long hashes: the masked form carries no information
         where = ", ".join(c.valid_on) or "—"
+        if c.kind.startswith("krb5"):
+            from .roast import crack_hint
+            hint = crack_hint(c.secret)
+            if hint:
+                where = f"[{hint}] {where}" if where != "—" else f"[{hint}]"
         print(f"#{c.id:<3} {who:<32} {c.kind:<10} {secret:<20} {c.source or '-':<22} {where}")
     if not a.reveal:
         print("(密碼/雜湊已遮蔽;--reveal 顯示明文,注意螢幕與紀錄)")
