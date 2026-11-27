@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 snmpwalk(加 `--url snmp://<IP>`):系統資訊與主機名;值看起來含帳密時 `observe` 提議「SNMP 輸出洩漏疑似帳密」,內容不存。
 - `import` 認得 `smbclient -L` 的 share 清單(加 `--url smb://<IP>`);只記名稱,權限未知不提議 finding。
 - `local` 讀 pspy 輸出:root 反覆執行的非系統腳本與 tar 萬用字元成為 cron 線索。
 - Markdown、HTML 報告、Obsidian 主機頁與 writeup 偵察段落列出網站指紋(WhatWeb 技術、WPScan 摘要)。

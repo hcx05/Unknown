@@ -40,7 +40,7 @@ foothold watch ./scans          # 新檔/改過的檔自動匯入;寫到一半�
 foothold board --live           # 另一個 pane:看板自動刷新
 ```
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、onesixtyone、showmount、dig axfr、gobuster dns、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、onesixtyone、snmpwalk、showmount、dig axfr、gobuster dns、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra。
 
 ### 認得哪些輸出
 
@@ -65,6 +65,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | GetUserSPNs / GetNPUsers / NetExec `--kerberoasting` `--asreproast` | 雜湊檔或主控台輸出 | 每個帳號一筆 Kerberoast / AS-REP 雜湊(待破解);只有帳號表時標 spn / asrep |
 | Metasploit `scanner/*/…_login` | 主控台輸出存檔 | 成功登入的帳密,標記在哪台哪個服務可用(失敗的略過) |
 | ldapdomaindump `domain_users.json` | 原檔 | 帳號與 asrep/spn/disabled/admincount/desc-pw 標記(描述內容不存) |
+| snmpwalk | 主控台輸出存檔,匯入時加 `--url snmp://<IP>` | sysDescr/sysName/sysContact;值看起來含帳密(程式參數裡的 `-p`、password=…)時只記筆數不存內容,`observe` 提議 finding |
 | `smbclient -L` | 主控台輸出存檔,匯入時加 `--url smb://<IP>`(輸出裡沒有目標) | share 名稱(權限未知,記為 LIST,不觸發 share finding) |
 | impacket-GetADUsers `-all` | 主控台輸出存檔 | 使用者帳號名稱 |
 | impacket-lookupsid / NetExec `--rid-brute` | 主控台輸出存檔 | 使用者帳號名稱(群組、別名、電腦帳號略過) |
