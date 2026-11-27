@@ -54,8 +54,10 @@ def looks_like(text: str) -> bool:
 def merge(eng: Engagement, p: dict) -> dict:
     st = {"names": 0, "unscanned": [], "out_of_scope": 0, "server_marked": False}
     for name, ip in p["a"]:
-        if ipaddress.ip_address(ip).is_loopback or not eng.in_scope(ip):
-            st["out_of_scope"] += 0 if ipaddress.ip_address(ip).is_loopback else 1
+        if ipaddress.ip_address(ip).is_loopback:
+            continue
+        if not eng.in_scope(ip):
+            st["out_of_scope"] += 1
             continue
         h = eng.host(ip)
         if h is None:

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 `showmount -e`(NFS 匯出)與 `dig axfr`(A 紀錄補主機名、列出 scope 內還沒掃的 IP、DNS 伺服器標記允許 zone transfer;不會因 DNS 結果自動新增主機)。
 - `import` 認得 onesixtyone:回應的 SNMP community 記到 161/udp(sysDescr 不存;非預設字串在 `show`/`observe` 遮蔽),`observe` 提議「SNMP community 字串可被猜中」。
 - ffuf vhost 掃描(`-H 'Host: FUZZ.網域'`,`-of json`)與 `gobuster vhost`(加 `--url`)匯入後變成主機名,接 `foothold hosts`。
 - 安全:所有匯入的工具輸出(nmap banner/NSE、NetExec、smbmap、本機列舉、Web 路徑…)在儲存前去掉跳脫序列與控制字元,避免惡意 banner 或 share 名稱在 `board`/`next`/`show` 對終端機注入。
