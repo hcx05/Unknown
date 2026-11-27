@@ -105,3 +105,37 @@ def test_board_shows_clue_counts_and_user_tags(home, capsys):
     main(["board"])
     out = capsys.readouterr().out
     assert "提權線索 1/2" in out and "users 2 (spn 1)" in out
+
+
+FILES = """\
+$ cat /etc/crontab
+SHELL=/bin/sh
+*/1 * * * * root cd /home/backup && tar -zcf /tmp/backup.tgz *
+*/5 * * * * root /opt/scripts/cleanup.sh
+0 3 * * * root /usr/sbin/logrotate /etc/logrotate.conf
+$ ls -l /etc/passwd /etc/shadow /etc/systemd/system/web.service
+-rw-rw-rw- 1 root root 2380 Nov 20 10:00 /etc/passwd
+-rw-r--r-- 1 root shadow 1200 Nov 20 10:00 /etc/shadow
+-rw-rw-rw- 1 root root 300 Nov 20 10:00 /etc/systemd/system/web.service
+-rw-r--r-- 1 root root 300 Nov 20 10:00 /etc/systemd/system/ok.service
+$ ps aux | grep tmux
+root      4806  0.0  0.1  29416  3204 ?        Ss   06:27   0:00 tmux -S /shareds new -s debugsess
+$ echo $PATH
+.:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+"""
+
+
+def test_linux_file_clues():
+    keys = {c.key: c.note.rsplit("/", 1)[-1] for c in local.parse(FILES)}
+    assert keys["cron:tar-wildcard"] == "Wildcard-Abuse.md"
+    assert keys["cron:/opt/scripts/cleanup.sh"] == "Cron-Jobs.md" and not any("logrotate" in k for k in keys)
+    assert keys["file:/etc/passwd-writable"] == "Editing-passwd-File.md"
+    assert keys["file:shadow-readable"] == "Shadow-File-Cracking.md"
+    assert "systemd:/etc/systemd/system/web.service" in keys and "systemd:/etc/systemd/system/ok.service" not in keys
+    assert keys["tmux:/shareds"] == "Screen-Tmux-Hijacking.md"
+    assert keys["path:dot"] == "PATH-Hijacking.md"
+
+
+def test_normal_files_no_clues():
+    ok = "-rw-r--r-- 1 root root 2380 Nov 20 10:00 /etc/passwd\n-rw-r----- 1 root shadow 1 Nov 20 10:00 /etc/shadow\n/usr/local/bin:/usr/bin:/bin\n"
+    assert local.parse(ok) == []

@@ -104,8 +104,49 @@ def _linux(text: str, out: dict[str, Clue]) -> None:
             base = p.rsplit("/", 1)[-1]
             if base not in DEFAULT_SUID:
                 out.setdefault(f"suid:{p}", Clue(f"suid:{p}", f"非預設 SUID:{p}", LINUX + "SUID-Binaries.md"))
+    _linux_files(text, lines, out)
     if re.search(r"^\s*/\S+\s+.*no_root_squash", text, re.M):
         out.setdefault("nfs:no_root_squash", Clue("nfs:no_root_squash", "NFS 匯出設定 no_root_squash", LINUX + "NFS-Root-Squash.md"))
+
+
+_CRON = re.compile(r"^\s*(?:[*0-9/,-]+\s+){5}(root)\s+(.{1,200})$")
+_LS = re.compile(r"^([-dlsc][rwxsStT-]{9})[.+]?\s+\d+\s+(\S+)\s+(\S+)\s+.*?\s(/\S+)$")
+_PATHVAR = re.compile(r"^(?:PATH=)?((?:[^:\s]*:){2,}[^:\s]*)$")
+
+
+def _linux_files(text: str, lines: list[str], out: dict[str, Clue]) -> None:
+    for line in lines:
+        s = line.strip()
+        m = _CRON.match(s)
+        if m:
+            cmd = m.group(2).strip()
+            if re.search(r"\btar\b.*\*", cmd):
+                out.setdefault("cron:tar-wildcard", Clue("cron:tar-wildcard", "root cron 以萬用字元呼叫 tar", LINUX + "Wildcard-Abuse.md"))
+            target = cmd.split()[0] if cmd.split() else ""
+            if _PATH.match(target) and not target.startswith(("/usr/", "/bin/", "/sbin/", "/lib")):
+                k = f"cron:{target}"
+                out.setdefault(k, Clue(k, f"root cron 執行 {target}(確認是否可寫)", LINUX + "Cron-Jobs.md"))
+        m = _LS.match(s)
+        if m:
+            perms, path = m.group(1), m.group(4)
+            if path == "/etc/shadow" and perms[7] == "r":
+                out.setdefault("file:shadow-readable", Clue("file:shadow-readable", "/etc/shadow 任何人可讀", LINUX + "Shadow-File-Cracking.md"))
+            if path in ("/etc/passwd", "/etc/shadow") and perms[8] == "w":
+                k = f"file:{path}-writable"
+                out.setdefault(k, Clue(k, f"{path} 任何人可寫", LINUX + "Editing-passwd-File.md"))
+            if path.endswith((".service", ".timer")) and perms[8] == "w":
+                k = f"systemd:{path}"
+                out.setdefault(k, Clue(k, f"可寫的 systemd 單元 {path}", LINUX + "Writable-systemd-Units.md"))
+        if re.search(r"^root\s+\d+.*\btmux\b.*\s-S\s+(/\S+)", s):
+            sock = re.search(r"\s-S\s+(/\S+)", s).group(1)
+            if _PATH.match(sock):
+                k = f"tmux:{sock}"
+                out.setdefault(k, Clue(k, f"root 的 tmux 共用 socket {sock}", LINUX + "Screen-Tmux-Hijacking.md"))
+        pm = _PATHVAR.match(s)
+        if pm and "/" in pm.group(1):
+            parts = pm.group(1).split(":")
+            if any(x in ("", ".") for x in parts):
+                out.setdefault("path:dot", Clue("path:dot", "PATH 含目前目錄(. 或空項目)", LINUX + "PATH-Hijacking.md"))
 
 
 def _windows(text: str, out: dict[str, Clue]) -> None:
@@ -129,6 +170,8 @@ def parse(text: str) -> list[Clue]:
 
 def notes() -> set[str]:
     refs = {n for _, n in LINUX_GROUPS.values()}
-    refs |= {LINUX + x for x in ("Sudo.md", "Capability.md", "SUID-Binaries.md", "NFS-Root-Squash.md")}
+    refs |= {LINUX + x for x in ("Sudo.md", "Capability.md", "SUID-Binaries.md", "NFS-Root-Squash.md",
+                                 "Wildcard-Abuse.md", "Cron-Jobs.md", "Shadow-File-Cracking.md", "Editing-passwd-File.md",
+                                 "Writable-systemd-Units.md", "Screen-Tmux-Hijacking.md", "PATH-Hijacking.md")}
     refs |= {WINDOWS + "User-Privileges.md", WINDOWS + "Built-in-Groups.md"}
     return refs
