@@ -19,6 +19,8 @@ from .store import Engagement, short_time
 
 # Remediation lines for findings Foothold itself can propose (see observe.py).
 REMEDIATION = {
+    "WordPress 上傳目錄可列表": "Web server 關閉 wp-content/uploads 的目錄列表(Options -Indexes 或 autoindex off)。",
+    "WordPress 元件有已知弱點版本": "更新 WordPress 核心、外掛與主題;移除不用的外掛;定期以 WPScan 等工具檢查。",
     "SMB 簽章未強制": "所有主機強制 SMB signing(GPO:Microsoft network server: Digitally sign communications (always) = Enabled)。",
     "FTP 允許匿名登入": "停用匿名登入;確實需要時限定唯讀、隔離目錄,且不放敏感檔。",
     "網站暴露 .git 目錄": "不要把 .git 部署到網站根目錄;Web server 拒絕 /.git 路徑;外洩過的帳密全部輪替。",
