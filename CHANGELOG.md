@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 安全:所有匯入的工具輸出(nmap banner/NSE、NetExec、smbmap、本機列舉、Web 路徑…)在儲存前去掉跳脫序列與控制字元,避免惡意 banner 或 share 名稱在 `board`/`next`/`show` 對終端機注入。
 - 報告(md/html)列出帳號標記摘要(不需預驗證、有 SPN、adminCount、描述疑似含密碼);Obsidian 時間線頁的帳號帶 #標籤。匯入 LDIF、Kerberos 雜湊、kerbrute 時若尚未設定網域,會提示 `set domain`。
 - `question import` 看到題目區的 `Target(s): <IP>` 不在 scope 時提示 `scope add`(不會自動加,授權由你確認)。
 - `import` 認得 Windows `net user` / `net user /domain` 輸出:帳號名單。
