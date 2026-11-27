@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import nmap, nxc, users, web
+from . import nmap, nxc, potfile, users, web
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -26,6 +26,8 @@ def detect(text: str) -> str | None:
         return "nmap"
     if "Nmap scan report for" in text:
         return "nmap"
+    if potfile.looks_like(text):
+        return "potfile"
     if "VALID USERNAME:" in text and users.parse_kerbrute(text):
         return "kerbrute"
     if nxc.parse(text) or users.parse_nxc(text):
@@ -88,11 +90,19 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         if st["out_of_scope"]:
             line += f" ｜ 略過 scope 外 {len(st['out_of_scope'])}"
         return line
+    if kind == "potfile":
+        st = potfile.merge(eng, potfile.parse(text))
+        for u in st["users"]:
+            eng.log(f"破解出 {u} 的密碼", kind="milestone")
+        line = f"破解結果:新密碼 {st['new']}" + (f"({', '.join(st['users'])})" if st["users"] else "")
+        if st["unmatched"]:
+            line += f" ｜ 對不到已存雜湊 {st['unmatched']}"
+        return line
     if kind == "kerbrute":
         n = users.merge(eng, users.parse_kerbrute(text), "kerbrute")
         eng.log(f"匯入 {name}(kerbrute):+{n} 帳號", kind="cmd")
         return f"kerbrute:新帳號 {n}"
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile)")
 
 
 def ingest_file(eng: Engagement, path: Path, base_url: str | None = None) -> str:

@@ -75,6 +75,8 @@ foothold flag user 'HTB{...}'
 foothold note "WinRM 進得去但沒權限讀 C:\\Users\\Administrator"
 ```
 
+破解結果也直接 `import`:hashcat 的 potfile 或 `--show` 輸出(NT、Kerberoast、AS-REP、NetNTLMv2)會變成該帳號的密碼憑證(來源標 `cracked`),NT 雜湊會對回已存的雜湊憑證。
+
 NetExec 的輸出直接 `import`:成功登入會自動變成憑證並標記可用位置,`Pwn3d!` 記為管理員里程碑;`--shares` 的表格也會讀:每個 share 記在登入的帳號(或匿名)名下,`show <IP>` 看得到。
 
 ## 4.5 拿到 shell 之後:本機提權線索

@@ -47,6 +47,7 @@
 - [x] `users`:從 NetExec `--users`(新舊兩種表格)、kerbrute userenum 收集帳號名稱(不含密碼),`--plain` 一行一個;憑證的帳號一併列出。(2026-11-28)
 - [x] `cmds`:匯入 shell 歷史(zsh/bash/fish),只留 scope 內、有時間戳的指令;writeup 依里程碑切段填入,nmap 類歸偵察,已知密碼遮蔽。(2026-11-28)
 - [x] `local`:本機列舉輸出 → 提權線索(只對應筆記,不含利用步驟),`done <IP> local <key>`。(2026-11-28)
+- [x] hashcat potfile 匯入:破解結果對回帳號(只做記錄,不破解)。(2026-11-28)
 
 ## 待辦(依價值排序)
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `import` 認得 hashcat potfile / `--show` 輸出(NT、Kerberoast、AS-REP、NetNTLMv2):破解結果變成該帳號的密碼憑證,NT 雜湊對回已存的雜湊憑證,記里程碑。
+
 ## 0.4.0 — 2026-11-28
 
 - `question`:登錄 HTB Academy 題目;`board` 顯示進度與待答,writeup 答案表依題目順序、未答標 TODO;Markdown/HTML 報告、Obsidian(勾選清單)、`stats` 都顯示題目進度。

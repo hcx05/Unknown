@@ -1,0 +1,69 @@
+"""Link cracked results (hashcat potfile / --show output) back to accounts.
+
+Recognised lines (hash:plaintext):
+  NT hash            <32 hex>:<plain>             -> matches a stored hash credential
+  Kerberoast (TGS)   $krb5tgs$<etype>$*user$realm$spn*$...:<plain>
+  AS-REP             $krb5asrep$<etype>$user@realm:...:<plain>
+  NetNTLMv2          user::domain:<challenge>:<proof>:<blob>:<plain>
+
+Each result becomes a password credential with source "cracked (<type>)".
+Plaintexts are stored like any other secret (masked in output by default).
+"""
+
+from __future__ import annotations
+
+import re
+
+from .store import Credential, Engagement
+
+_NT = re.compile(r"^([0-9a-fA-F]{32}):(.*)$")
+_TGS = re.compile(r"^\$krb5tgs\$\d+\$\*([^$*:]{1,128})\$([^$*:]{1,253})\$[^*]*\*\$[0-9a-fA-F]+\$[0-9a-fA-F]+:(.*)$")
+_ASREP = re.compile(r"^\$krb5asrep\$\d+\$([^@:$]{1,128})@([^:$]{1,253}):[0-9a-fA-F]+\$[0-9a-fA-F]+:(.*)$")
+_NETNTLM = re.compile(r"^([^:\s]{1,128})::([^:\s]{1,253}):[0-9a-fA-F]{16}:[0-9a-fA-F]{32}:[0-9a-fA-F]+:(.*)$")
+_USER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._$-]{0,127}$")
+
+
+def parse(text: str) -> list[tuple[str, str, str, str]]:
+    """[(type, user or nt-hash, domain, plaintext)]."""
+    out = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        for kind, rx in (("kerberoast", _TGS), ("asrep", _ASREP), ("netntlmv2", _NETNTLM), ("nt", _NT)):
+            m = rx.match(line)
+            if m:
+                if kind == "nt":
+                    out.append((kind, m.group(1).lower(), "", m.group(2)))
+                elif _USER.match(m.group(1)):
+                    out.append((kind, m.group(1), m.group(2), m.group(3)))
+                break
+    return out
+
+
+def looks_like(text: str) -> bool:
+    lines = [l for l in text.splitlines() if l.strip()]
+    if not lines:
+        return False
+    hits = len(parse(text))
+    return hits > 0 and hits * 2 >= len(lines)
+
+
+def merge(eng: Engagement, rows: list[tuple[str, str, str, str]]) -> dict:
+    st = {"new": 0, "unmatched": 0, "users": []}
+    for kind, who, domain, plain in rows:
+        if not plain:
+            continue
+        if kind == "nt":
+            owners = [c for c in eng.creds if c.kind == "hash" and c.secret.lower().rsplit(":", 1)[-1] == who]
+            if not owners:
+                st["unmatched"] += 1
+                continue
+            targets = [(c.user, c.domain) for c in owners]
+        else:
+            targets = [(who, domain)]
+        for user, dom in targets:
+            before = len(eng.creds)
+            eng.add_cred(Credential(user=user, secret=plain, kind="password", domain=dom, source=f"cracked ({kind})"))
+            if len(eng.creds) > before:
+                st["new"] += 1
+                st["users"].append(user)
+    return st
