@@ -134,6 +134,17 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                 if t.id == "smb-shares" and svc.scripts.get("nxc-shares"):
                     n = len(svc.scripts["nxc-shares"].splitlines())
                     text += f"  (已匯入 {n} 個 share:foothold show {h.ip})"
+                note = kb.note_for(pb, t)
+                ww = svc.scripts.get("whatweb", "")
+                if t.id == "http-tech" and ww:
+                    techs = [ln for ln in ww.splitlines() if ln][:4]
+                    text += f"  (whatweb:{'、'.join(techs)}{'…' if len(ww.splitlines()) > 4 else ''})"
+                if t.id == "http-cms" and ww:
+                    from .whatweb import CMS_NOTES
+                    hit = next((c for c in CMS_NOTES if re.search(rf"(?im)^{c}\b", ww)), None)
+                    if hit:
+                        text += f"  (whatweb 認出 {hit})"
+                        note = CMS_NOTES[hit]
                 if t.id == "http-cms" and svc.scripts.get("wpscan"):
                     n = sum(1 for ln in svc.scripts["wpscan"].splitlines() if ln.startswith("plugin "))
                     text += f"  (已匯入 wpscan:{n} 個外掛,foothold show {h.ip})"
@@ -145,7 +156,7 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                 out.append(
                     Suggestion(
                         host=h.ip, service=label, topic_id=t.id,
-                        text=text, note=kb.note_for(pb, t), phase=t.phase, score=score,
+                        text=text, note=note, phase=t.phase, score=score,
                     )
                 )
     out.sort(key=lambda s: (-s.score, s.host, s.service))

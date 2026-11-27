@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | wpscan | nuclei | enum4linux-ng | bloodhound | hashdump | potfile | roast |
-  responder | ldif | smbmap | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | kerbrute | nxc | web | None
+  responder | ldif | smbmap | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from . import bloodhound, dns, e4l, hashdump, ipmi, msf, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, users, web, wpscan
+from . import bloodhound, dns, e4l, hashdump, ipmi, msf, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, users, web, whatweb, wpscan
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -74,6 +74,8 @@ def detect(text: str) -> str | None:
         return "kerbrute"
     if nxc.parse(text) or users.parse_nxc(text):
         return "nxc"
+    if "://" in text and whatweb.looks_like(text):
+        return "whatweb"
     if head.startswith("{"):
         try:
             if "results" in json.loads(text):
@@ -290,6 +292,18 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if st["skipped_scope"]:
             line += f" ｜ 略過 scope 外 {st['skipped_scope']}"
         return line
+    if kind == "whatweb":
+        rows = whatweb.parse(text)
+        st = whatweb.merge(eng, rows)
+        eng.log(f"匯入 {name}(whatweb):{st['attached']} 個網站指紋", kind="cmd")
+        line = f"whatweb:{st['attached']} 個網站指紋"
+        if st["cms"]:
+            line += f" ｜ 認出 {', '.join(st['cms'])}"
+        if st["unknown"]:
+            line += f" ｜ 還沒有掃描結果的網站:{', '.join(st['unknown'][:5])}(先 import nmap)"
+        if st["skipped_scope"]:
+            line += f" ｜ 略過 scope 外 {st['skipped_scope']}"
+        return line
     if kind == "wpscan":
         p = wpscan.parse(text)
         st = wpscan.merge(eng, p)
@@ -374,7 +388,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、showmount -e、dig axfr、gobuster dns、smtp-user-enum、wpscan)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、showmount -e、dig axfr、gobuster dns、smtp-user-enum、wpscan、whatweb)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:
