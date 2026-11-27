@@ -110,8 +110,26 @@ def _linux(text: str, out: dict[str, Clue]) -> None:
             if base not in DEFAULT_SUID:
                 out.setdefault(f"suid:{p}", Clue(f"suid:{p}", f"非預設 SUID:{p}", LINUX + "SUID-Binaries.md"))
     _linux_files(text, lines, out)
+    _versions(text, out)
     if re.search(r"^\s*/\S+\s+.*no_root_squash", text, re.M):
         out.setdefault("nfs:no_root_squash", Clue("nfs:no_root_squash", "NFS 匯出設定 no_root_squash", LINUX + "NFS-Root-Squash.md"))
+
+
+_KERNEL = re.compile(r"^Linux (?:version |\S{1,64} )(\d{1,2}\.\d{1,3}(?:\.\d{1,4})?(?:-[\w.+~-]{1,40})?)", re.M)
+_SUDO_VER = re.compile(r"^Sudo version (\d{1,2}\.\d{1,2}(?:\.\d{1,3})?(?:p\d{1,2})?)\s*$", re.M)
+_SNAPD = re.compile(r"^snapd\s+(\d{1,2}\.\d{1,3}(?:\.\d{1,3})?)\b", re.M)
+
+
+def _versions(text: str, out: dict[str, Clue]) -> None:
+    m = _KERNEL.search(text)
+    if m:
+        out.setdefault("kernel", Clue("kernel", f"核心版本 {m.group(1)}(先確認發行版修補,再對照 CVE 範圍)", LINUX + "Kernel-Exploits.md"))
+    m = _SUDO_VER.search(text)
+    if m:
+        out.setdefault("sudo:version", Clue("sudo:version", f"sudo 版本 {m.group(1)}(對照已知漏洞)", LINUX + "Sudo.md"))
+    m = _SNAPD.search(text)
+    if m:
+        out.setdefault("snapd", Clue("snapd", f"snapd 版本 {m.group(1)}(對照已知漏洞)", LINUX + "Snap.md"))
 
 
 _CRON = re.compile(r"^\s*(?:[*0-9/,-]+\s+){5}(root)\s+(.{1,200})$")
@@ -189,6 +207,7 @@ def notes() -> set[str]:
     refs = {n for _, n in LINUX_GROUPS.values()}
     refs |= {LINUX + x for x in ("Sudo.md", "Capability.md", "SUID-Binaries.md", "NFS-Root-Squash.md",
                                  "Wildcard-Abuse.md", "Cron-Jobs.md", "Shadow-File-Cracking.md", "Editing-passwd-File.md",
-                                 "Writable-systemd-Units.md", "Screen-Tmux-Hijacking.md", "PATH-Hijacking.md")}
+                                 "Writable-systemd-Units.md", "Screen-Tmux-Hijacking.md", "PATH-Hijacking.md",
+                                 "Kernel-Exploits.md", "Snap.md")}
     refs |= {WINDOWS + "User-Privileges.md", WINDOWS + "Built-in-Groups.md"}
     return refs

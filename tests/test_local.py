@@ -193,3 +193,13 @@ def test_import_points_to_local():
     eng = store.Engagement(name="x", scope=["10.0.0.0/24"])
     with pytest.raises(ValueError, match="foothold local"):
         ingest.ingest_text(eng, LINPEAS, "linpeas.txt")
+
+
+def test_version_clues():
+    text = ("Linux web01 5.4.0-42-generic #46-Ubuntu SMP Fri Jul 10 00:24:02 UTC 2020 x86_64 x86_64 x86_64 GNU/Linux\n"
+            "Sudo version 1.8.31\nSudoers policy plugin version 1.8.31\n"
+            "snap    2.32.5\nsnapd   2.32.5\nseries  16\n")
+    keys = {c.key: c.text for c in local.parse(text)}
+    assert "5.4.0-42-generic" in keys["kernel"] and "1.8.31" in keys["sudo:version"] and "2.32.5" in keys["snapd"]
+    assert "kernel" in {c.key for c in local.parse("Linux version 6.1.0-13-amd64 (debian-kernel@lists.debian.org)")}
+    assert not local.parse("Linux is great\n")
