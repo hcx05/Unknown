@@ -1,0 +1,22 @@
+"""Every fixture is detected as exactly its own kind (guards detector ordering)."""
+
+import pytest
+
+from foothold import demo, ingest
+from tests import test_e4l, test_hashdump, test_ldif, test_nuclei, test_potfile, test_responder, test_roast, test_rpcclient, test_smbmap, test_users
+from tests.conftest import NMAP_GREP, NMAP_XML
+
+CASES = [
+    ("nmap", NMAP_XML), ("nmap", NMAP_GREP), ("nmap", demo.NMAP_NORMAL),
+    ("web", demo.FEROX), ("nxc", demo.NETEXEC), ("nxc", demo.NETEXEC_SHARES), ("nxc", test_hashdump.NXC_SAM),
+    ("kerbrute", demo.KERBRUTE), ("enum4linux-ng", test_e4l.E4L), ("bloodhound", test_users.BH),
+    ("nuclei", test_nuclei.JSONL), ("hashdump", test_hashdump.DUMP), ("potfile", test_potfile.POT),
+    ("responder", test_responder.H3 + "\n"), ("roast", test_roast.GETUSERSPNS), ("roast", test_roast.SPN_TABLE),
+    ("roast", test_roast.ASREP + "\n"), ("ldif", test_ldif.LDIF), ("smbmap", test_smbmap.OLD), ("smbmap", test_smbmap.NEW),
+    ("netuser", test_users.NETUSER), ("rpcclient", test_rpcclient.ENUM + test_rpcclient.DISP),
+]
+
+
+@pytest.mark.parametrize("kind,text", CASES, ids=[f"{k}-{i}" for i, (k, _) in enumerate(CASES)])
+def test_detect_kind(kind, text):
+    assert ingest.detect(text) == kind
