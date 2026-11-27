@@ -253,6 +253,41 @@ def path_for(name: str, root: Path | None = None) -> Path:
 
 HISTORY_KEEP = 20
 
+PRIVATE_FILE = 0o600
+PRIVATE_DIR = 0o700
+
+
+def _private_dir(d: Path) -> None:
+    """mkdir -p with owner-only permissions (engagement data holds credentials)."""
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        d.chmod(PRIVATE_DIR)
+    except OSError:
+        pass  # e.g. filesystems without POSIX permissions
+
+
+def write_output(path: Path, text: str, private: bool) -> None:
+    """Write a user-requested output file; owner-only when it holds plaintext secrets."""
+    if private:
+        _private_write(path, text.encode("utf-8"))
+    else:
+        path.write_text(text, encoding="utf-8")
+
+
+def _private_write(path: Path, data: bytes) -> None:
+    """Atomic write of an owner-only file."""
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, PRIVATE_FILE)
+    try:
+        os.write(fd, data)
+    finally:
+        os.close(fd)
+    try:
+        tmp.chmod(PRIVATE_FILE)  # O_CREAT mode is ignored when tmp already existed
+    except OSError:
+        pass
+    tmp.replace(path)
+
 
 def history_dir(name: str, root: Path | None = None) -> Path:
     return path_for(name, root).parent / ".history"
@@ -263,9 +298,9 @@ def _backup(p: Path) -> None:
     if not p.exists():
         return
     hd = p.parent / ".history"
-    hd.mkdir(exist_ok=True)
+    _private_dir(hd)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    (hd / f"{stamp}.json").write_bytes(p.read_bytes())
+    _private_write(hd / f"{stamp}.json", p.read_bytes())
     snaps = sorted(hd.glob("*.json"))
     for old in snaps[:-HISTORY_KEEP]:
         old.unlink()
@@ -284,23 +319,20 @@ def undo(name: str, root: Path | None = None) -> Path:
     latest = snaps[-1]
     target = path_for(name, root)
     json.loads(latest.read_text(encoding="utf-8"))  # refuse to restore a corrupt snapshot
-    tmp = target.with_suffix(".json.tmp")
-    tmp.write_bytes(latest.read_bytes())
-    tmp.replace(target)
+    _private_write(target, latest.read_bytes())
     latest.unlink()
     return latest
 
 
 def save(eng: Engagement, root: Path | None = None) -> Path:
     p = path_for(eng.name, root)
-    p.parent.mkdir(parents=True, exist_ok=True)
+    _private_dir(p.parent.parent)
+    _private_dir(p.parent)
     new_text = json.dumps(asdict(eng), ensure_ascii=False, indent=2) + "\n"
     if p.exists() and p.read_text(encoding="utf-8") == new_text:
         return p  # unchanged: no snapshot, no rewrite
     _backup(p)
-    tmp = p.with_suffix(".json.tmp")
-    tmp.write_text(new_text, encoding="utf-8")
-    tmp.replace(p)
+    _private_write(p, new_text.encode("utf-8"))
     return p
 
 

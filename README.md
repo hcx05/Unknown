@@ -108,6 +108,7 @@ foothold status
 - 報告預設遮蔽密碼、雜湊與 flag,方便分享;`--reveal` 才出明文。
 - Markdown/HTML 輸出都會跳脫目標回傳的字串:惡意 banner 撐不壞表格、也注入不了標記或腳本。
 - 空 scope = 什麼都不授權。
+- engagement 檔、快照、封存與 `--reveal` 產出的檔案都以 0600 寫入(目錄 0700),同機其他使用者讀不到。
 
 ## 法律
 

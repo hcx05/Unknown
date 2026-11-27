@@ -228,6 +228,7 @@ def export(eng: Engagement, out_dir: str | Path, reveal: bool = False) -> list[P
             except ValueError:
                 continue
             old.unlink()
+    from .store import write_output
     for p, text in files.items():
-        p.write_text(text, encoding="utf-8")
+        write_output(p, text, private=reveal)
     return sorted(files)

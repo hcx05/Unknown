@@ -569,7 +569,8 @@ def cmd_writeup(a) -> int:
         out = Path(a.out)
         if out.exists() and not a.force:
             return _err(f"{out} 已存在;怕覆蓋你寫好的內容,加 --force 才覆寫")
-        out.write_text(text, encoding="utf-8")
+        from .store import write_output
+        write_output(out, text, private=a.reveal)
         print(f"✓ writeup 骨架寫入 {out}(<!-- TODO --> 處待補)")
     else:
         print(text)
@@ -866,8 +867,9 @@ def cmd_report(a) -> int:
     else:
         text = report.render(eng, reveal=a.reveal)
     if a.out:
-        Path(a.out).write_text(text, encoding="utf-8")
-        print(f"✓ 報告寫入 {a.out}")
+        from .store import write_output
+        write_output(Path(a.out), text, private=a.reveal)
+        print(f"✓ 報告寫入 {a.out}" + ("(含明文,權限 0600)" if a.reveal else ""))
     else:
         print(text)
     return 0

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import tarfile
 from datetime import datetime
@@ -40,10 +41,11 @@ def archive(name: str, root: Path | None = None) -> Path:
     load(name, root)  # must be a valid engagement
     folder = path_for(name, root).parent
     ad = archive_dir(root)
-    ad.mkdir(parents=True, exist_ok=True)
+    store._private_dir(ad)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     out = ad / f"{folder.name}-{stamp}.tar.gz"
-    with tarfile.open(out, "w:gz") as tf:
+    fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, store.PRIVATE_FILE)
+    with os.fdopen(fd, "wb") as fh, tarfile.open(fileobj=fh, mode="w:gz") as tf:
         tf.add(folder, arcname=folder.name)
     with tarfile.open(out, "r:gz") as tf:  # verify before deleting
         names = tf.getnames()
@@ -116,6 +118,9 @@ def doctor(root: Path | None = None, notes_root: Path | None = None) -> list[tup
         outside = [h.ip for h in eng.hosts if not eng.in_scope(h.ip)]
         if outside:
             out.append(("warn", f"{n}:有主機已不在 scope 內:{', '.join(outside)}"))
+        mode = p.stat().st_mode & 0o777
+        if mode & 0o077:
+            out.append(("warn", f"{n}:engagement.json 權限 {oct(mode)} 讓其他使用者可讀;下次存檔會自動改成 0600"))
         snaps = store.history(n, root)
         out.append(("ok", f"{n}:{len(eng.hosts)} 主機、{len(eng.creds)} 憑證、{len(snaps)} 個快照"))
     if notes_root is None:
