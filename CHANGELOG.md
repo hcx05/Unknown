@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `watch`:匯入失敗的檔案(例:沒給目標的 smbclient 輸出)不會每輪重複報錯,檔案內容變了才重試。
 - `import -` 從 stdin 讀(可接管線或 heredoc);`--name shares_10.0.0.5` 給名稱,名稱帶 IP 時當作目標。
 - 匯入 ldapdomaindump 或 dnsenum 時,若還沒設網域會提示 `set domain`。
 - 密碼政策也從 `net accounts` 與舊版 enum4linux 輸出讀取(`board`/`next` 的噴灑提醒會用到)。
