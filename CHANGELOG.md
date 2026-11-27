@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `observe` 從破解結果與 Responder 擷取推出 finding:Kerberoast / AS-REP / NetNTLMv2 破解出弱密碼、網路啟用 LLMNR/NBT-NS;`next` 的 Kerberoast/AS-REP 項目會標出已取得的雜湊數。
 - `local` 多認得版本線索:`uname -a` / `/proc/version` 的核心版本、`sudo -V` 版本、`snap version` 的 snapd 版本(指向 Kernel-Exploits、Sudo、Snap 筆記;只提示對照,不附利用)。
 - impacket GetUserSPNs / GetNPUsers 沒加 `-request` 的帳號表也認得:帳號標 spn / asrep。
 - `question import <檔|->`:貼上 HTB Academy 題目區(認得 `+ 1 …` 行),自動編號 Q1、Q2…;`flag Q2 <答案>` 這種短標籤會對到完整題目。
