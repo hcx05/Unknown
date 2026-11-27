@@ -65,8 +65,8 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | GetUserSPNs / GetNPUsers / NetExec `--kerberoasting` `--asreproast` | 雜湊檔或主控台輸出 | 每個帳號一筆 Kerberoast / AS-REP 雜湊(待破解);只有帳號表時標 spn / asrep |
 | Metasploit `scanner/*/…_login` | 主控台輸出存檔 | 成功登入的帳密,標記在哪台哪個服務可用(失敗的略過) |
 | ldapdomaindump `domain_users.json` | 原檔 | 帳號與 asrep/spn/disabled/admincount/desc-pw 標記(描述內容不存) |
-| snmpwalk | 主控台輸出存檔,匯入時加 `--url snmp://<IP>` | sysDescr/sysName/sysContact;值看起來含帳密(程式參數裡的 `-p`、password=…)時只記筆數不存內容,`observe` 提議 finding |
-| `smbclient -L` | 主控台輸出存檔,匯入時加 `--url smb://<IP>`(輸出裡沒有目標) | share 名稱(權限未知,記為 LIST,不觸發 share finding) |
+| snmpwalk | 主控台輸出存檔,匯入時加 `--url snmp://<IP>`,或檔名帶 IP(`snmpwalk_10.0.0.5.txt`,`watch` 也適用) | sysDescr/sysName/sysContact;值看起來含帳密(程式參數裡的 `-p`、password=…)時只記筆數不存內容,`observe` 提議 finding |
+| `smbclient -L` | 主控台輸出存檔,匯入時加 `--url smb://<IP>`,或檔名帶 IP(輸出裡沒有目標) | share 名稱(權限未知,記為 LIST,不觸發 share finding) |
 | impacket-GetADUsers `-all` | 主控台輸出存檔 | 使用者帳號名稱 |
 | impacket-lookupsid / NetExec `--rid-brute` | 主控台輸出存檔 | 使用者帳號名稱(群組、別名、電腦帳號略過) |
 | WhatWeb | 預設(brief)輸出存檔 | 技術與版本掛到 HTTP 服務(標題、IP、Cookie 等自由文字不存);`next` 的技術棧步驟列出、CMS 步驟指向對應筆記 |
