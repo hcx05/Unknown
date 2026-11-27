@@ -62,3 +62,14 @@ def test_import_orders_nmap_first(tmp_path, monkeypatch, capsys):
     main(["new", "fp3", "--scope", "10.0.0.0/24"])
     assert main(["import", str(o), str(s)]) == 0
     assert "新憑證 1" in capsys.readouterr().out
+
+
+def test_import_nudges_observe(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    s = tmp_path / "scan.gnmap"
+    s.write_text(GNMAP)
+    w = tmp_path / "ssh-audit_10.0.0.40.txt"
+    w.write_text(test_sshaudit.OUT)
+    main(["new", "fp4", "--scope", "10.0.0.0/24"])
+    main(["import", str(s), str(w)])
+    assert "→ 1 條觀察待確認:foothold observe" in capsys.readouterr().out

@@ -185,6 +185,10 @@ def cmd_import(a) -> int:
         print("(--dry-run:沒有存檔)")
     elif failed < len(a.files):
         save(eng)
+        from .observe import observe
+        n_obs = len(observe(eng))
+        if n_obs:
+            print(f"→ {n_obs} 條觀察待確認:foothold observe;再看 foothold next")
     return 1 if failed else 0
 
 
