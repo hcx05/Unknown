@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import bloodhound, e4l, hashdump, nmap, nuclei, nxc, potfile, responder, roast, smbmap, users, web
+from . import bloodhound, e4l, hashdump, ldif, nmap, nuclei, nxc, potfile, responder, roast, smbmap, users, web
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -40,6 +40,8 @@ def detect(text: str) -> str | None:
         return "roast"
     if responder.looks_like(text):
         return "responder"
+    if ldif.looks_like(text) and ldif.parse(text):
+        return "ldif"
     if smbmap.looks_like(text):
         return "smbmap"
     if "rid:[0x" in text or "Account:" in text and "Desc:" in text:
@@ -190,6 +192,13 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         if st["unknown"]:
             line += f" ｜ 找不到主機 {', '.join(st['unknown'])}(先匯入 nmap)"
         return line
+    if kind == "ldif":
+        rows = ldif.parse(text)
+        n = users.merge(eng, rows, "ldap")
+        eng.log(f"匯入 {name}(LDAP LDIF):+{n} 帳號", kind="cmd")
+        counts = {t: sum(1 for _, tags in rows if t in tags and "disabled" not in tags) for t in ("asrep", "spn", "desc-pw")}
+        extra = "".join(f" ｜ {label} {counts[t]}" for t, label in (("asrep", "不需預驗證"), ("spn", "有 SPN"), ("desc-pw", "⚠️ 描述疑似含密碼")) if counts[t])
+        return f"ldap:帳號 {len(rows)}(新 {n})" + extra
     if kind == "rpcclient":
         rows = users.parse_rpcclient(text)
         n = users.merge(eng, rows, "rpcclient")
@@ -203,7 +212,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:
