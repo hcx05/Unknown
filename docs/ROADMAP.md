@@ -21,13 +21,15 @@
 - [x] `next` 依主機 → 階段分組,每條附可直接貼上的 `done` 參數;`--flat` 保留舊格式。(2026-11-28)
 - [x] `export`:Obsidian 資料夾(README、hosts/<ip>.md、creds、timeline),Pentest-Note 版型、vault 根 wikilink、表格內跳脫 pipe、勾選框同步 done、只清自己產生的舊主機檔。(2026-11-28)
 - [x] Markdown 輸出硬化:banner/路徑/標題中的 `|`、反引號、換行、HTML 不會撐壞表格或注入標記(`mdsafe.py`)。(2026-11-28)
+- [x] `observe`:從已存 NSE 輸出決定性找出 SMB 簽章未強制、FTP 匿名、.git 暴露,以及 TLS 憑證主機名、AD 網域;只提議,`--accept/--dismiss` 才寫入;`next` 會提醒。(2026-11-28)
 
 ## 待辦(依價值排序)
 
 - [ ] `import` 支援 CrackMapExec/NetExec 的 log(把 SMB 簽章、OS、可用憑證自動帶入)。
-- [ ] 偵測常見 foothold pattern 並升級為 finding 提示(例:SMB signing off + 有 hash → relay 候選)。
 - [ ] `foothold watch <scan-dir>`:監看資料夾,新 nmap 檔自動 import(仍不主動掃描)。
 - [ ] 多主機/網段的拓撲與樞紐(pivot)標記。
+
+- [ ] `observe` 規則擴充:SNMP 預設 community、Redis/MongoDB 未授權、匿名 LDAP bind、NFS 對外 export(都只從使用者已存的掃描輸出判斷)。
 
 ## 不做
 

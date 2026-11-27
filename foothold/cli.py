@@ -287,6 +287,9 @@ def cmd_notes(a) -> int:
     refs = dict((rel, owner) for owner, rel in kb.all_notes())
     for _, text, rel in web.PATH_HINTS:
         refs.setdefault(rel, "web: " + text.split(":")[0])
+    from .observe import NOTES as OBS_NOTES
+    for rel in OBS_NOTES:
+        refs.setdefault(rel, "observe")
     pairs = sorted(((o, r) for r, o in refs.items()), key=lambda x: x[1])
     missing = 0
     for owner, rel in pairs:
@@ -306,6 +309,61 @@ def cmd_export(a) -> int:
     print(f"✓ 匯出 {len(files)} 個檔案到 {Path(a.out) / files[0].parent.name if files else a.out}")
     if not a.reveal:
         print("  密碼/flag 已遮蔽;放進 Pentest-Note vault 內,[[...]] 連結會直接連到你的筆記。")
+    return 0
+
+
+def cmd_observe(a) -> int:
+    from .observe import observe
+    from .store import now_iso
+    eng = _resolve(a.engagement)
+    obs = observe(eng)
+
+    def pick(sel: str):
+        if sel == "all":
+            return obs
+        if sel.isdigit() and 1 <= int(sel) <= len(obs):
+            return [obs[int(sel) - 1]]
+        hit = [o for o in obs if o.key == sel]
+        if not hit:
+            raise SystemExit(_err(f"找不到觀察 {sel!r}(用 `foothold observe` 看編號)"))
+        return hit
+
+    if a.accept:
+        chosen = pick(a.accept)
+        for o in chosen:
+            if o.kind == "finding":
+                f = eng.add_finding(Finding(title=o.title, host=o.host, severity=o.severity, detail=o.detail))
+                eng.log(f"finding #{f.id} [{f.severity}] {f.title}(observe)", kind="milestone")
+                print(f"✓ finding #{f.id} {o.title}")
+            elif o.action and o.action[0] == "hostname":
+                h = eng.host(o.host)
+                if h and o.action[1] not in h.hostnames:
+                    h.hostnames.append(o.action[1])
+                    eng.log(f"{o.host} 主機名 += {o.action[1]}(observe)")
+                print(f"✓ {o.host} 主機名 += {o.action[1]}")
+            elif o.action and o.action[0] == "domain":
+                eng.domain = o.action[1]
+                eng.log(f"set domain = {o.action[1]}(observe)")
+                print(f"✓ domain = {o.action[1]}")
+        save(eng)
+        return 0
+    if a.dismiss:
+        for o in pick(a.dismiss):
+            eng.dismissed[o.key] = now_iso()
+            print(f"✓ 不再提示:{o.title}")
+        save(eng)
+        return 0
+    if not obs:
+        print("(沒有新的觀察;匯入含 -sC 腳本輸出的 nmap XML 會有更多線索)")
+        return 0
+    for i, o in enumerate(obs, 1):
+        tag = f"[{o.severity}]" if o.kind == "finding" else "[intel]"
+        note = f"  →  {o.note}" if o.note else ""
+        print(f"{i:>2}. {tag:<9} {o.host:<15} {o.title}{note}")
+        if o.detail:
+            print(f"    {'':<9} {o.detail}")
+    print()
+    print("接受:foothold observe --accept <編號|all>   忽略:foothold observe --dismiss <編號>")
     return 0
 
 
@@ -390,6 +448,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("notes", help="檢查建議指向的 Pentest-Note 筆記是否都存在(exit 0/4)")
     sp.add_argument("--root"); sp.add_argument("-v", "--verbose", action="store_true"); sp.set_defaults(func=cmd_notes)
+
+    sp = sub.add_parser("observe", help="從已存的掃描輸出找可報告的設定問題與情報(只提議,接受才寫入)")
+    g = sp.add_mutually_exclusive_group()
+    g.add_argument("--accept", metavar="N|key|all"); g.add_argument("--dismiss", metavar="N|key|all")
+    sp.set_defaults(func=cmd_observe)
 
     sp = sub.add_parser("export", help="匯出成 Obsidian 資料夾(README、hosts/、creds、timeline)")
     sp.add_argument("out", help="輸出目錄,例如 ../Pentest-Note/Engagements")

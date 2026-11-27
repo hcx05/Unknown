@@ -115,6 +115,7 @@ class Engagement:
     flags: dict = field(default_factory=dict)  # label -> value
     timeline: list = field(default_factory=list)  # list[Event]
     done: dict = field(default_factory=dict)  # "ip|port/proto|check_id" -> iso time
+    dismissed: dict = field(default_factory=dict)  # observation key -> iso time
     created: str = field(default_factory=now_iso)
     schema: int = SCHEMA_VERSION
 

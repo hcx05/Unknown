@@ -1,0 +1,69 @@
+from foothold.cli import main
+from foothold.observe import observe
+from foothold.store import Engagement, Finding, Service, load
+
+
+def _eng():
+    eng = Engagement(name="o", scope=["10.0.0.0/24"])
+    h = eng.host("10.0.0.5", create=True)
+    h.services += [
+        Service(port=445, name="microsoft-ds", scripts={
+            "smb2-security-mode": "3:1:1: \n  Message signing enabled but not required",
+            "smb-os-discovery": "OS: Windows Server 2019\n  Domain name: corp.local\n",
+        }),
+        Service(port=21, name="ftp", scripts={"ftp-anon": "Anonymous FTP login allowed (FTP code 230)"}),
+        Service(port=443, name="https", scripts={
+            "ssl-cert": "Subject: commonName=web.corp.local\nSubject Alternative Name: DNS:web.corp.local, DNS:dev.corp.local, DNS:*.corp.local, DNS:bad name;rm",
+        }),
+    ]
+    return eng
+
+
+def test_detects_findings_and_intel():
+    obs = {o.key: o for o in observe(_eng())}
+    assert "10.0.0.5|smb-signing" in obs and obs["10.0.0.5|smb-signing"].severity == "medium"
+    assert "10.0.0.5|21/tcp|ftp-anon" in obs
+    assert "domain|corp.local" in obs
+    names = {o.action[1] for o in obs.values() if o.action and o.action[0] == "hostname"}
+    assert names == {"web.corp.local", "dev.corp.local"}  # wildcard and junk rejected
+
+
+def test_signing_required_is_quiet():
+    eng = Engagement(name="o", scope=["10.0.0.0/24"])
+    eng.host("10.0.0.6", create=True).services.append(
+        Service(port=445, scripts={"smb2-security-mode": "Message signing enabled and required"}))
+    assert observe(eng) == []
+
+
+def test_existing_finding_and_dismissed_not_reproposed():
+    eng = _eng()
+    eng.add_finding(Finding(title="SMB 簽章未強制", host="10.0.0.5"))
+    eng.dismissed["domain|corp.local"] = "t"
+    keys = {o.key for o in observe(eng)}
+    assert "10.0.0.5|smb-signing" not in keys and "domain|corp.local" not in keys
+
+
+def test_cli_accept_and_dismiss(home, capsys):
+    from foothold import store
+    eng = _eng(); eng.name = "obs"
+    store.save(eng); store.set_current("obs")
+    assert main(["observe"]) == 0
+    out = capsys.readouterr().out
+    assert "SMB 簽章未強制" in out and "[intel]" in out
+    assert main(["observe", "--accept", "domain|corp.local"]) == 0
+    assert load("obs").domain == "corp.local"
+    assert main(["observe", "--accept", "10.0.0.5|hostname|dev.corp.local"]) == 0
+    assert "dev.corp.local" in load("obs").host("10.0.0.5").hostnames
+    assert main(["observe", "--dismiss", "10.0.0.5|21/tcp|ftp-anon"]) == 0
+    assert main(["observe", "--accept", "all"]) == 0
+    e = load("obs")
+    titles = {f.title for f in e.findings}
+    assert "SMB 簽章未強制" in titles and "FTP 允許匿名登入" not in titles
+    capsys.readouterr()
+    main(["observe"])
+    assert "沒有新的觀察" in capsys.readouterr().out
+
+
+def test_gap_nudges_observe():
+    from foothold.advisor import gaps
+    assert any("foothold observe" in g for g in gaps(_eng()))

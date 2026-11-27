@@ -89,6 +89,10 @@ def gaps(eng: Engagement) -> list[str]:
     ad_ports = {88, 389, 636}
     if any(s.port in ad_ports for h in eng.hosts for s in h.services) and not eng.domain:
         g.append("偵測到 AD 相關服務但未設定網域:用 `foothold set domain <name>` 以解鎖 AD 檢查。")
+    from .observe import observe
+    n_obs = len(observe(eng))
+    if n_obs:
+        g.append(f"掃描輸出裡有 {n_obs} 條尚未處理的觀察(設定問題/主機名/網域):`foothold observe`。")
     open_total = sum(len(h.services) for h in eng.hosts)
     if open_total and not eng.findings:
         g.append("尚無任何 finding:確認列舉結果有被記錄下來。")
