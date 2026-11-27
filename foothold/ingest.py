@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | hashdump | potfile | roast |
-  responder | ldif | smbmap | smbclient | odat | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | smtp-user-enum | netuser | rpcclient | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
+  responder | ldif | smbmap | smbclient | odat | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | ssh-audit | smtp-user-enum | netuser | rpcclient | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from . import bloodhound, dns, e4l, hashdump, ipmi, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, users, web, whatweb, wpscan
+from . import bloodhound, dns, e4l, hashdump, ipmi, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, sshaudit, users, web, whatweb, wpscan
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -51,6 +51,8 @@ def detect(text: str) -> str | None:
         return "ldif"
     if smbmap.looks_like(text):
         return "smbmap"
+    if sshaudit.looks_like(text):
+        return "ssh-audit"
     if " = " in text and snmp.looks_like_walk(text):
         return "snmpwalk"
     if "Sharename" in text and smbmap.parse_smbclient(text):
@@ -380,6 +382,18 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if st["unknown"]:
             line += f" ｜ 找不到主機 {', '.join(st['unknown'])}(先匯入 nmap)"
         return line
+    if kind == "ssh-audit":
+        p = sshaudit.parse(text)
+        ip = smbmap.target_from(base_url) or smbmap.target_from_name(name)
+        if not ip:
+            raise ValueError("ssh-audit 輸出沒有目標資訊,請加 --url ssh://<IP>(或檔名帶 IP,例:ssh-audit_10.0.0.5.txt)")
+        st = sshaudit.merge(eng, ip, p)
+        if st["skipped_scope"]:
+            return f"ssh-audit:{ip} 不在 scope,未匯入"
+        if st["unknown"]:
+            return f"ssh-audit:{ip} 還沒有掃描結果(先 import nmap)"
+        eng.log(f"匯入 {name}(ssh-audit {ip}):{len(p['fail'])} 個不安全演算法", kind="cmd")
+        return f"ssh-audit:{ip} {p['software'] or p['banner'] or 'SSH'} ｜ 不安全演算法 {len(p['fail'])} ｜ CVE {len(p['cves'])}"
     if kind == "odat":
         p = odat.parse(text)
         st = odat.merge(eng, p)
@@ -457,7 +471,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、snmpwalk(加 --url snmp://IP)、showmount -e、dig axfr、gobuster dns、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

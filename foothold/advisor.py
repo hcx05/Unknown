@@ -88,7 +88,7 @@ IMPORTS: dict[str, tuple[str, ...]] = {
     "krb-asrep": ("AS-REP 雜湊檔",), "krb-roast": ("Kerberoast 雜湊檔",),
     "rpc-enum": ("rpcclient", "lookupsid", "GetADUsers", "enum4linux-ng"), "smb-shares": ("NetExec --shares", "smbmap", "smbclient -L", "enum4linux-ng"),
     "smb-auth": ("NetExec",), "snmp-walk": ("onesixtyone", "snmpwalk"), "ldap-anon": ("ldapsearch LDIF",),
-    "ldap-dump": ("BloodHound", "ldapdomaindump", "GetADUsers"), "nfs-exports": ("showmount -e",), "ora-sid": ("ODAT",),
+    "ldap-dump": ("BloodHound", "ldapdomaindump", "GetADUsers"), "nfs-exports": ("showmount -e",), "ora-sid": ("ODAT",), "ssh-methods": ("ssh-audit",),
 }
 
 

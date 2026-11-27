@@ -1180,7 +1180,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("field"); sp.add_argument("value"); sp.set_defaults(func=cmd_set)
 
     sp = sub.add_parser("import", help="匯入工具輸出(自動辨識;可一次多檔)")
-    sp.add_argument("files", nargs="+", metavar="file"); sp.add_argument("--url", help="gobuster 需要掃描的 base URL;smbclient -L 需要 smb://<IP>、snmpwalk 需要 snmp://<IP>")
+    sp.add_argument("files", nargs="+", metavar="file"); sp.add_argument("--url", help="gobuster 需要掃描的 base URL;smbclient -L 需要 smb://<IP>、snmpwalk 需要 snmp://<IP>、ssh-audit 需要 ssh://<IP>")
     sp.add_argument("--dry-run", action="store_true", help="只顯示會匯入什麼,不存檔")
     sp.set_defaults(func=cmd_import)
 
