@@ -26,7 +26,7 @@ foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxb
                                        # / kerbrute / BloodHound users·computers(.json 或 zip) / enum4linux-ng -oJ / smbmap / smbclient -L(--url smb://IP) / rpcclient / ldapsearch LDIF
                                        # / onesixtyone / snmpwalk(--url snmp://IP) / showmount -e / dig axfr / smtp-user-enum / net user / lookupsid·--rid-brute / GetADUsers / ldapdomaindump users.json / ffuf·gobuster vhost / gobuster dns
                                        # / Responder / Nuclei -jsonl / secretsdump / Kerberoast·AS-REP·IPMI 雜湊 / hashcat potfile
-                                       # / WhatWeb / WPScan(文字或 JSON) / Metasploit *_login / hydra(成功登入 → 已驗證憑證)
+                                       # / WhatWeb / WPScan(文字或 JSON) / ODAT / Metasploit *_login / hydra(成功登入 → 已驗證憑證)
 foothold watch ./scans                 # 監看資料夾,新檔自動匯入
 foothold observe                       # 從 NSE 輸出找設定問題與情報,確認後 --accept N
 foothold next                          # 依主機→階段分組的下一步,附 done 參數

@@ -40,7 +40,7 @@ foothold watch ./scans          # 新檔/改過的檔自動匯入;寫到一半�
 foothold board --live           # 另一個 pane:看板自動刷新
 ```
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、onesixtyone、snmpwalk、showmount、dig axfr、gobuster dns、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、onesixtyone、snmpwalk、showmount、dig axfr、gobuster dns、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
 
 ### 認得哪些輸出
 
@@ -72,6 +72,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | WhatWeb | 預設(brief)輸出存檔 | 技術與版本掛到 HTTP 服務(標題、IP、Cookie 等自由文字不存);`next` 的技術棧步驟列出、CMS 步驟指向對應筆記 |
 | WPScan | 主控台輸出存檔或 `--format json` | WordPress 核心/主題/外掛版本(含已知弱點數)掛到 HTTP 服務、帳號名單、密碼攻擊找到的帳密;`observe` 提議上傳目錄可列表、元件有已知弱點 |
 | gobuster dns | 主控台輸出存檔(建議 `--show-ips`) | 子網域對到已知的 scope 內主機;沒附 IP 的只列出,不建主機 |
+| ODAT(`all`/`sidguesser`/`passwordguesser`) | 主控台輸出存檔 | 有效的 Oracle SID、找到的帳密(標記 oracle 可用);`next` 的 SID 步驟顯示已知 SID |
 | hydra | 主控台輸出存檔(或 `-o`) | 找到的帳密,標記在哪台哪個服務可用 |
 | Metasploit ipmi_dumphashes | 主控台輸出存檔 | IPMI RAKP 雜湊(待破解)、預設密碼命中;`observe` 提議 finding |
 | hashcat | potfile 或 `--show` 輸出 | 破解出的密碼對回帳號(NT、Kerberoast、AS-REP、NetNTLMv2、IPMI) |
