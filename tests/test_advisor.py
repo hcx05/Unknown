@@ -84,3 +84,16 @@ def test_roast_etype_breakdown_in_hint():
     eng.hosts.append(h)
     roast = [s for s in advisor.suggest(eng) if s.topic_id == "krb-roast"]
     assert roast and "RC4 1(易破)" in roast[0].text
+
+
+def test_roast_prioritises_privileged_accounts():
+    from foothold import advisor, store
+    from foothold.store import Credential, Host, Service
+    eng = store.Engagement(name="p", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.users += [{"user": "svc", "tags": ["spn"]}, {"user": "sqladmin", "tags": ["spn", "admincount"]}]
+    h = Host(ip="10.0.0.5")
+    h.services.append(Service(port=88, name="kerberos"))
+    eng.hosts.append(h)
+    eng.add_cred(Credential(user="u", secret="p", valid_on=["10.0.0.5:smb"]))
+    roast = [s for s in advisor.suggest(eng) if s.topic_id == "krb-roast"][0]
+    assert "特權帳號優先:sqladmin" in roast.text

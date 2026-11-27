@@ -141,7 +141,13 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                     todo = [n for n in names if n.lower() not in got]
                     if todo:
                         score += 3
+                        priv = {u["user"].lower() for u in eng.users if "admincount" in u.get("tags", [])}
+                        todo.sort(key=lambda n: (n.lower() not in priv, n.lower()))  # privileged first
                         text += f"  (已標記:{', '.join(todo[:3])}{'…' if len(todo) > 3 else ''})"
+                        hot = [n for n in todo if n.lower() in priv]
+                        if hot:
+                            score += 2
+                            text += f"  ★特權帳號優先:{', '.join(hot[:3])}{'…' if len(hot) > 3 else ''}"
                     if got:
                         from .roast import enc_label
                         encs = [enc_label(c.secret) for c in eng.creds if c.kind == kind and c.secret]

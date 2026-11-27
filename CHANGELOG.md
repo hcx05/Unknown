@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `next` 的 Kerberoast/AS-REP 會把特權帳號(admincount)排到前面並標 ★,優先打下高價值目標。
 - enum4linux-ng JSON 的特權群組成員(Domain Admins、Enterprise Admins、Administrators 等)會被標記為 admincount,`users --tag admincount`、board、報告都看得到。
 - `brief --json`:輸出結構化現況(主機、遮蔽後憑證、重用、觀察、下一步),給 Claude skill 或其他程式解析;秘密一樣遮蔽。
 - writeup 偵測到密碼重用時,學習重點會點出橫向破口,防禦段自動補上「各主機不同本機管理員密碼(LAPS)」。
