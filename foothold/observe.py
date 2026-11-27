@@ -88,7 +88,7 @@ def _directory(eng: Engagement) -> list[Observation]:
     if asrep:
         out.append(Observation(
             key="domain|asrep", kind="finding", host=dc, title="帳號不需 Kerberos 預驗證", severity="medium",
-            detail="啟用中的帳號設了 DONT_REQ_PREAUTH:" + "、".join(asrep[:10]) + ("…" if len(asrep) > 10 else "") + "(來源:BloodHound 標記或拿到的 AS-REP 雜湊)",
+            detail="啟用中的帳號設了 DONT_REQ_PREAUTH:" + "、".join(asrep[:10]) + ("…" if len(asrep) > 10 else "") + "(依匯入的帳號標記:BloodHound、LDAP、impacket 或 AS-REP 雜湊)",
             note=ASREP_NOTE,
         ))
     descpw = [u["user"] for u in eng.users if "desc-pw" in u.get("tags", [])]
@@ -147,7 +147,7 @@ def observe(eng: Engagement) -> list[Observation]:
                 out.append(Observation(
                     key=f"{h.ip}|smb-share-write", kind="finding", host=h.ip,
                     title="SMB share 可寫", severity="medium",
-                    detail=f"{s.key}:可寫 share " + "、".join(writable) + "(來源:NetExec --shares)",
+                    detail=f"{s.key}:可寫 share " + "、".join(writable) + "(來源:匯入的 share 列舉:NetExec、smbmap 或 enum4linux-ng)",
                     note="03-Services/SMB.md",
                 ))
             anon = sorted({n for n, p, w in custom if w in ("(匿名)", "guest", "Guest") and "READ" in p})
@@ -155,7 +155,7 @@ def observe(eng: Engagement) -> list[Observation]:
                 out.append(Observation(
                     key=f"{h.ip}|smb-share-anon", kind="finding", host=h.ip,
                     title="SMB 匿名可讀 share", severity="medium",
-                    detail=f"{s.key}:null session / guest 可讀 " + "、".join(anon) + "(來源:NetExec --shares)",
+                    detail=f"{s.key}:null session / guest 可讀 " + "、".join(anon) + "(來源:匯入的 share 列舉:NetExec、smbmap 或 enum4linux-ng)",
                     note="03-Services/SMB.md",
                 ))
             for sev, tid, name, url in _nuclei(s):

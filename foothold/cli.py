@@ -1030,8 +1030,10 @@ def cmd_creds(a) -> int:
     for c in rows:
         who = f"{c.domain}\\{c.user}" if c.domain else c.user
         secret = c.secret if a.reveal else mask(c.secret)
+        if not a.reveal and len(secret) > 20:
+            secret = secret[:19] + "…"  # long hashes: the masked form carries no information
         where = ", ".join(c.valid_on) or "—"
-        print(f"#{c.id:<3} {who:<32} {c.kind:<10} {secret[:60]:<20} {c.source or '-':<22} {where}")
+        print(f"#{c.id:<3} {who:<32} {c.kind:<10} {secret:<20} {c.source or '-':<22} {where}")
     if not a.reveal:
         print("(密碼/雜湊已遮蔽;--reveal 顯示明文,注意螢幕與紀錄)")
     return 0

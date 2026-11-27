@@ -173,8 +173,9 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         if not st["new"] and not st["dup"] and not st["skipped_scope"]:
             tags = roast.parse_tables(text)
             eng.log(f"匯入 {name}(impacket 帳號表):{len(tags)} 帳號", kind="cmd")
+            n_spn, n_asrep = sum(1 for _, t in tags if t == "spn"), sum(1 for _, t in tags if t == "asrep")
             return (f"impacket 帳號表:帳號 {len(tags)}(新 {tagged_n})"
-                    f" ｜ 有 SPN {sum(1 for _, t in tags if t == 'spn')} ｜ 不需預驗證 {sum(1 for _, t in tags if t == 'asrep')}")
+                    + (f" ｜ 有 SPN {n_spn}" if n_spn else "") + (f" ｜ 不需預驗證 {n_asrep}" if n_asrep else ""))
         eng.log(f"匯入 {name}(Kerberos roast):+{st['new']} 雜湊", kind="cmd")
         line = f"kerberos roast:新雜湊 {st['new']}" + (f"({', '.join(st['users'])})" if st["users"] else "")
         if st["dup"]:
