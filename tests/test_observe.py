@@ -103,3 +103,15 @@ def test_git_from_content_discovery():
     assert len(obs) == 1 and "HTTP 301" in obs[0].detail
     s.paths[0]["status"] = 403
     assert not [o for o in observe(eng) if o.title == "網站暴露 .git 目錄"]
+
+
+def test_plaintext_services_and_new_playbooks():
+    from foothold import kb, observe, store
+    eng = store.Engagement(name="p", scope=["10.0.0.0/24"])
+    h = store.Host(ip="10.0.0.9")
+    h.services += [store.Service(port=23, name="telnet"), store.Service(port=513, name="login"),
+                   store.Service(port=873, name="rsync"), store.Service(port=110, name="pop3")]
+    eng.hosts.append(h)
+    titles = {o.title for o in observe.observe(eng)}
+    assert {"開放明文 Telnet 服務", "開放 R-Services"} <= titles
+    assert [kb.for_service(s.port, s.name).key for s in h.services] == ["telnet", "rservices", "rsync", "mail"]

@@ -29,6 +29,8 @@ NOTES = (
     "07-Active-Directory/Credential-Attacks/Kerberos/Kerberos-Attacks.md",
     "07-Active-Directory/Credential-Attacks/Default-Password-Policy.md",
     "07-Active-Directory/Enumeration/Credentialed-Enumeration-Linux.md",
+    "03-Services/Telnet.md",
+    "03-Services/R-Services.md",
 )
 
 POLICY_NOTE = "07-Active-Directory/Credential-Attacks/Default-Password-Policy.md"
@@ -109,6 +111,16 @@ def observe(eng: Engagement) -> list[Observation]:
     for h in eng.hosts:
         for s in h.services:
             sc = s.scripts or {}
+            if s.proto == "tcp" and (s.port == 23 or s.name == "telnet"):
+                out.append(Observation(
+                    key=f"{h.ip}|telnet", kind="finding", host=h.ip, title="開放明文 Telnet 服務", severity="medium",
+                    detail=f"{s.key}:Telnet 以明文傳輸帳密與內容", note="03-Services/Telnet.md",
+                ))
+            if s.proto == "tcp" and s.port in (512, 513, 514) and s.name in ("exec", "login", "shell", "rsh", "rlogin", "rexec", ""):
+                out.append(Observation(
+                    key=f"{h.ip}|rservices", kind="finding", host=h.ip, title="開放 R-Services", severity="medium",
+                    detail=f"{s.key}:rexec/rlogin/rsh 明文且依信任關係認證", note="03-Services/R-Services.md",
+                ))
             sm = sc.get("smb2-security-mode", "") + sc.get("smb-security-mode", "") + sc.get("nxc-smb", "")
             if re.search(r"not required|message_signing:\s*disabled|signing:\s*false", sm, re.I):
                 out.append(Observation(

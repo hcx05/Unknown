@@ -60,6 +60,42 @@ PLAYBOOKS: tuple[Playbook, ...] = (
         ),
     ),
     Playbook(
+        "telnet", "Telnet", (23,), ("telnet",), "03-Services/Telnet.md",
+        (
+            Topic("telnet-banner", "banner 透露的設備/系統與版本"),
+            Topic("telnet-default", "預設或空密碼帳號"),
+            Topic("telnet-login", "已知帳密登入(密碼重用)", needs=("creds",), phase="auth"),
+        ),
+    ),
+    Playbook(
+        "mail", "IMAP/POP3", (110, 143, 993, 995), ("pop3", "pop3s", "imap", "imaps"), "03-Services/IMAP-POP3.md",
+        (
+            Topic("mail-caps", "banner、支援的認證方式與 TLS 憑證資訊"),
+            Topic("mail-read", "用已知帳密登入讀信(常藏帳密與內部資訊)", needs=("creds",), phase="auth"),
+        ),
+    ),
+    Playbook(
+        "rservices", "R-Services", (512, 513, 514), ("exec", "login", "shell"), "03-Services/R-Services.md",
+        (
+            Topic("r-trust", "信任關係(.rhosts / hosts.equiv)與可直登的帳號"),
+            Topic("r-users", "已登入使用者資訊"),
+        ),
+    ),
+    Playbook(
+        "ipmi", "IPMI", (623,), ("asf-rmcp", "ipmi"), "03-Services/IPMI.md",
+        (
+            Topic("ipmi-version", "IPMI 版本與 BMC 廠牌"),
+            Topic("ipmi-hash", "RAKP 認證雜湊取得後離線破解、試廠牌預設帳密"),
+        ),
+    ),
+    Playbook(
+        "rsync", "Rsync", (873,), ("rsync",), "03-Services/Rsync.md",
+        (
+            Topic("rsync-modules", "列出模組,看哪些可匿名讀取"),
+            Topic("rsync-auth", "用已知帳密存取受保護模組", needs=("creds",), phase="auth"),
+        ),
+    ),
+    Playbook(
         "dns", "DNS", (53,), ("domain",), "03-Services/DNS.md",
         (
             Topic("dns-axfr", "Zone transfer 嘗試", needs=("domain",)),
@@ -93,6 +129,7 @@ PLAYBOOKS: tuple[Playbook, ...] = (
         "rpc", "MSRPC / RPC", (111, 135), ("msrpc", "rpcbind"), "03-Services/RPC-rpcbind.md",
         (
             Topic("rpc-enum", "null session 列舉使用者/群組/網域資訊"),
+            Topic("wmi-exec", "帶憑證經 WMI 遠端執行(135 + 動態埠)", needs=("creds",), phase="auth", note="03-Services/WMI.md"),
         ),
     ),
     Playbook(
