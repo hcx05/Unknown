@@ -130,6 +130,7 @@ class Engagement:
     dismissed: dict = field(default_factory=dict)  # observation key -> iso time
     pivots: list = field(default_factory=list)  # [{host, network, via, added}]
     ingested: dict = field(default_factory=dict)  # watched file path -> sha256
+    timer: dict = field(default_factory=dict)  # {"started", "deadline"} ISO times
     created: str = field(default_factory=now_iso)
     schema: int = SCHEMA_VERSION
 

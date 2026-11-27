@@ -64,6 +64,10 @@ def render(eng: Engagement, stream=None) -> str:
              + (f"   domain {eng.domain}" if eng.domain else ""))
     L.append(f"creds {len(eng.creds)}   findings {len(eng.findings)}   flags {len(eng.flags)}"
              + (f"  ({', '.join(eng.flags)})" if eng.flags else ""))
+    from . import timer
+    tl = timer.line(eng)
+    if tl:
+        L.append(c("33", tl) if "⚠️" in tl or "時間到" in tl else tl)
     L.append("")
     if not eng.hosts:
         L.append("(沒有主機,先 import 掃描結果)")

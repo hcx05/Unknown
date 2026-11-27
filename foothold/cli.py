@@ -241,6 +241,10 @@ def cmd_done(a) -> int:
 
 def cmd_next(a) -> int:
     eng = _resolve(a.engagement)
+    from . import timer
+    tl = timer.line(eng)
+    if tl:
+        print(tl)
     for g in gaps(eng):
         print(f"⚠️  {g}")
     sug = suggest(eng, host_ip=a.host, include_blocked=a.all)
@@ -292,6 +296,10 @@ def cmd_status(a) -> int:
         print(f"domain     : {eng.domain}")
     print(f"hosts      : {len(eng.hosts)}  services: {ns}")
     print(f"creds      : {len(eng.creds)}  findings: {len(eng.findings)}  flags: {len(eng.flags)}")
+    from . import timer
+    tl = timer.line(eng)
+    if tl:
+        print(f"timer      : {tl}")
     return 0
 
 
@@ -490,6 +498,26 @@ def cmd_undo(a) -> int:
     return 0
 
 
+def cmd_timer(a) -> int:
+    from . import timer
+    eng = _resolve(a.engagement)
+    if a.action == "start":
+        try:
+            timer.start(eng, a.hours)
+        except ValueError as e:
+            return _err(str(e))
+        eng.log(f"計時開始:{a.hours:g} 小時", kind="milestone")
+        save(eng)
+    elif a.action == "stop":
+        timer.stop(eng)
+        eng.log("計時停止")
+        save(eng)
+        print("✓ 計時已停止")
+        return 0
+    print(timer.line(eng) or "(沒有計時;`foothold timer start --hours 24`)")
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -605,6 +633,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("undo", help="還原上一次存檔前的狀態(自動保留最近 20 版)")
     sp.add_argument("--list", action="store_true", help="列出歷史版本"); sp.set_defaults(func=cmd_undo)
+
+    sp = sub.add_parser("timer", help="考試模式計時:start --hours N / stop / (無參數)顯示剩餘")
+    sp.add_argument("action", nargs="?", default="show", choices=["show", "start", "stop"])
+    sp.add_argument("--hours", type=float, default=24.0); sp.set_defaults(func=cmd_timer)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p

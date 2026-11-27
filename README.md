@@ -66,6 +66,7 @@ foothold status
 | `export <dir> [--reveal]` | 匯出 Obsidian 資料夾;放進 Pentest-Note vault,`[[...]]` 直接連到你的筆記 |
 | `writeup [--out --reveal --force]` | 依 HTB-Academy writeup 版型產生骨架:答案表、偵察、由時間線里程碑生成的步驟、攻擊鏈、防禦(依 finding 自動帶修補建議);不覆蓋已存在檔案 |
 | `undo [--list]` | 還原上一次存檔前的狀態(每次有變動才自動快照,保留最近 20 版,可連續還原) |
+| `timer [start --hours N\|stop]` | 考試模式計時;board/status/next 顯示剩餘時間,剩不到一成會提醒收尾 |
 | `status` | 摘要 |
 | `board` | 一頁總覽:主機 × 服務進度條 + 憑證可用矩陣 |
 | `cred-valid <id> <host> <service> [--remove\|--failed]` | 記錄憑證在哪台哪個服務可用/無效(限 scope 內);`next` 會列出還沒試過的重用目標 |
