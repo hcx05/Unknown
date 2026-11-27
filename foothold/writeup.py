@@ -87,6 +87,24 @@ def _cmd_block(eng: Engagement, cmds: list[dict], reveal: bool) -> list[str]:
     return ["```bash", *body, "```"]
 
 
+def _notes_used(eng: Engagement) -> list[str]:
+    """Pentest-Note pages behind the checks marked done, in the order they were done."""
+    from . import kb
+    out = []
+    for key in eng.done:
+        parts = key.split("|")
+        if len(parts) != 3 or parts[1] == "local":
+            continue
+        h = eng.host(parts[0])
+        svc = next((s for s in h.services if s.key == parts[1]), None) if h else None
+        pb = kb.for_service(svc.port, svc.name) if svc else None
+        t = next((t for t in pb.topics if t.id == parts[2]), None) if pb else None
+        note = kb.note_for(pb, t) if t else ""
+        if note and note not in out:
+            out.append(note)
+    return out
+
+
 def _step_title(ev) -> str:
     """'flag q2 密碼' -> '回答 q2 密碼'; other milestones unchanged."""
     if ev.kind == "flag" and ev.text.startswith("flag "):
@@ -191,6 +209,9 @@ def render(eng: Engagement, reveal: bool = False) -> str:
             kind = c.source[c.source.find("(") + 1:-1] if "(" in c.source else "cracked"
             facts.append(f"- 破解取得 {code(c.user)} 的密碼({cell(kind)})")
     L += facts
+    used = _notes_used(eng)
+    if used:
+        L += ["- 用到的筆記:" + "、".join(f"`{n}`" for n in used[:10]) + ("…" if len(used) > 10 else "")]
     L += ["<!-- TODO: 這題最關鍵的判斷、卡住的地方、下次會先做什麼 -->", ""]
 
     L += ["## 防禦", ""]

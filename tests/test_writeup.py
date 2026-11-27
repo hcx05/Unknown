@@ -73,3 +73,17 @@ def test_findings_are_not_attack_steps(home):
     md = writeup.render(eng)
     assert "## 2. 拿到 shell" in md and "## 3." not in md.split("## Findings")[0]
     assert summary.executive(eng)["path"] == ["拿到 shell"]
+
+
+def test_learning_lists_notes_of_done_checks():
+    from foothold import store, writeup
+    eng = store.Engagement(name="n", scope=["10.0.0.0/24"])
+    h = store.Host(ip="10.0.0.5")
+    h.services += [store.Service(port=445, name="microsoft-ds"), store.Service(port=80, name="http")]
+    eng.hosts.append(h)
+    eng.done["10.0.0.5|445/tcp|smb-shares"] = "t"
+    eng.done["10.0.0.5|80/tcp|http-cms"] = "t"
+    eng.done["10.0.0.9|22/tcp|ssh-login"] = "t"        # host gone: ignored
+    learn = writeup.render(eng).split("## 學習重點", 1)[1].split("\n## ", 1)[0]
+    line = [ln for ln in learn.splitlines() if ln.startswith("- 用到的筆記")][0]
+    assert "`02-Web/CMS/README.md`" in line and line.index("SMB") < line.index("CMS")
