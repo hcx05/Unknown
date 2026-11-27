@@ -3,7 +3,7 @@
 ## Unreleased
 
 - `local` 讀 pspy 輸出:root 反覆執行的非系統腳本與 tar 萬用字元成為 cron 線索。
-- Markdown 與 HTML 報告在主機區塊列出網站指紋(WhatWeb 技術、WPScan 摘要)。
+- Markdown、HTML 報告、Obsidian 主機頁與 writeup 偵察段落列出網站指紋(WhatWeb 技術、WPScan 摘要)。
 - `next` 每一步下方列出 Foothold 讀得懂的工具輸出(只列名稱,`-q` 隱藏),跑完直接 import 回來。
 - `import` 認得 ldapdomaindump `domain_users.json`:帳號與五種標記,群組與電腦帳號略過。
 - `import` 認得 impacket GetADUsers 表格:帳號進名單。
