@@ -71,7 +71,7 @@ foothold status
 | `serve [--port 8765] [--refresh 5]` | 本機唯讀網頁看板(只綁 127.0.0.1,密碼遮蔽) |
 | `local <host> <file\|->` | 本機提權線索:讀你存下的 `id`/`sudo -l`/`getcap`/SUID 清單/`whoami /priv`/`/groups` 輸出,對應到 05-Privilege-Escalation 筆記 |
 | `cmds [import <history>/clear] [--host IP]` | 匯入 shell 歷史(zsh/bash/fish,只收碰到 scope 目標且有時間戳的),writeup 依步驟填入指令 |
-| `users [add/rm] [名稱…] [--plain]` | 帳號名稱清單(NetExec `--users`、kerbrute 自動收集;不含密碼) |
+| `users [add/rm] [名稱…] [--plain]` | 帳號名稱清單(NetExec `--users`、kerbrute、BloodHound、enum4linux-ng 自動收集;不含密碼;`--tag asrep\|spn`) |
 | `show <host>` [--scripts] | 單機詳情:服務與檢查項進度、NSE 輸出、路徑、可用憑證、finding、主機筆記(可用主機名) |
 | `rm cred\|finding\|flag\|host\|undone <key>` | 刪除一筆(刪主機會連帶清掉 done、樞紐、可用標記);`undo` 可復原 |
 | `edit-finding <id> [--title --severity --host --detail --evidence]` | 修改 finding |
@@ -82,7 +82,7 @@ foothold status
 | `export <dir> [--reveal]` | 匯出 Obsidian 資料夾;放進 Pentest-Note vault,`[[...]]` 直接連到你的筆記 |
 | `writeup [--out --reveal --force]` | 依 HTB-Academy writeup 版型產生骨架:答案表、偵察、由時間線里程碑生成的步驟、攻擊鏈、防禦(依 finding 自動帶修補建議);不覆蓋已存在檔案 |
 | `undo [--list]` | 還原上一次存檔前的狀態(每次有變動才自動快照,保留最近 20 版,可連續還原) |
-| `stats [--platform HTB]` | 跨所有 engagement 的學習統計:到第一組憑證/flag/管理員的中位耗時、最常見服務與 finding |
+| `stats [--platform HTB]` | 跨所有 engagement 的學習統計:到第一組憑證/flag/管理員的中位耗時、最常見服務與 finding、題目進度、用過的提權線索、破解類型 |
 | `timer [start --hours N\|stop]` | 考試模式計時;board/status/next 顯示剩餘時間,剩不到一成會提醒收尾 |
 | `status` | 摘要 |
 | `board [--live --interval 3]` | 一頁總覽:主機 × 服務進度條、網段、憑證可用矩陣;`--live` 定時重繪,適合 tmux 側欄 |
@@ -96,6 +96,8 @@ foothold status
 | `archive [name] [--list\|--restore 檔名]` | 封存成 tar.gz(驗證後才移除原資料夾)/還原(拒絕含路徑跳脫的封存檔) |
 | `doctor` | 健檢:JSON、scope 合理性、快照、Pentest-Note 連結、`.gitignore` 是否排除 engagements(exit 2 = 有嚴重問題) |
 | `check <target>` | scope 閘門,exit 0=在範圍內 / 3=不在 |
+| `demo [--force]` | 建立虛構的 demo-lab 示範資料(所有匯入器都跑過一次) |
+| `completion bash\|zsh` | 印出 shell 補全腳本:`eval "$(foothold completion zsh)"` |
 
 所有指令都吃 `-e <name>` 指定 engagement 而不改變目前選定的。
 
