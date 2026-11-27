@@ -98,3 +98,11 @@ def test_question_import_and_short_labels(home, tmp_path, capsys):
     main(["flag", "q2", "vsFTPd 3.0.3"])
     eng = store.load("QI")
     assert eng.flags[eng.questions[1]] == "vsFTPd 3.0.3"
+
+
+def test_question_focus_new_services():
+    from foothold import advisor, store
+    eng = store.Engagement(name="f", questions=["Q1 What is in the admin's IMAP inbox?", "Q2 Which rsync module is open?",
+                                                "Q3 Find the IPMI hash", "Q4 Telnet banner"])
+    focus = advisor.question_focus(eng)
+    assert {"mail", "rsync", "ipmi", "telnet"} <= set(focus)

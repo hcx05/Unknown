@@ -56,7 +56,7 @@ QUESTION_WORDS: dict[str, tuple[str, ...]] = {
     "dns": ("dns", "zone transfer", "axfr", "subdomain", "子網域"),
     "http": ("http", "web", "website", "url", "cookie", "wordpress", "網站", "網頁"),
     "kerberos": ("kerberos", "kerberoast", "as-rep", "asrep", "tgt", "spn"),
-    "rpc": ("rpc", "rpcclient"),
+    "rpc": ("rpc", "rpcclient", "wmi"),
     "smb": ("smb", "share", "共享"),
     "snmp": ("snmp", "community"),
     "ldap": ("ldap", "bloodhound"),
@@ -67,6 +67,11 @@ QUESTION_WORDS: dict[str, tuple[str, ...]] = {
     "rdp": ("rdp", "remote desktop"),
     "redis": ("redis",),
     "winrm": ("winrm", "evil-winrm", "remoting"),
+    "telnet": ("telnet",),
+    "mail": ("imap", "pop3", "inbox", "mailbox", "email", "e-mail", "信箱"),
+    "rservices": ("rlogin", "rsh", "rexec", "r-services", "rservices", ".rhosts", "rwho", "rusers"),
+    "ipmi": ("ipmi", "bmc"),
+    "rsync": ("rsync",),
 }
 QUESTION_BONUS = 8
 
