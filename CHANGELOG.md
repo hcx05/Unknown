@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-11-28
 
 - `local` 多認得:root cron 的 tar 萬用字元與非系統腳本、可寫 /etc/passwd、可讀 /etc/shadow、可寫 systemd 單元、root 的 tmux 共用 socket、PATH 含目前目錄;各自指向 05-Privilege-Escalation/Linux 對應筆記。
 - 修正:記錄 finding(含 `observe --accept`)不再算里程碑,writeup 步驟與攻擊路徑不會被 finding 塞滿(舊資料也一併略過)。
