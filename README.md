@@ -74,7 +74,8 @@ foothold status
 | `undo [--list]` | 還原上一次存檔前的狀態(每次有變動才自動快照,保留最近 20 版,可連續還原) |
 | `timer [start --hours N\|stop]` | 考試模式計時;board/status/next 顯示剩餘時間,剩不到一成會提醒收尾 |
 | `status` | 摘要 |
-| `board` | 一頁總覽:主機 × 服務進度條 + 憑證可用矩陣 |
+| `board [--live --interval 3]` | 一頁總覽:主機 × 服務進度條、網段、憑證可用矩陣;`--live` 定時重繪,適合 tmux 側欄 |
+| `search <字串> [--secrets]` | 跨主機/服務/NSE 輸出/路徑/憑證使用者/finding/時間線搜尋;密碼與 flag 預設不搜 |
 | `cred-valid <id> <host> <service> [--remove\|--failed]` | 記錄憑證在哪台哪個服務可用/無效(限 scope 內);`next` 會列出還沒試過的重用目標 |
 | `pivot [add\|rm <host> <CIDR> --via 方式]` | 網段與樞紐;只能指向 scope 內網段 |
 | `notes [--root PATH] [-v]` | 檢查建議指向的 Pentest-Note 筆記都存在(exit 0/4;自動找 `$FOOTHOLD_NOTES` 或隔壁 `../Pentest-Note`) |
@@ -85,6 +86,8 @@ foothold status
 所有指令都吃 `-e <name>` 指定 engagement 而不改變目前選定的。
 
 ## 和你的其他工具搭配
+
+- **tmux**:一個 pane 跑 `foothold watch ./scans`,另一個跑 `foothold board --live`;掃描檔一落地,看板就更新。
 
 - **Pentest-Note**:建議的 `→ 03-Services/SMB.md` 就是那個 repo 的相對路徑。把兩個 repo 放旁邊,照著走。
 - **Claude Code**:本 repo 內的 `.claude/skills/foothold` 讓 Claude(訂閱,非 API)直接幫你記狀態、講下一步、出報告。對話即可,不用背指令。

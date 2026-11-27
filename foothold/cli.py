@@ -307,8 +307,42 @@ def cmd_status(a) -> int:
 
 
 def cmd_board(a) -> int:
+    if not a.live:
+        eng = _resolve(a.engagement)
+        sys.stdout.write(board.render(eng, sys.stdout))
+        return 0
+    import time
+    name = a.engagement or get_current()
+    if not name:
+        return _err("沒有選定的 engagement。")
+    try:
+        while True:
+            eng = load(name)
+            frame = board.render(eng, sys.stdout)
+            if sys.stdout.isatty():
+                sys.stdout.write("\033[H\033[2J")
+            sys.stdout.write(frame)
+            sys.stdout.write(f"\n(每 {a.interval:g}s 更新 · Ctrl-C 結束)\n")
+            sys.stdout.flush()
+            if a.frames and a.frames > 0:
+                a.frames -= 1
+                if a.frames == 0:
+                    return 0
+            time.sleep(a.interval)
+    except KeyboardInterrupt:
+        print()
+        return 0
+
+
+def cmd_search(a) -> int:
+    from .search import search
     eng = _resolve(a.engagement)
-    sys.stdout.write(board.render(eng, sys.stdout))
+    hits = search(eng, a.text, include_secrets=a.secrets)
+    if not hits:
+        print("(沒有結果)")
+        return 1
+    for where, text in hits:
+        print(f"{where:<32} {text}")
     return 0
 
 
@@ -647,7 +681,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--flat", action="store_true", help="不分組,依分數逐條列"); sp.set_defaults(func=cmd_next)
 
     sub.add_parser("status", help="摘要").set_defaults(func=cmd_status)
-    sub.add_parser("board", help="一頁總覽:主機 × 服務進度 + 憑證可用矩陣").set_defaults(func=cmd_board)
+    sp = sub.add_parser("board", help="一頁總覽:主機 × 服務進度 + 憑證可用矩陣")
+    sp.add_argument("--live", action="store_true", help="定時重繪(放 tmux 側欄)")
+    sp.add_argument("--interval", type=float, default=3.0)
+    sp.add_argument("--frames", type=int, default=0, help=argparse.SUPPRESS)
+    sp.set_defaults(func=cmd_board)
+
+    sp = sub.add_parser("search", help="跨主機/服務/路徑/憑證使用者/finding/時間線搜尋")
+    sp.add_argument("text"); sp.add_argument("--secrets", action="store_true", help="也搜尋並顯示密碼/flag 內容")
+    sp.set_defaults(func=cmd_search)
 
     sp = sub.add_parser("cred-valid", help="記錄某組憑證在 host:service 上驗證可用")
     sp.add_argument("id", type=int); sp.add_argument("host"); sp.add_argument("service")
