@@ -51,6 +51,20 @@ def looks_like(text: str) -> bool:
     return p["records"] >= 2 and bool(p["zone"]) and "IN" in text
 
 
+def looks_like_dnsenum(text: str) -> bool:
+    return bool(re.search(r"(?m)^dnsenum(?:\.pl)? VERSION:", text[:2000])) and bool(parse(text)["a"])
+
+
+def parse_dnsenum(text: str) -> dict:
+    """dnsenum prints dig-style records; the zone-transfer section is only
+    trusted when dnsenum reports records under it (no SOA bookkeeping here)."""
+    p = parse(text)
+    p["zone"] = ""          # never mark a zone transfer from dnsenum output
+    p["server"] = ""
+    p["names"] = []
+    return p
+
+
 # gobuster dns: "Found: dev.example.htb" or, with --show-ips, "Found: dev.example.htb [10.0.0.5, ::1]"
 _GB = re.compile(r"^Found:\s+([A-Za-z0-9_.-]{1,253}?)\.?(?:\s+\[([0-9a-fA-F.:, ]{1,400})\])?$")
 

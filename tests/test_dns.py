@@ -57,3 +57,29 @@ def test_gobuster_dns():
 
 def test_gobuster_dns_rejects_vhost_lines():
     assert dns.parse_gobuster("Found: blog.academy.htb Status: 200 [Size: 7183]\n")["records"] == 0
+
+
+DNSENUM = (
+    "dnsenum VERSION:1.2.6\n\n"
+    "-----   lab.htb   -----\n\n"
+    "Host's addresses:\n__________________\n\n\n"
+    "Name Servers:\n______________\n\n"
+    "ns.lab.htb.                              604800   IN    A        10.0.0.2\n\n"
+    "Brute forcing with /opt/wordlists/subdomains.txt:\n"
+    "___________________________________________________\n\n"
+    "dev.lab.htb.                             604800   IN    A        10.0.0.15\n"
+    "mail.lab.htb.                            604800   IN    A        10.0.0.99\n"
+    "vpn.lab.htb.                             604800   IN    A        203.0.113.5\n"
+)
+
+
+def test_dnsenum():
+    eng = store.Engagement(name="d", scope=["10.0.0.0/24"])
+    eng.hosts += [store.Host(ip="10.0.0.2"), store.Host(ip="10.0.0.15")]
+    eng.host("10.0.0.2").services.append(store.Service(port=53, name="domain"))
+    assert ingest.detect(DNSENUM) == "dnsenum"
+    line = ingest.ingest_text(eng, DNSENUM, "dnsenum.txt")
+    assert "找到 4 個名稱" in line and "新主機名 2" in line and "10.0.0.99" in line and "scope 外位址 1" in line
+    assert eng.host("10.0.0.15").hostnames == ["dev.lab.htb"]
+    # no zone-transfer marker from dnsenum
+    assert "dns-zone-transfer" not in eng.host("10.0.0.2").service(53).scripts

@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | hashdump | potfile | roast |
-  responder | ldif | smbmap | smbclient | odat | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | ssh-audit | smtp-user-enum | netuser | rpcclient | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
+  responder | ldif | smbmap | smbclient | odat | msf-login | hydra | ipmi | dnsenum | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | ssh-audit | smtp-user-enum | netuser | rpcclient | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -66,6 +66,8 @@ def detect(text: str) -> str | None:
         return "hydra"
     if ipmi.looks_like(text):
         return "ipmi"
+    if "dnsenum" in text[:2000] and dns.looks_like_dnsenum(text):
+        return "dnsenum"
     if dns.looks_like(text):
         return "axfr"
     if "Found:" in text and dns.parse_gobuster(text)["records"]:
@@ -349,11 +351,12 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         elif st["attached"]:
             line += "(foothold show 看細節)"
         return line
-    if kind == "gobuster-dns":
-        p = dns.parse_gobuster(text)
+    if kind in ("gobuster-dns", "dnsenum"):
+        p = dns.parse_gobuster(text) if kind == "gobuster-dns" else dns.parse_dnsenum(text)
         st = dns.merge(eng, p)
-        eng.log(f"匯入 {name}(gobuster dns):+{st['names']} 主機名", kind="cmd")
-        line = f"gobuster dns:找到 {p['records']} 個名稱 ｜ 新主機名 {st['names']}"
+        label = "gobuster dns" if kind == "gobuster-dns" else "dnsenum"
+        eng.log(f"匯入 {name}({label}):+{st['names']} 主機名", kind="cmd")
+        line = f"{label}:找到 {len(p['a']) + len(p['names'])} 個名稱 ｜ 新主機名 {st['names']}"
         if p["names"]:
             line += f" ｜ 沒附 IP(加 --show-ips 重跑才對得到主機):{', '.join(p['names'][:5])}{'…' if len(p['names']) > 5 else ''}"
         if st["unscanned"]:
@@ -471,7 +474,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:
