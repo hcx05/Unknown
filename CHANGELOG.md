@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 一次可給多個檔(`foothold import scans/*`),壞檔不影響其他檔;`--dry-run` 只預覽不存檔。`watch` 也能吃 BloodHound zip。
 - `import` 認得 Nuclei JSONL / JSON 陣列:結果掛到對應服務,`observe` 依嚴重度提議 finding(info 不提議,標「需人工確認」)。
 - 報告(Markdown/HTML)開頭加「摘要」:各嚴重度 finding 數、最嚴重三項、已取得存取的主機、攻擊路徑、題目進度。
 - `observe` 新增網域層級 finding:帳號不需 Kerberos 預驗證、未設定帳號鎖定、密碼最短長度過短、非 DC 主機啟用無限制委派;writeup 附修補建議。

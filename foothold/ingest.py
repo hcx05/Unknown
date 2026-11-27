@@ -217,6 +217,10 @@ def scan_dir(eng: Engagement, folder: Path) -> list[tuple[Path, str]]:
         if eng.ingested.get(str(p.resolve())) == fp:
             continue
         try:
+            if p.suffix.lower() == ".zip":
+                out.append((p, ingest_file(eng, p)))
+                eng.ingested[str(p.resolve())] = fp
+                continue
             text = read_text(p)
             if detect(text) is None:
                 eng.ingested[str(p.resolve())] = fp  # remember, don't retry every tick

@@ -50,3 +50,32 @@ def test_watch_once_is_idempotent(home, tmp_path, capsys):
     main(["watch", str(d), "--once"])
     assert "✓ partial.xml" in capsys.readouterr().out
     assert len(load("W").hosts) == 2
+
+
+def test_import_many_and_dry_run(home, tmp_path, capsys):
+    from foothold import store
+    from foothold.cli import main
+    from tests.conftest import NMAP_XML
+    main(["new", "Multi", "--scope", "10.10.10.0/24"])
+    a = tmp_path / "a.xml"; a.write_text(NMAP_XML)
+    b = tmp_path / "kb.txt"; b.write_text("2026/11/28 >  [+] VALID USERNAME:\t jjones@LAB.LOCAL\n")
+    assert main(["import", "--dry-run", str(a), str(b)]) == 0
+    assert "沒有存檔" in capsys.readouterr().out
+    eng = store.load("Multi")
+    assert not eng.hosts and not eng.users
+    assert main(["import", str(a), str(b), str(tmp_path / "missing.txt")]) == 1   # partial failure reported
+    eng = store.load("Multi")
+    assert eng.hosts and eng.users                                              # good files still saved
+
+
+def test_watch_reads_bloodhound_zip(home, tmp_path):
+    import zipfile
+    from foothold import ingest
+    from foothold.store import Engagement
+    from tests.test_users import BH
+    with zipfile.ZipFile(tmp_path / "bh.zip", "w") as z:
+        z.writestr("x_users.json", BH)
+    eng = Engagement(name="w", scope=["10.0.0.0/24"])
+    res = ingest.scan_dir(eng, tmp_path)
+    assert res and "bloodhound" in res[0][1] and eng.users
+    assert ingest.scan_dir(eng, tmp_path) == []          # fingerprint remembered

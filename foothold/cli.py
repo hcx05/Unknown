@@ -147,17 +147,28 @@ def cmd_set(a) -> int:
 def cmd_import(a) -> int:
     """Auto-detecting import: nmap, feroxbuster/gobuster/ffuf, NetExec."""
     from . import ingest
+    import copy
     eng = _resolve(a.engagement)
-    path = Path(a.file)
-    if not path.exists():
-        return _err(f"找不到檔案 {path}")
-    try:
-        line = ingest.ingest_file(eng, path, base_url=getattr(a, "url", None))
-    except (ValueError, SyntaxError) as e:
-        return _err(f"{path.name}:{e}")
-    save(eng)
-    print(f"✓ 匯入 {path.name} — {line}")
-    return 0
+    work = copy.deepcopy(eng) if a.dry_run else eng
+    failed = 0
+    for f in a.files:
+        path = Path(f)
+        if not path.exists():
+            _err(f"找不到檔案 {path}")
+            failed += 1
+            continue
+        try:
+            line = ingest.ingest_file(work, path, base_url=getattr(a, "url", None))
+        except (ValueError, SyntaxError, OSError) as e:
+            _err(f"{path.name}:{e}")
+            failed += 1
+            continue
+        print(f"{'(試跑) ' if a.dry_run else '✓ '}匯入 {path.name} — {line}")
+    if a.dry_run:
+        print("(--dry-run:沒有存檔)")
+    elif failed < len(a.files):
+        save(eng)
+    return 1 if failed else 0
 
 
 def cmd_watch(a) -> int:
@@ -1081,8 +1092,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("set", help="設定 domain/attacker_ip/platform")
     sp.add_argument("field"); sp.add_argument("value"); sp.set_defaults(func=cmd_set)
 
-    sp = sub.add_parser("import", help="匯入工具輸出(自動辨識 nmap / feroxbuster / gobuster / ffuf / NetExec)")
-    sp.add_argument("file"); sp.add_argument("--url", help="gobuster 需要:掃描的 base URL"); sp.set_defaults(func=cmd_import)
+    sp = sub.add_parser("import", help="匯入工具輸出(自動辨識;可一次多檔)")
+    sp.add_argument("files", nargs="+", metavar="file"); sp.add_argument("--url", help="gobuster 需要:掃描的 base URL")
+    sp.add_argument("--dry-run", action="store_true", help="只顯示會匯入什麼,不存檔")
+    sp.set_defaults(func=cmd_import)
 
     sp = sub.add_parser("watch", help="監看資料夾,新檔自動匯入(只讀檔,不執行工具)")
     sp.add_argument("dir"); sp.add_argument("--interval", type=float, default=5.0)
