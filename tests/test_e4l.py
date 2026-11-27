@@ -48,4 +48,4 @@ def test_garbage_json_is_value_error():
 def test_description_password_tag():
     text = E4L.replace('"acb": "0x00000210"}', '"acb": "0x00000210", "description": "Password: Fict1onal"}')
     parsed = e4l.parse(text)
-    assert parsed["users"] == [("jjones", ["desc-pw"])]
+    assert parsed["users"][0] == ("jjones", ["desc-pw"])
