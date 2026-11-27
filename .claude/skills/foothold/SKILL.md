@@ -21,14 +21,16 @@ Foothold 是本機、離線、不執行任何指令的進度看板。它記錄�
 
 ```bash
 foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
-foothold question add q1 q2 q3         # HTB Academy:先登錄題目,答案用 flag <題目> <答案>
+foothold question import q.txt         # HTB Academy:貼上題目區 → Q1、Q2…;答案用 flag Q1 <答案>
 foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxbuster / gobuster(--url) / ffuf JSON / NetExec(含 --shares --users --pass-pol)
-                                       # / kerbrute / BloodHound users·computers(.json 或 zip) / enum4linux-ng -oJ / Responder / Nuclei -jsonl / hashcat potfile
+                                       # / kerbrute / BloodHound users·computers(.json 或 zip) / enum4linux-ng -oJ / smbmap / rpcclient / ldapsearch LDIF
+                                       # / Responder / Nuclei -jsonl / secretsdump / Kerberoast·AS-REP 雜湊 / hashcat potfile
 foothold watch ./scans                 # 監看資料夾,新檔自動匯入
 foothold observe                       # 從 NSE 輸出找設定問題與情報,確認後 --accept N
 foothold next                          # 依主機→階段分組的下一步,附 done 參數
 foothold set domain inlanefreight.local
 foothold cred svc_sql 'Pass123'        # 手動記憑證
+foothold creds --uncracked             # 憑證列表(遮蔽);--uncracked 只看還沒破的雜湊
 foothold cred-valid 1 10.10.10.5 smb   # 記錄憑證在哪可用
 foothold finding "SMB anon read" --severity medium --host 10.10.10.5
 foothold flag user 'HTB{...}'
@@ -53,7 +55,8 @@ foothold notes                         # 檢查建議指向的筆記都存在
 - 要寫 writeup → `foothold writeup --out <檔>` 產骨架,再依對話內容與時間線把 `<!-- TODO -->` 補成使用者的風格(繁中、先講結論、背景→偵察→步驟→攻擊鏈→學習重點→防禦);事實只用 engagement 裡有的,不要編造指令輸出;flag 保持遮蔽除非使用者要明文。
 - HTB Academy:使用者貼題目 → 存檔後 `question import <檔>`(認得頁面上的 `+ 1 …` 題目行),或 `question add` 逐題登錄;答出來就 `flag Q<n> <答案>`;`next` 會把題目提到的服務排前面(標〔題目:…〕)。
 - 使用者貼本機列舉輸出(id、sudo -l、getcap、SUID 清單、whoami /priv,或 LinPEAS/WinPEAS 存檔)→ 存檔後 `local <IP> <檔>`,解釋每條線索並帶出筆記路徑;不要自己補利用步驟,讓使用者讀筆記。
-- 破解完 → 請使用者把 hashcat potfile 存檔後 `import`;Foothold 會把密碼對回帳號,Responder 攔到的雜湊也會自動結案。不要代為破解。
+- 破解完 → 請使用者把 hashcat potfile 存檔後 `import`;Foothold 會把密碼對回帳號,Responder、Kerberoast、AS-REP 雜湊也會自動結案(`creds --uncracked` 看剩下哪些)。不要代為破解。
+- `observe` 提議「帳號描述欄疑似含密碼」時,描述內容 Foothold 不存;請使用者回原始輸出確認,不要猜密碼。
 - 寫 writeup 前 → 建議先 `cmds import`,讓指令區塊用使用者真的打過的指令,而不是你編的。
 - 問能不能打某目標 → `check`。
 
