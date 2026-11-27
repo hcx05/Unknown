@@ -117,4 +117,15 @@ def render(eng: Engagement, stream=None) -> str:
         for who, where in matrix:
             L.append(f"    {who:<28} {', '.join(where)}")
         L.append("")
+
+    from .analysis import shared_secrets
+    from .report import mask
+    shared = shared_secrets(eng)
+    if shared:
+        L.append(c("1", "密碼重用"))
+        for g in shared[:6]:
+            s = mask(g["secret"])
+            s = s if len(s) <= 18 else s[:17] + "…"
+            L.append(f"    {c('33', str(g['count']) + ' 帳號')} {g['kind']:<8} {s:<20} {', '.join(g['users'][:6])}")
+        L.append("")
     return "\n".join(L).rstrip() + "\n"

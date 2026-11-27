@@ -52,6 +52,18 @@ def render(eng: Engagement, steps: int = 8) -> str:
             L.append(f"- #{c.id} {cell(who)} {c.kind} {_short(mask(c.secret)) if c.secret else '(空)'} ｜ {cell(c.source or '-')} ｜ {cell(where)}")
         L.append("")
 
+    from .analysis import multi_host_creds, shared_secrets
+    shared = shared_secrets(eng)
+    multi = multi_host_creds(eng)
+    if shared or multi:
+        L += ["## 密碼重用/橫向", ""]
+        for g in shared[:8]:
+            sample = _short(mask(g["secret"]))
+            L.append(f"- {g['count']} 個帳號共用同一{g['kind']} {sample}:{cell('、'.join(g['users'][:8]))}")
+        for m in multi[:8]:
+            L.append(f"- #{m['id']} {cell(m['who'])} 在 {len(m['hosts'])} 台有效:{cell(', '.join(m['hosts']))}")
+        L.append("")
+
     facts = []
     if eng.users:
         counts = {t: sum(1 for u in eng.users if t in u.get("tags", [])) for t in TAGS}

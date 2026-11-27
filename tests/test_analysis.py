@@ -1,0 +1,52 @@
+"""Cross-credential analytics (fictional secrets, all masked at display)."""
+
+from foothold import analysis, brief, store
+from foothold.store import Credential
+
+
+def _eng():
+    eng = store.Engagement(name="a", scope=["10.0.0.0/24"])
+    eng.add_cred(Credential(user="alice", secret="Fict-Reuse-1", kind="password"))
+    eng.add_cred(Credential(user="bob", secret="Fict-Reuse-1", kind="password"))
+    eng.add_cred(Credential(user="carol", secret="Fict-Unique", kind="password"))
+    svc = Credential(user="svc", secret="aad3b435:5f4dcc3b5aa765d61d8327deb882cf99", kind="hash",
+                     valid_on=["10.0.0.5:smb", "10.0.0.6:smb"])
+    eng.add_cred(svc)
+    return eng
+
+
+def test_shared_secrets():
+    rows = analysis.shared_secrets(_eng())
+    assert len(rows) == 1
+    assert rows[0]["count"] == 2
+    assert rows[0]["users"] == ["alice", "bob"]
+
+
+def test_shared_ignores_same_account():
+    eng = store.Engagement(name="a", scope=["10.0.0.0/24"])
+    eng.add_cred(Credential(user="alice", secret="dup", valid_on=["10.0.0.5:smb"]))
+    eng.add_cred(Credential(user="ALICE", secret="dup", valid_on=["10.0.0.6:smb"]))
+    assert analysis.shared_secrets(eng) == []
+
+
+def test_multi_host():
+    rows = analysis.multi_host_creds(_eng())
+    assert len(rows) == 1
+    assert rows[0]["hosts"] == ["10.0.0.5", "10.0.0.6"]
+
+
+def test_brief_section_masks_secret():
+    out = brief.render(_eng())
+    assert "密碼重用/橫向" in out
+    assert "Fict-Reuse-1" not in out
+    assert "2 個帳號共用" in out
+
+
+def test_board_shows_reuse_masked():
+    from foothold import board
+    eng = _eng()
+    eng.host("10.0.0.5", create=True)
+    out = board.render(eng)
+    assert "密碼重用" in out
+    assert "Fict-Reuse-1" not in out
+    assert "2 帳號" in out

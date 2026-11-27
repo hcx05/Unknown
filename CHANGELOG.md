@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 密碼重用分析(`analysis.py`):多個帳號共用同一密碼/雜湊、或一組憑證在多台主機有效時,`brief` 與 `board` 會點出(祕密仍遮蔽),提示橫向移動。
 - NetExec `--loggedon-users` / `--sessions` 輸出的帳號併入名單(只取名稱,略過機器帳號)。
 - 匯入 mimikatz `sekurlsa::logonpasswords` / `lsadump::sam`:NT 雜湊與明文密碼(略過機器帳號、`(null)`、空雜湊;不標記可用主機)。
 - 新文件 `docs/WORKFLOWS.md`:Footprinting、Web、AD 三種流程(只列 Foothold 指令;測試會檢查每行都能解析)。
