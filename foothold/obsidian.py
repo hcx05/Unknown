@@ -140,6 +140,14 @@ def _host(eng: Engagement, h, reveal: bool) -> str:
                     L.append(f"- `{int(p.get('status', 0))}` {code(p['path'])}")
             L.append("")
 
+    from .mdsafe import cell as _cell
+    from .whatweb import tech_lines
+    tech = [(s.key, ln) for s in sorted(h.services, key=lambda x: (x.proto, x.port)) for ln in tech_lines(s)]
+    if tech:
+        L += ["## 網站指紋", ""]
+        L += [f"- `{k}` {_cell(ln)}" for k, ln in tech]
+        L.append("")
+
     hh = [x for x in web_hints(eng) if x[0].split(":")[0] == h.ip]
     if hh:
         L += ["## Web 線索", ""]

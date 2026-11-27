@@ -49,3 +49,11 @@ def test_reports_show_fingerprint():
     assert "**網站指紋**" in md and "Apache 2.4.41" in md
     page = html_report.render(eng)
     assert "Apache 2.4.41" in page and "<script>alert" not in page
+
+
+def test_obsidian_host_page_fingerprint():
+    from foothold import obsidian
+    eng = _eng()
+    eng.host("10.0.0.30").service(80).scripts["whatweb"] = "Apache 2.4.41"
+    page = obsidian._host(eng, eng.host("10.0.0.30"), reveal=False)
+    assert "## 網站指紋" in page and "Apache 2.4.41" in page
