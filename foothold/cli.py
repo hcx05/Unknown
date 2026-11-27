@@ -898,6 +898,25 @@ def cmd_stats(a) -> int:
     return 0
 
 
+def cmd_serve(a) -> int:
+    from . import html_report, serve
+    name = a.engagement or get_current()
+    if not name:
+        return _err("沒有選定的 engagement。")
+    try:
+        srv = serve.make_server(lambda: html_report.render(load(name)), host=a.host, port=a.port, refresh=a.refresh)
+    except (ValueError, OSError) as e:
+        return _err(str(e))
+    print(f"✓ 唯讀看板:http://{a.host}:{srv.server_address[1]}/  (每 {a.refresh} 秒刷新,密碼遮蔽;Ctrl-C 結束)")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
 def cmd_local(a) -> int:
     from . import ingest, local
     eng = _resolve(a.engagement)
@@ -1186,6 +1205,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("stats", help="跨所有 engagement 的學習統計(到第一組憑證/flag/管理員的耗時、常見服務與 finding)")
     sp.add_argument("--platform", help="只看某平台,例如 HTB"); sp.set_defaults(func=cmd_stats)
+
+    sp = sub.add_parser("serve", help="本機唯讀網頁看板(只綁 127.0.0.1,自動刷新,密碼遮蔽)")
+    sp.add_argument("--host", default="127.0.0.1"); sp.add_argument("--port", type=int, default=8765)
+    sp.add_argument("--refresh", type=int, default=5, help="秒;0 = 不自動刷新")
+    sp.set_defaults(func=cmd_serve)
 
     sp = sub.add_parser("local", help="本機提權線索:讀你存下的 id / sudo -l / getcap / SUID 清單 / whoami /priv,/groups 輸出,對應到筆記")
     sp.add_argument("host"); sp.add_argument("file", nargs="?", help="檔案,或 - 讀 stdin")

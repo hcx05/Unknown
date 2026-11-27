@@ -132,6 +132,7 @@ foothold writeup --out Blog.md          # 每個步驟填入它之前打的指�
 | 帳號名單 | `foothold users --plain > users.txt`(NetExec `--users`、kerbrute、BloodHound `users.json` 輸出 `import` 後自動收集;`--tag asrep`/`spn` 只列被標記的) |
 | 找某個字 | `foothold search svc_sql` |
 | 手滑了 | `foothold undo`(保留最近 20 版) |
+| 第二螢幕看板 | `foothold serve` → 開 http://127.0.0.1:8765/(唯讀、自動刷新、密碼遮蔽) |
 | 考試計時 | `foothold timer start --hours 23.75` |
 | 健檢 | `foothold doctor` |
 | 補全 | `eval "$(foothold completion zsh)"` |
