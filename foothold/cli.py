@@ -11,7 +11,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import board, nmap, report
+from . import board, nmap, report, web
 from .advisor import gaps, suggest
 from .store import (
     Credential,
@@ -121,6 +121,26 @@ def cmd_import(a) -> int:
     return 0
 
 
+def cmd_import_web(a) -> int:
+    eng = _resolve(a.engagement)
+    path = Path(a.file)
+    if not path.exists():
+        return _err(f"找不到檔案 {path}")
+    try:
+        fmt, hits = web.parse(path.read_text(encoding="utf-8", errors="replace"), base=a.url)
+    except ValueError as e:
+        return _err(str(e))
+    stats = web.merge(eng, hits)
+    eng.log(f"匯入 {path.name}({fmt}):+{stats['added']} 路徑", kind="cmd")
+    save(eng)
+    print(f"✓ 匯入 {path.name}({fmt}):新增 {stats['added']} 條路徑")
+    if stats["skipped_scope"]:
+        print(f"  ⚠️ 略過 scope 外 {stats['skipped_scope']} 條")
+    if stats["unknown_host"]:
+        print(f"  ⚠️ 找不到對應主機/服務:{', '.join(stats['unknown_host'])}(先 import nmap,或把 hostname 記到主機上)")
+    return 0
+
+
 def cmd_cred(a) -> int:
     eng = _resolve(a.engagement)
     c = eng.add_cred(Credential(
@@ -177,7 +197,13 @@ def cmd_next(a) -> int:
     for g in gaps(eng):
         print(f"⚠️  {g}")
     sug = suggest(eng, host_ip=a.host, include_blocked=a.all)
-    if not sug:
+    wh = [x for x in web.hints(eng) if a.host in (None, x[0].split(":")[0])]
+    if wh:
+        print()
+        print("Web 路徑線索:")
+        for where, p, text, note in wh[: a.limit]:
+            print(f"  {where:<18} {p:<28} {text}  →  {note}")
+    if not sug and not wh:
         print("(沒有待辦建議;若剛匯入掃描結果卻沒建議,檢查 scope。)")
         return 0
     print()
@@ -241,13 +267,17 @@ def cmd_notes(a) -> int:
     root = notes_root(a.root)
     if root is None:
         return _err("找不到 Pentest-Note;用 --root 或設 FOOTHOLD_NOTES。")
+    refs = dict((rel, owner) for owner, rel in kb.all_notes())
+    for _, text, rel in web.PATH_HINTS:
+        refs.setdefault(rel, "web: " + text.split(":")[0])
+    pairs = sorted(((o, r) for r, o in refs.items()), key=lambda x: x[1])
     missing = 0
-    for owner, rel in kb.all_notes():
+    for owner, rel in pairs:
         ok = (root / rel).is_file()
         missing += not ok
         if a.verbose or not ok:
             print(f"{'✓' if ok else '✗ 缺'}  {rel}  ({owner})")
-    total = len(kb.all_notes())
+    total = len(pairs)
     print(f"{root}:{total - missing}/{total} 篇筆記存在")
     return 0 if missing == 0 else 4
 
@@ -295,6 +325,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("field"); sp.add_argument("value"); sp.set_defaults(func=cmd_set)
 
     sp = sub.add_parser("import", help="匯入 nmap XML/greppable 結果"); sp.add_argument("file"); sp.set_defaults(func=cmd_import)
+
+    sp = sub.add_parser("import-web", help="匯入 feroxbuster / gobuster dir / ffuf JSON 結果")
+    sp.add_argument("file"); sp.add_argument("--url", help="gobuster 需要:掃描的 base URL"); sp.set_defaults(func=cmd_import_web)
 
     sp = sub.add_parser("cred", help="記錄憑證")
     sp.add_argument("user"); sp.add_argument("secret", nargs="?", default="")

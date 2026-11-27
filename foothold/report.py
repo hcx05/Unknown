@@ -63,6 +63,17 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
                 L.append("|---|---|---|")
                 for s in sorted(h.services, key=lambda x: (x.proto, x.port)):
                     L.append(f"| `{s.key}` | {s.name or '?'} | {s.label() or ''} |")
+            for s in h.services:
+                live = [p for p in s.paths if p.get("status") not in (404,)]
+                if live:
+                    L.append("")
+                    L.append(f"**{s.key} 發現的路徑**({len(live)}):")
+                    L.append("")
+                    for p in live[:30]:
+                        vh = f" ({p['vhost']})" if p.get("vhost") else ""
+                        L.append(f"- `{p['status']}` `{p['path']}`{vh}")
+                    if len(live) > 30:
+                        L.append(f"- …另 {len(live) - 30} 條")
             L.append("")
 
     # findings
@@ -118,6 +129,9 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
         L.append("")
         for note in g:
             L.append(f"- ⚠️ {note}")
+        from .web import hints as web_hints
+        for where, p, text, note in web_hints(eng)[:10]:
+            L.append(f"- `{where}` `{p}`:{text} → `{note}`")
         if sug:
             if g:
                 L.append("")

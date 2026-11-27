@@ -46,6 +46,7 @@ class Service:
     version: str = ""
     extra: str = ""
     scripts: dict = field(default_factory=dict)
+    paths: list = field(default_factory=list)  # web content discovery: {path,status,size,vhost}
 
     @property
     def key(self) -> str:
