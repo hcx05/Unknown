@@ -66,6 +66,8 @@ def _split_cred(msg: str) -> tuple[str, str, str, bool] | None:
 
 def merge(eng: Engagement, rows: list[dict]) -> dict:
     st = {"creds_new": 0, "valid_marks": 0, "admin": [], "out_of_scope": set(), "facts": 0}
+    # info lines first: they may set the domain that credential lines fold into
+    rows = sorted(rows, key=lambda r: 0 if r["mark"] == "*" else 1)
     for r in rows:
         ip, proto = r["ip"], r["proto"].upper()
         if not eng.in_scope(ip):

@@ -188,14 +188,30 @@ class Engagement:
         return False
 
     # ---------- creds / findings ----------
+    def canonical_domain(self, domain: str) -> str:
+        """Map a NetBIOS domain (INLANEFREIGHT) to the engagement's DNS domain
+        (inlanefreight.local) when they obviously name the same domain."""
+        d = (domain or "").strip()
+        if not d or d == ".":
+            return d
+        if self.domain:
+            full = self.domain.lower()
+            if d.lower() == full or d.lower() == full.split(".")[0]:
+                return self.domain
+        return d
+
     def add_cred(self, cred: Credential) -> Credential:
+        cred.domain = self.canonical_domain(cred.domain)
         for c in self.creds:
-            if (c.user, c.secret, c.domain, c.kind) == (
-                cred.user,
+            if (c.user.lower(), c.secret, self.canonical_domain(c.domain).lower(), c.kind) == (
+                cred.user.lower(),
                 cred.secret,
-                cred.domain,
+                cred.domain.lower(),
                 cred.kind,
             ):
+                for v in cred.valid_on:
+                    if v not in c.valid_on:
+                        c.valid_on.append(v)
                 return c
         cred.id = max((c.id for c in self.creds), default=0) + 1
         self.creds.append(cred)

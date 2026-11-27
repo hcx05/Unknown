@@ -135,6 +135,9 @@ def cmd_set(a) -> int:
     if field not in ("domain", "attacker_ip", "platform"):
         return _err(f"未知欄位 {field!r};可設 domain / attacker_ip / platform。")
     setattr(eng, field, a.value)
+    if field == "domain":
+        for cr in eng.creds:
+            cr.domain = eng.canonical_domain(cr.domain)
     eng.log(f"set {field} = {a.value}")
     save(eng)
     print(f"✓ {field} = {a.value}")
@@ -244,6 +247,7 @@ def cmd_finding(a) -> int:
     eng = _resolve(a.engagement)
     f = eng.add_finding(Finding(
         title=a.title, host=a.host or "", severity=a.severity, detail=a.detail or "",
+        evidence=a.evidence or "",
     ))
     eng.log(f"finding #{f.id} [{f.severity}] {f.title}", kind="milestone")
     save(eng)
@@ -712,6 +716,61 @@ def cmd_demo(a) -> int:
     return 0
 
 
+def cmd_rm(a) -> int:
+    """Delete one recorded item. Every delete is snapshotted, so `undo` brings it back."""
+    eng = _resolve(a.engagement)
+    kind, key = a.kind, a.key
+    if kind == "cred":
+        before = len(eng.creds)
+        eng.creds = [c for c in eng.creds if str(c.id) != key]
+        ok = len(eng.creds) != before
+    elif kind == "finding":
+        before = len(eng.findings)
+        eng.findings = [f for f in eng.findings if str(f.id) != key]
+        ok = len(eng.findings) != before
+    elif kind == "flag":
+        ok = eng.flags.pop(key, None) is not None
+    elif kind == "host":
+        before = len(eng.hosts)
+        eng.hosts = [h for h in eng.hosts if h.ip != key]
+        ok = len(eng.hosts) != before
+        if ok:
+            eng.done = {k: v for k, v in eng.done.items() if not k.startswith(key + "|")}
+            eng.pivots = [p for p in eng.pivots if p["host"] != key]
+            for c in eng.creds:
+                c.valid_on = [v for v in c.valid_on if v.split(":")[0] != key]
+                c.invalid_on = [v for v in c.invalid_on if v.split(":")[0] != key]
+    elif kind == "undone":
+        ok = eng.done.pop(key, None) is not None
+    else:
+        return _err(f"不能刪 {kind}")
+    if not ok:
+        return _err(f"找不到 {kind} {key!r}")
+    eng.log(f"刪除 {kind} {key}")
+    save(eng)
+    print(f"✓ 已刪除 {kind} {key}(`foothold undo` 可復原)")
+    return 0
+
+
+def cmd_edit_finding(a) -> int:
+    eng = _resolve(a.engagement)
+    f = next((x for x in eng.findings if x.id == a.id), None)
+    if f is None:
+        return _err(f"沒有 finding #{a.id}")
+    changed = []
+    for attr in ("title", "severity", "host", "detail", "evidence"):
+        val = getattr(a, attr)
+        if val is not None:
+            setattr(f, attr, val)
+            changed.append(attr)
+    if not changed:
+        return _err("沒有要改的欄位(--title/--severity/--host/--detail/--evidence)")
+    eng.log(f"finding #{f.id} 修改 {', '.join(changed)}")
+    save(eng)
+    print(f"✓ finding #{f.id} 已更新:{', '.join(changed)}")
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -776,7 +835,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--domain"); sp.add_argument("--source"); sp.set_defaults(func=cmd_cred)
 
     sp = sub.add_parser("finding", help="記錄 finding")
-    sp.add_argument("title"); sp.add_argument("--host"); sp.add_argument("--detail")
+    sp.add_argument("title"); sp.add_argument("--host"); sp.add_argument("--detail"); sp.add_argument("--evidence")
     sp.add_argument("--severity", default="info", choices=["info", "low", "medium", "high", "critical"])
     sp.set_defaults(func=cmd_finding)
 
@@ -862,6 +921,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("demo", help="建立虛構的示範 engagement,用來試所有功能")
     sp.add_argument("--force", action="store_true"); sp.set_defaults(func=cmd_demo)
+
+    sp = sub.add_parser("rm", help="刪除一筆:cred <id> / finding <id> / flag <label> / host <ip> / undone <done-key>(可 undo)")
+    sp.add_argument("kind", choices=["cred", "finding", "flag", "host", "undone"]); sp.add_argument("key")
+    sp.set_defaults(func=cmd_rm)
+
+    sp = sub.add_parser("edit-finding", help="修改 finding 欄位")
+    sp.add_argument("id", type=int)
+    for f in ("title", "host", "detail", "evidence"):
+        sp.add_argument(f"--{f}")
+    sp.add_argument("--severity", choices=["info", "low", "medium", "high", "critical"])
+    sp.set_defaults(func=cmd_edit_finding)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p

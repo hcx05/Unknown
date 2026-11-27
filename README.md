@@ -67,6 +67,8 @@ foothold status
 | `cred <user> [secret] [--kind --domain --source]` | 記錄憑證 |
 | `finding <title> [--severity --host --detail]` | 記錄 finding |
 | `flag <label> <value>` / `note <text…>` | 記 flag / 時間線筆記 |
+| `rm cred\|finding\|flag\|host\|undone <key>` | 刪除一筆(刪主機會連帶清掉 done、樞紐、可用標記);`undo` 可復原 |
+| `edit-finding <id> [--title --severity --host --detail --evidence]` | 修改 finding |
 | `done <host> <service> <topic>` | 把某檢查項標記完成(不再出現在建議) |
 | `next [--host --all --limit --flat]` | 下一步建議,依主機→階段分組並附 `done` 參數(`--all` 連鎖住的也列) |
 | `report [--out --reveal --format md\|html]` | 產生 Markdown 或單檔離線 HTML 報告(`--out x.html` 自動選 HTML) |

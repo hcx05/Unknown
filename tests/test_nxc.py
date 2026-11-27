@@ -33,10 +33,11 @@ def test_merge_creds_hosts_and_facts():
     assert eng.host("10.10.10.5").service(5985).name == "winrm"  # created from the log
     users = {(c.domain, c.user, c.kind) for c in eng.creds}
     assert ("inlanefreight.local", "svc_sql", "password") in users
-    assert ("INLANEFREIGHT", "admin", "hash") in users
+    assert ("inlanefreight.local", "admin", "hash") in users  # NetBIOS name folded into DNS domain
     assert not any(c.user == "bob" for c in eng.creds)  # [-] lines ignored
-    svc = next(c for c in eng.creds if c.user == "svc_sql" and c.domain == "inlanefreight.local")
-    assert svc.valid_on == ["10.10.10.5:smb"]
+    svc = [c for c in eng.creds if c.user == "svc_sql"]
+    assert len(svc) == 1  # inlanefreight.local\svc_sql and INLANEFREIGHT\svc_sql are one account
+    assert sorted(svc[0].valid_on) == ["10.10.10.5:smb", "10.10.10.5:winrm"]
     assert st["admin"] == ["svc_sql@10.10.10.5:smb"]
 
 
@@ -61,7 +62,7 @@ def test_cli(home, tmp_path, capsys):
     assert main(["import-nxc", str(f)]) == 0
     out = capsys.readouterr().out
     assert "管理員權限" in out and "scope 外" in out
-    assert len(load("C").creds) == 3
+    assert len(load("C").creds) == 2
 
 
 def test_rejects_malformed_usernames():
