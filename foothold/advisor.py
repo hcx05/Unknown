@@ -120,9 +120,14 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                 if t.id in ("krb-asrep", "krb-roast"):
                     from .users import tagged as users_tagged
                     names = users_tagged(eng, "asrep" if t.id == "krb-asrep" else "spn")
-                    if names:
+                    kind = "krb5asrep" if t.id == "krb-asrep" else "krb5tgs"
+                    got = {c.user.lower() for c in eng.creds if c.kind == kind}
+                    todo = [n for n in names if n.lower() not in got]
+                    if todo:
                         score += 3
-                        text += f"  (BloodHound 標記:{', '.join(names[:3])}{'…' if len(names) > 3 else ''})"
+                        text += f"  (已標記:{', '.join(todo[:3])}{'…' if len(todo) > 3 else ''})"
+                    if got:
+                        text += f"  (已取得 {len(got)} 筆雜湊,見 creds --uncracked)"
                 if t.id in ("krb-policy", "krb-spray") and eng.policy:
                     from .nxc import policy_line
                     text += f"  (已知:{policy_line(eng.policy)})"
