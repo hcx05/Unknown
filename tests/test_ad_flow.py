@@ -45,3 +45,16 @@ def test_ad_session(tmp_path, monkeypatch, capsys):
     main(["board"])
     board = capsys.readouterr().out
     assert "10.0.0.10" in board
+
+
+def test_export_uncracked_hashes(tmp_path, monkeypatch, capsys):
+    import os
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    (tmp_path / "asrep.txt").write_text(ASREP)
+    main(["new", "ex", "--scope", "10.0.0.0/24"])
+    main(["import", str(tmp_path / "asrep.txt")])
+    out_dir = tmp_path / "hashes"
+    assert main(["creds", "--uncracked", "--export", str(out_dir)]) == 0
+    f = out_dir / "krb5asrep.txt"
+    assert f.read_text() == ASREP and oct(os.stat(f).st_mode & 0o777) == "0o600"
+    assert main(["creds", "--uncracked", "--export", str(out_dir)]) == 1   # never overwrite

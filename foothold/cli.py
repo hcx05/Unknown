@@ -1047,6 +1047,33 @@ def cmd_cmds(a) -> int:
     return 0
 
 
+def _export_hashes(rows, out_dir: Path) -> int:
+    """One file per hash type, one hash per line, for the operator's own offline cracking."""
+    import os
+    groups: dict[str, list[str]] = {}
+    for c in rows:
+        if c.kind == "password" or not c.secret or "\n" in c.secret:
+            continue
+        lines = groups.setdefault(c.kind, [])
+        if c.secret not in lines:
+            lines.append(c.secret)
+    if not groups:
+        print("(沒有可匯出的雜湊)")
+        return 0
+    targets = {kind: out_dir / f"{kind}.txt" for kind in groups}
+    exists = [str(p) for p in targets.values() if p.exists()]
+    if exists:
+        return _err(f"檔案已存在,不覆蓋:{', '.join(exists)}")
+    out_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    for kind, p in targets.items():
+        fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(groups[kind]) + "\n")
+        print(f"✓ {p}({len(groups[kind])} 筆 {kind})")
+    print("破解方式與模式見你的筆記;破解後把 potfile `foothold import` 回來")
+    return 0
+
+
 def cmd_creds(a) -> int:
     from .report import mask
     from .responder import uncracked
@@ -1063,6 +1090,8 @@ def cmd_creds(a) -> int:
     if not rows:
         print("(沒有符合的憑證)")
         return 0
+    if a.export:
+        return _export_hashes(rows, Path(a.export).expanduser())
     for c in rows:
         who = f"{c.domain}\\{c.user}" if c.domain else c.user
         secret = c.secret if a.reveal else mask(c.secret)
@@ -1233,6 +1262,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("creds", help="列出憑證(預設遮蔽;--kind、--uncracked 篩選)")
     sp.add_argument("--reveal", action="store_true"); sp.add_argument("--kind", choices=["password", "hash", "ticket", "key", "token", "netntlmv2", "netntlmv1", "krb5tgs", "krb5asrep", "ipmi"])
     sp.add_argument("--uncracked", action="store_true", help="只列還沒有對應明文密碼的雜湊")
+    sp.add_argument("--export", metavar="DIR", help="把符合的雜湊依類型寫成 DIR/<類型>.txt(0600,不覆蓋)")
     sp.set_defaults(func=cmd_creds)
 
     sp = sub.add_parser("finding", help="記錄 finding")
