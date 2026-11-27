@@ -32,3 +32,20 @@ def test_next_shows_importable_tools(tmp_path, monkeypatch, capsys):
     assert "輸出可 import:WhatWeb" in capsys.readouterr().out
     main(["next", "-q"])
     assert "輸出可 import" not in capsys.readouterr().out
+
+
+def test_milestone_reuse_and_bloodhound_gaps():
+    from foothold import advisor, store
+    from foothold.store import Credential
+    eng = store.Engagement(name="m", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.add_cred(Credential(user="a", secret="dup", valid_on=["10.0.0.5:smb"]))
+    eng.add_cred(Credential(user="b", secret="dup", valid_on=["10.0.0.6:smb"]))
+    g = advisor.gaps(eng)
+    assert any("密碼重用" in x for x in g)
+    assert not any("BloodHound" in x for x in g)  # creds carry no domain -> no bloodhound nudge
+    # bloodhound gate needs a valid domain cred
+    eng2 = store.Engagement(name="m2", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng2.add_cred(Credential(user="svc", domain="lab.htb", secret="x", valid_on=["10.0.0.5:smb"]))
+    assert any("BloodHound" in x for x in advisor.gaps(eng2))
+    eng2.users.append({"user": "adm", "tags": ["admincount"]})
+    assert not any("BloodHound" in x for x in advisor.gaps(eng2))

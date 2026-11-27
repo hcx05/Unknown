@@ -209,7 +209,31 @@ def gaps(eng: Engagement) -> list[str]:
     open_total = sum(len(h.services) for h in eng.hosts)
     if open_total and not eng.findings:
         g.append("尚無任何 finding:確認列舉結果有被記錄下來。")
+    g.extend(_milestone_gaps(eng))
     return g
+
+
+# post-access nudges: once you own a host or hold domain creds, point at the
+# next phase. Note paths only — the actual commands live in Pentest-Note.
+MILESTONE_NOTES = {
+    "reuse": "07-Active-Directory/Credential-Attacks/Local-Admin-Password-Reuse.md",
+    "bloodhound": "07-Active-Directory/Enumeration/Credentialed-Enumeration-Linux.md",
+}
+
+
+def _milestone_gaps(eng: Engagement) -> list[str]:
+    from .analysis import multi_host_creds, shared_secrets
+    out: list[str] = []
+    if shared_secrets(eng) or multi_host_creds(eng):
+        out.append("偵測到密碼重用:同一組密碼/雜湊常可橫向到更多主機,用 `foothold board` 看重用表,"
+                    f"把成功的服務 `cred-valid` 標起來(見 {MILESTONE_NOTES['reuse']})。")
+    if eng.domain:
+        valid_dom = any(c.domain and c.valid_on for c in eng.creds)
+        enriched = any(set(u.get("tags", [])) & {"admincount", "spn", "asrep", "disabled"} for u in eng.users)
+        if valid_dom and not enriched:
+            out.append("已有可用的網域帳密但還沒跑圖收集:帶憑證跑 BloodHound 收集並 `import` 回來,"
+                        f"找最短攻擊路徑(見 {MILESTONE_NOTES['bloodhound']})。")
+    return out
 
 
 PHASE_LABEL = {"enum": "列舉(免認證)", "auth": "帶憑證"}
