@@ -45,12 +45,12 @@ def observe(eng: Engagement) -> list[Observation]:
     for h in eng.hosts:
         for s in h.services:
             sc = s.scripts or {}
-            sm = sc.get("smb2-security-mode", "") + sc.get("smb-security-mode", "")
-            if re.search(r"not required|message_signing:\s*disabled", sm, re.I):
+            sm = sc.get("smb2-security-mode", "") + sc.get("smb-security-mode", "") + sc.get("nxc-smb", "")
+            if re.search(r"not required|message_signing:\s*disabled|signing:\s*false", sm, re.I):
                 out.append(Observation(
                     key=f"{h.ip}|smb-signing", kind="finding", host=h.ip,
                     title="SMB 簽章未強制", severity="medium",
-                    detail=f"{s.key}:message signing 未設為 required(來源:nmap smb2-security-mode)",
+                    detail=f"{s.key}:message signing 未設為 required(來源:{'NetExec' if 'nxc-smb' in sc else 'nmap smb2-security-mode'})",
                     note="07-Active-Directory/Credential-Attacks/NTLM/Relay-Attacks/NTLM-Relay-Attack-Intro.md",
                 ))
             if "Anonymous FTP login allowed" in sc.get("ftp-anon", ""):

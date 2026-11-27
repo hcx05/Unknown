@@ -54,6 +54,7 @@ python -m foothold status
 | `set domain\|attacker_ip\|platform <值>` | 設定欄位 |
 | `import <nmap.xml\|.gnmap>` | 匯入掃描結果(`-oX` 或 `-oG`) |
 | `import-web <file> [--url BASE]` | 匯入 feroxbuster / gobuster dir / ffuf JSON;有線索的路徑(`.git`、`wp-`、API…)會指向筆記 |
+| `import-nxc <file>` | 匯入 NetExec/CrackMapExec 輸出:成功登入→憑證與可用標記,資訊行→主機名/網域/SMB 簽章 |
 | `cred <user> [secret] [--kind --domain --source]` | 記錄憑證 |
 | `finding <title> [--severity --host --detail]` | 記錄 finding |
 | `flag <label> <value>` / `note <text…>` | 記 flag / 時間線筆記 |

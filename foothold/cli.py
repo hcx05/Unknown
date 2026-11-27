@@ -11,7 +11,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import board, nmap, report, web
+from . import board, nmap, nxc, report, web
 from .advisor import gaps, suggest
 from .store import (
     Credential,
@@ -138,6 +138,28 @@ def cmd_import_web(a) -> int:
         print(f"  ⚠️ 略過 scope 外 {stats['skipped_scope']} 條")
     if stats["unknown_host"]:
         print(f"  ⚠️ 找不到對應主機/服務:{', '.join(stats['unknown_host'])}(先 import nmap,或把 hostname 記到主機上)")
+    return 0
+
+
+def cmd_import_nxc(a) -> int:
+    eng = _resolve(a.engagement)
+    path = Path(a.file)
+    if not path.exists():
+        return _err(f"找不到檔案 {path}")
+    rows = nxc.parse(path.read_text(encoding="utf-8", errors="replace"))
+    if not rows:
+        return _err("沒有可辨識的 NetExec/CrackMapExec 行")
+    st = nxc.merge(eng, rows)
+    eng.log(f"匯入 {path.name}(netexec):+{st['creds_new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
+    for who in st["admin"]:
+        eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")
+    save(eng)
+    print(f"✓ 匯入 {path.name}:{len(rows)} 行")
+    print(f"  新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 主機/網域/簽章資訊 {st['facts']}")
+    for who in st["admin"]:
+        print(f"  ★ 管理員權限:{who}")
+    if st["out_of_scope"]:
+        print(f"  ⚠️ 略過 scope 外:{', '.join(st['out_of_scope'])}")
     return 0
 
 
@@ -413,6 +435,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("import-web", help="匯入 feroxbuster / gobuster dir / ffuf JSON 結果")
     sp.add_argument("file"); sp.add_argument("--url", help="gobuster 需要:掃描的 base URL"); sp.set_defaults(func=cmd_import_web)
+
+    sp = sub.add_parser("import-nxc", help="匯入 NetExec/CrackMapExec 輸出(成功登入→憑證與可用標記)")
+    sp.add_argument("file"); sp.set_defaults(func=cmd_import_nxc)
 
     sp = sub.add_parser("cred", help="記錄憑證")
     sp.add_argument("user"); sp.add_argument("secret", nargs="?", default="")
