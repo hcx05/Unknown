@@ -263,3 +263,19 @@ def test_windows_clues_need_context():
     text = ("Image Name   PID\nC:\\Program Files\\Windows Defender\\MsMpEng.exe 2001\n"
             "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Installer\n    AlwaysInstallElevated    REG_DWORD    0x1\nHKCU query: not found\n")
     assert not [c for c in local.parse(text) if c.key.startswith("win:")]
+
+
+GREP_HITS = (
+    "/var/www/html/wp-config.php:define( 'DB_PASSWORD', 'Fict-wp-db' );\n"
+    "/opt/app/.env:12:DB_PASS=Fict-env\n"
+    "/usr/share/doc/x/README:password = example\n"
+    "/etc/pam.d/common-password:password requisite pam_pwquality.so\n"
+    "/home/dev/notes.txt: nothing here\n"
+)
+
+
+def test_credential_hunting_hits():
+    clues = {c.key: c for c in local.parse(GREP_HITS)}
+    assert set(clues) == {"cred-file:/var/www/html/wp-config.php", "cred-file:/opt/app/.env"}
+    assert all("Fict" not in c.text for c in clues.values())
+    assert clues["cred-file:/opt/app/.env"].note.endswith("Credential-Hunting.md")

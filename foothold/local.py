@@ -139,9 +139,20 @@ _LS = re.compile(r"^([-dlsc][rwxsStT-]{9})[.+]?\s+\d+\s+(\S+)\s+(\S+)\s+.*?\s(/\
 _PATHVAR = re.compile(r"^(?:PATH=)?((?:[^:\s]*:){2,}[^:\s]*)$")
 
 
+# grep-style hits: "/var/www/html/wp-config.php:define( 'DB_PASSWORD', 'x' );" (value never kept)
+_CRED_HIT = re.compile(r"^(/[A-Za-z0-9._+/-]{1,200})(?::\d{1,6})?:.*?\b(?:DB_PASSWORD|DB_PASS|password|passwd|pwd)\b['\"]?\s*(?:[,:=]|=>)", re.I)
+
+
 def _linux_files(text: str, lines: list[str], out: dict[str, Clue]) -> None:
+    hunted = 0
     for line in lines:
         s = line.strip()
+        m = _CRED_HIT.match(_PEAS_NOTE.sub("", s))
+        if m and hunted < 5 and not m.group(1).startswith(("/proc/", "/usr/share/", "/usr/lib/", "/etc/pam.d/")):
+            k = f"cred-file:{m.group(1)}"
+            if k not in out:
+                out[k] = Clue(k, f"檔案疑似含密碼:{m.group(1)}(值不記錄,回原始輸出看)", LINUX + "Credential-Hunting.md")
+                hunted += 1
         m = _CRON.match(s)
         p = None if m else _PSPY.search(s)
         if p:
@@ -259,6 +270,6 @@ def notes() -> set[str]:
     refs |= {LINUX + x for x in ("Sudo.md", "Capability.md", "SUID-Binaries.md", "NFS-Root-Squash.md",
                                  "Wildcard-Abuse.md", "Cron-Jobs.md", "Shadow-File-Cracking.md", "Editing-passwd-File.md",
                                  "Writable-systemd-Units.md", "Screen-Tmux-Hijacking.md", "PATH-Hijacking.md",
-                                 "Kernel-Exploits.md", "Snap.md")}
+                                 "Kernel-Exploits.md", "Snap.md", "Credential-Hunting.md")}
     refs |= {WINDOWS + "User-Privileges.md", WINDOWS + "Built-in-Groups.md", WIN_SHEET}
     return refs
