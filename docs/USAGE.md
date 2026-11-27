@@ -103,6 +103,8 @@ foothold next
 - 依主機 → 階段(免認證 / 帶憑證)列檢查項,每條都指向你 Pentest-Note 的筆記,並附 `done` 參數
 - 每條下方註明哪些工具的輸出 Foothold 讀得懂(例:CMS 步驟 → WPScan、WhatWeb),跑完存檔 `import` 回來;`next -q` 不顯示
 
+要讓 Claude 接手(訂閱裡的 Claude Code skill)時,`foothold brief` 印出一頁 Markdown 現況:主機、遮蔽後的憑證、帳號標記與密碼政策、未答題目、待確認觀察、提權線索與前幾名下一步。skill 每次對話先讀它。
+
 做完一項:
 
 ```bash
