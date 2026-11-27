@@ -46,3 +46,17 @@ def test_cli_refuses_overwrite(home, tmp_path, capsys):
     assert main(["writeup", "--out", str(out)]) == 1
     assert out.read_text(encoding="utf-8") == "my edits"
     assert main(["writeup", "--out", str(out), "--force"]) == 0
+
+
+def test_learning_section_lists_used_clues_and_cracked(home):
+    from foothold import local, writeup
+    from foothold.store import Credential, Engagement
+    eng = Engagement(name="W", scope=["10.0.0.0/24"])
+    h = eng.host("10.0.0.5", create=True)
+    h.local = [c.as_dict() for c in local.parse("uid=1(x) groups=998(docker),4(adm)")]
+    eng.done["10.0.0.5|local|group:docker"] = "x"
+    eng.add_cred(Credential(user="svc_sql", secret="Welcome1", source="cracked (kerberoast)"))
+    md = writeup.render(eng)
+    learn = md.split("## 學習重點")[1].split("## 防禦")[0]
+    assert "docker 群組成員" in learn and "adm" not in learn
+    assert "`svc_sql`" in learn and "kerberoast" in learn and "Welcome1" not in md

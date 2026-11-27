@@ -144,7 +144,18 @@ def render(eng: Engagement, reveal: bool = False) -> str:
         L.append("<!-- TODO -->")
     L += ["```", ""]
 
-    L += ["## 學習重點", "", "<!-- TODO: 這題最關鍵的判斷、卡住的地方、下次會先做什麼 -->", ""]
+    L += ["## 學習重點", ""]
+    facts = []
+    for h in eng.hosts:
+        for x in h.local:
+            if f"{h.ip}|local|{x['key']}" in eng.done:
+                facts.append(f"- 提權線索:{cell(x['text'])}(筆記 `{x['note']}`)")
+    for c in eng.creds:
+        if c.source.startswith("cracked"):
+            kind = c.source[c.source.find("(") + 1:-1] if "(" in c.source else "cracked"
+            facts.append(f"- 破解取得 {code(c.user)} 的密碼({cell(kind)})")
+    L += facts
+    L += ["<!-- TODO: 這題最關鍵的判斷、卡住的地方、下次會先做什麼 -->", ""]
 
     L += ["## 防禦", ""]
     seen = set()
