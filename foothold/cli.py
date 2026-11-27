@@ -601,6 +601,52 @@ def cmd_targets(a) -> int:
     return 0
 
 
+def cmd_rename(a) -> int:
+    from . import manage
+    try:
+        eng = manage.rename(a.old, a.new)
+    except (ValueError, FileNotFoundError) as e:
+        return _err(str(e))
+    print(f"✓ {a.old} → {eng.name}")
+    return 0
+
+
+def cmd_archive(a) -> int:
+    from . import manage
+    if a.list:
+        arcs = manage.list_archives()
+        print("\n".join(p.name for p in arcs) or "(沒有封存)")
+        return 0
+    if a.restore:
+        p = Path(a.restore)
+        if not p.exists():
+            p = manage.archive_dir() / a.restore
+        try:
+            slug = manage.unarchive(p)
+        except (ValueError, FileNotFoundError, OSError) as e:
+            return _err(str(e))
+        print(f"✓ 已還原 {slug}(封存檔保留在原處)")
+        return 0
+    name = a.name or get_current()
+    if not name:
+        return _err("要封存哪個?foothold archive <name>")
+    try:
+        out = manage.archive(name)
+    except (FileNotFoundError, RuntimeError) as e:
+        return _err(str(e))
+    print(f"✓ 已封存到 {out}(還原:foothold archive --restore {out.name})")
+    return 0
+
+
+def cmd_doctor(a) -> int:
+    from . import manage
+    res = manage.doctor(notes_root=notes_root(None))
+    icon = {"ok": "✓", "warn": "⚠️ ", "error": "✗"}
+    for level, msg in res:
+        print(f"{icon[level]} {msg}")
+    return 2 if any(l == "error" for l, _ in res) else 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -740,6 +786,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("targets", help="印出 scope 內主機 IP(給 nmap -iL 等)")
     sp.add_argument("--port", type=int, help="只列開了此 port 的主機")
     sp.add_argument("--scope", action="store_true", help="改印 scope 條目"); sp.set_defaults(func=cmd_targets)
+
+    sp = sub.add_parser("rename", help="改名 engagement"); sp.add_argument("old"); sp.add_argument("new"); sp.set_defaults(func=cmd_rename)
+
+    sp = sub.add_parser("archive", help="封存(打包成 tar.gz 後從清單移除;--restore 還原)")
+    sp.add_argument("name", nargs="?"); sp.add_argument("--list", action="store_true")
+    sp.add_argument("--restore", metavar="ARCHIVE"); sp.set_defaults(func=cmd_archive)
+
+    sub.add_parser("doctor", help="健檢:JSON、scope、快照、Pentest-Note、.gitignore").set_defaults(func=cmd_doctor)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p

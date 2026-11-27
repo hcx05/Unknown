@@ -81,6 +81,9 @@ foothold status
 | `notes [--root PATH] [-v]` | 檢查建議指向的 Pentest-Note 筆記都存在(exit 0/4;自動找 `$FOOTHOLD_NOTES` 或隔壁 `../Pentest-Note`) |
 | `hosts [--with-domain]` | 印出 `/etc/hosts` 行(只印不寫):`foothold hosts \| sudo tee -a /etc/hosts` |
 | `targets [--port N\|--scope]` | 印出 scope 內主機 IP,給 `nmap -iL -` 等工具 |
+| `rename <old> <new>` | 改名 |
+| `archive [name] [--list\|--restore 檔名]` | 封存成 tar.gz(驗證後才移除原資料夾)/還原(拒絕含路徑跳脫的封存檔) |
+| `doctor` | 健檢:JSON、scope 合理性、快照、Pentest-Note 連結、`.gitignore` 是否排除 engagements(exit 2 = 有嚴重問題) |
 | `check <target>` | scope 閘門,exit 0=在範圍內 / 3=不在 |
 
 所有指令都吃 `-e <name>` 指定 engagement 而不改變目前選定的。

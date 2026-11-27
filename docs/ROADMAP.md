@@ -33,14 +33,13 @@
 - [x] `completion bash|zsh`:由 argparse 自動產生,補全子指令、旗標、engagement 名稱(`list --plain`)。(2026-11-28)
 - [x] `hosts`(/etc/hosts 行,驗證主機名、只印不寫)與 `targets`(scope 內 IP、可依 port 篩)。(2026-11-28)
 - [x] `board --live`(tmux 側欄)與 `search`(秘密預設不搜)。(2026-11-28)
+- [x] `rename`、`archive`/`--restore`(先驗證封存再刪、還原拒絕路徑跳脫)、`doctor` 健檢(含「engagements 沒被 gitignore」的憑證外洩防呆)。(2026-11-28)
 
 ## 待辦(依價值排序)
 
 
 
 
-- [ ] `doctor`:檢查 JSON 完整性、scope 合理性、Pentest-Note 位置、歷史快照。
-- [ ] engagement 管理:`rename`、`archive`(打包成 tar.gz 並從清單移除)。
 
 ## 不做
 
