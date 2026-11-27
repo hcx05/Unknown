@@ -80,3 +80,51 @@ def merge(eng: Engagement, blocks: list[dict]) -> dict:
             continue
         st["shares"] += add_shares(h, b["shares"], b["port"])
     return st
+
+
+# ---- smbclient -L //<host> ----
+_SMBC_HEAD = re.compile(r"^\s*Sharename\s+Type\s+Comment\s*$")
+_SMBC_ROW = re.compile(r"^\s+(\S(?:.{0,78}?\S)?)\s{2,}(Disk|IPC|Printer)\b")
+
+
+def parse_smbclient(text: str) -> list[str]:
+    """Share names from `smbclient -L` (the listing has no permissions and no target)."""
+    out, inside = [], False
+    for raw in text.splitlines():
+        line = _ANSI.sub("", raw).rstrip()
+        if _SMBC_HEAD.match(line):
+            inside = True
+            continue
+        if not inside or re.match(r"^\s*-{4,}", line):
+            continue
+        m = _SMBC_ROW.match(line)
+        if not m:
+            if line.strip() and not line.startswith((" ", "\t")):
+                inside = False
+            continue
+        if _SAFE.match(m.group(1)) and m.group(1) not in out:
+            out.append(m.group(1))
+    return out
+
+
+def target_from(base: str | None) -> str:
+    """`--url smb://10.0.0.5`, `//10.0.0.5` or a bare IP -> IP, else ""."""
+    s = (base or "").strip()
+    s = re.sub(r"^(?:smb:)?//", "", s).split("/")[0].split(":")[0]
+    try:
+        return str(ipaddress.ip_address(s))
+    except ValueError:
+        return ""
+
+
+def merge_smbclient(eng: Engagement, ip: str, names: list[str]) -> dict:
+    st = {"shares": 0, "skipped_scope": False, "unknown": False}
+    if not eng.in_scope(ip):
+        st["skipped_scope"] = True
+        return st
+    h = eng.host(ip)
+    if h is None:
+        st["unknown"] = True
+        return st
+    st["shares"] = add_shares(h, [(n, "LIST", "smbclient -L") for n in names])
+    return st

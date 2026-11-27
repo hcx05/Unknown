@@ -59,3 +59,31 @@ def test_control_chars_rejected():
     text = OLD.replace("Dept Share", "Bad\x07Share")
     names = [n for n, _, _ in smbmap.parse(text)[0]["shares"]]
     assert "Bad\x07Share" not in names and "IPC$" in names
+
+
+SMBCLIENT = (
+    "\n"
+    "\tSharename       Type      Comment\n"
+    "\t---------       ----      -------\n"
+    "\tprint$          Disk      Printer Drivers\n"
+    "\tsambashare      Disk      Lab SMB v3.1\n"
+    "\tIPC$            IPC       IPC Service (Lab SMB server (Samba, Ubuntu))\n"
+    "SMB1 disabled -- no workgroup available\n"
+)
+
+
+def test_smbclient_list():
+    import pytest
+    eng = store.Engagement(name="s", scope=["10.0.0.0/24"])
+    h = store.Host(ip="10.0.0.40")
+    h.services.append(store.Service(port=445, name="microsoft-ds"))
+    eng.hosts.append(h)
+    assert ingest.detect(SMBCLIENT) == "smbclient"
+    with pytest.raises(ValueError, match="--url"):
+        ingest.ingest_text(eng, SMBCLIENT, "l.txt")
+    line = ingest.ingest_text(eng, SMBCLIENT, "l.txt", base_url="smb://10.0.0.40")
+    assert "列出 3 個 share" in line and "sambashare" in line
+    assert ("sambashare", "LIST", "smbclient -L") in nxc.shares(h.service(445))
+    # a listing says nothing about read/write: no share findings
+    assert not [o for o in observe.observe(eng) if "share" in o.title]
+    assert "不在 scope" in ingest.ingest_text(eng, SMBCLIENT, "l.txt", base_url="//10.9.9.9")
