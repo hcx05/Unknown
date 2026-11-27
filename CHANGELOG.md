@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 ssh-audit(`--url ssh://<IP>` 或檔名帶 IP):版本、不安全演算法、CVE;`observe` 提議 low finding。
 - `import` 認得 ODAT:Oracle SID 與有效帳密。
 - smbclient -L 與 snmpwalk 檔名帶 IP 時(`shares_10.0.0.5.txt`)不必加 `--url`,`watch` 資料夾也能自動匯入。
 - `import` 認得 snmpwalk(加 `--url snmp://<IP>`):系統資訊與主機名;值看起來含帳密時 `observe` 提議「SNMP 輸出洩漏疑似帳密」,內容不存。
