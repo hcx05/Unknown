@@ -114,7 +114,36 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
     raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json)")
 
 
+def _zip_texts(path: Path) -> list[tuple[str, str]]:
+    """users.json members of a BloodHound zip (read in memory, never extracted)."""
+    import zipfile
+    out = []
+    try:
+        z = zipfile.ZipFile(path)
+    except zipfile.BadZipFile as e:
+        raise ValueError(f"壞掉的 zip:{e}") from None
+    with z:
+        for info in z.infolist():
+            name = info.filename
+            if info.is_dir() or not name.lower().endswith("users.json"):
+                continue
+            if info.file_size > MAX_BYTES:
+                raise ValueError(f"{name} 超過 {MAX_BYTES // 1024 // 1024} MB,不匯入")
+            with z.open(info) as f:
+                data = f.read(MAX_BYTES + 1)
+            if len(data) > MAX_BYTES:
+                raise ValueError(f"{name} 超過 {MAX_BYTES // 1024 // 1024} MB,不匯入")
+            out.append((name, data.decode("utf-8-sig", errors="replace")))
+    if not out:
+        raise ValueError("zip 裡沒有 *users.json(目前只讀 BloodHound 的 users)")
+    return out
+
+
 def ingest_file(eng: Engagement, path: Path, base_url: str | None = None) -> str:
+    if path.suffix.lower() == ".zip":
+        if path.stat().st_size > MAX_BYTES:
+            raise ValueError(f"{path.name} 超過 {MAX_BYTES // 1024 // 1024} MB,不匯入")
+        return " / ".join(ingest_text(eng, text, f"{path.name}:{name}") for name, text in _zip_texts(path))
     return ingest_text(eng, read_text(path), path.name, base_url)
 
 

@@ -113,3 +113,19 @@ def test_bloodhound_other_types_rejected(home):
     import pytest
     with pytest.raises(ValueError):
         users.parse_bloodhound('{"data": [], "meta": {"type": "computers"}}')
+
+
+def test_bloodhound_zip(home, tmp_path, capsys):
+    import zipfile
+    main(["new", "BZ", "--scope", "10.0.0.0/24"])
+    z = tmp_path / "20261128_bloodhound.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("20261128_users.json", BH)
+        f.writestr("20261128_computers.json", '{"data": [], "meta": {"type": "computers"}}')
+        f.writestr("../evil_users.json", BH)          # never extracted; read in memory only
+    assert main(["import", str(z)]) == 0
+    assert "不需預驗證" in capsys.readouterr().out
+    assert {"jjones", "svc_sql"} <= {u["user"] for u in store.load("BZ").users}
+    assert not (tmp_path.parent / "evil_users.json").exists()
+    bad = tmp_path / "bad.zip"; bad.write_bytes(b"PK\x03\x04garbage")
+    assert main(["import", str(bad)]) != 0
