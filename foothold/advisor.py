@@ -88,7 +88,7 @@ IMPORTS: dict[str, tuple[str, ...]] = {
     "krb-asrep": ("AS-REP 雜湊檔",), "krb-roast": ("Kerberoast 雜湊檔",),
     "rpc-enum": ("rpcclient", "lookupsid", "GetADUsers", "enum4linux-ng"), "smb-shares": ("NetExec --shares", "smbmap", "smbclient -L", "enum4linux-ng"),
     "smb-auth": ("NetExec",), "snmp-walk": ("onesixtyone", "snmpwalk"), "ldap-anon": ("ldapsearch LDIF",),
-    "ldap-dump": ("BloodHound", "ldapdomaindump", "GetADUsers"), "nfs-exports": ("showmount -e",),
+    "ldap-dump": ("BloodHound", "ldapdomaindump", "GetADUsers"), "nfs-exports": ("showmount -e",), "ora-sid": ("ODAT",),
 }
 
 
@@ -152,6 +152,8 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                     text += f"  (已匯入 {n} 個 share:foothold show {h.ip})"
                 note = kb.note_for(pb, t)
                 ww = svc.scripts.get("whatweb", "")
+                if t.id == "ora-sid" and svc.scripts.get("oracle-sids"):
+                    text += f"  (已知 SID:{svc.scripts['oracle-sids'].replace(',', ', ')})"
                 if t.id == "http-tech" and ww:
                     techs = [ln for ln in ww.splitlines() if ln][:4]
                     text += f"  (whatweb:{'、'.join(techs)}{'…' if len(ww.splitlines()) > 4 else ''})"

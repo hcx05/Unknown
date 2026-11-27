@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from foothold import bloodhound, dns, e4l, hashdump, ingest, ipmi, ldif, msf, local, nfs, nmap, nuclei, nxc, potfile, responder, roast, shell, smbmap, snmp, users, web, whatweb, wpscan
+from foothold import bloodhound, dns, e4l, hashdump, ingest, ipmi, ldif, msf, odat, local, nfs, nmap, nuclei, nxc, potfile, responder, roast, shell, smbmap, snmp, users, web, whatweb, wpscan
 from foothold.store import Engagement
 
 from .conftest import NMAP_GREP, NMAP_XML
@@ -68,7 +68,7 @@ def test_ingest_survives_garbage():
 
 LINE_PARSERS = [nxc.parse_policy, nmap.parse_normal, nmap.parse_greppable, nxc.parse, users.parse_nxc, users.parse_kerbrute,
                 shell.parse, local.parse, web.parse_ferox, lambda t: web.parse_gobuster(t, "http://10.0.0.1"),
-                potfile.parse, responder.parse, hashdump.parse, roast.parse, smbmap.parse, snmp.parse, nfs.parse, dns.parse, ipmi.parse, msf.parse, msf.parse_hydra, dns.parse_gobuster, wpscan.parse, whatweb.parse, smbmap.parse_smbclient, snmp.parse_walk, lambda t: web.parse_gobuster_vhosts(t, "http://10.0.0.1"), web.parse_ffuf_vhosts, roast.parse_tables, users.parse_netuser, users.parse_ridbrute, users.parse_getadusers, users.parse_ldapdomaindump, users.parse_smtp_enum, users.parse_rpcclient, users.parse_nxc_tagged, ldif.parse]
+                potfile.parse, responder.parse, hashdump.parse, roast.parse, smbmap.parse, snmp.parse, nfs.parse, dns.parse, ipmi.parse, msf.parse, msf.parse_hydra, dns.parse_gobuster, wpscan.parse, whatweb.parse, smbmap.parse_smbclient, snmp.parse_walk, odat.parse, lambda t: web.parse_gobuster_vhosts(t, "http://10.0.0.1"), web.parse_ffuf_vhosts, roast.parse_tables, users.parse_netuser, users.parse_ridbrute, users.parse_getadusers, users.parse_ldapdomaindump, users.parse_smtp_enum, users.parse_rpcclient, users.parse_nxc_tagged, ldif.parse]
 
 
 @pytest.mark.parametrize("parser", LINE_PARSERS)
