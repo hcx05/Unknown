@@ -1,0 +1,213 @@
+"""Export an engagement as a small Obsidian folder.
+
+Layout (inside <out>/<engagement-slug>/):
+  README.md          overview, gaps, next steps
+  hosts/<ip>.md      one note per host: services, paths, findings, creds that work there
+  creds.md           credentials (masked unless reveal) + access matrix
+  timeline.md        full timeline
+
+Links into Pentest-Note use vault-root wikilinks like [[03-Services/SMB|SMB]];
+they resolve when the export folder is placed inside the Pentest-Note vault and
+are harmless otherwise. Notes follow the Pentest-Note house style: a metadata
+line, then a `> [!info] At a glance` callout.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+from pathlib import Path
+
+from . import kb
+from .advisor import PHASE_LABEL, gaps, grouped, suggest
+from .board import access_matrix, progress
+from .mdsafe import cell, code
+from .report import SEV_BADGE, SEV_ORDER, mask
+from .store import Engagement, short_time, slugify
+from .web import hints as web_hints
+
+
+def wikilink(note: str, label: str | None = None, in_table: bool = False) -> str:
+    target = note[:-3] if note.endswith(".md") else note
+    label = label or Path(target).name
+    if label == "README":
+        label = Path(target).parent.name or "README"
+    sep = "\\|" if in_table else "|"  # Obsidian needs an escaped pipe inside tables
+    return f"[[{target}{sep}{label}]]"
+
+
+def _host_file(ip: str) -> str:
+    # IPs come from our own parsed data, but validate before using as a filename.
+    ipaddress.ip_address(ip)
+    return ip.replace(":", "_") + ".md"
+
+
+def _footer(L: list[str]) -> None:
+    L += ["", "---", "[[README|← 總覽]] ｜ [[creds|憑證]] ｜ [[timeline|時間線]]"]
+
+
+def _readme(eng: Engagement) -> str:
+    L = [f"# {cell(eng.name)}", ""]
+    meta = []
+    if eng.platform:
+        meta.append(f"Platform：{cell(eng.platform)}")
+    meta.append("Scope：" + (", ".join(code(s) for s in eng.scope) or "(空)"))
+    if eng.domain:
+        meta.append(f"Domain：{code(eng.domain)}")
+    L.append("> " + " ｜ ".join(meta))
+    L += ["", "---", "> [!info] At a glance"]
+    ns = sum(len(h.services) for h in eng.hosts)
+    L.append(f"> 主機 {len(eng.hosts)} ｜ 服務 {ns} ｜ 憑證 {len(eng.creds)} ｜ finding {len(eng.findings)} ｜ flag {len(eng.flags)}")
+    L.append("")
+    if eng.hosts:
+        L += ["## 主機", "", "| 主機 | 名稱 | 服務 | 進度 |", "|---|---|---|---|"]
+        for h in sorted(eng.hosts, key=lambda x: x.ip):
+            d = t = 0
+            for s in h.services:
+                a, b = progress(eng, h.ip, s)
+                d, t = d + a, t + b
+            link = wikilink(f"hosts/{_host_file(h.ip)}", h.ip, in_table=True)
+            L.append(f"| {link} | {cell(', '.join(h.hostnames))} | {len(h.services)} | {d}/{t} |")
+        L.append("")
+    g = gaps(eng)
+    sug = suggest(eng)[:15]
+    if g or sug:
+        L += ["## 下一步", ""]
+        for x in g:
+            L.append(f"> [!warning] {x}")
+            L.append("")
+        for host, phases in grouped(sug):
+            L.append(f"### {host}")
+            for phase, items in phases:
+                L.append(f"- **{PHASE_LABEL.get(phase, phase)}**")
+                for s in items:
+                    note = f" → {wikilink(s.note)}" if s.note else ""
+                    L.append(f"  - [ ] {cell(s.service)}:{cell(s.text)}{note}")
+            L.append("")
+    _footer(L)
+    return "\n".join(L).rstrip() + "\n"
+
+
+def _host(eng: Engagement, h, reveal: bool) -> str:
+    L = [f"# {h.ip}", ""]
+    tools = sorted({kb.for_service(s.port, s.name).title for s in h.services if kb.for_service(s.port, s.name)})
+    meta = [f"Host：{code(h.ip)}"]
+    if h.hostnames:
+        meta.append("Names：" + ", ".join(code(n) for n in h.hostnames))
+    if h.os:
+        meta.append(f"OS：{cell(h.os)}")
+    if tools:
+        meta.append("Services：" + "、".join(tools))
+    L.append("> " + " ｜ ".join(meta))
+    L += ["", "---"]
+    open_ = ", ".join(s.key for s in sorted(h.services, key=lambda x: (x.proto, x.port))) or "(無)"
+    L += ["> [!info] At a glance", f"> 開放:{open_}", ""]
+
+    if h.services:
+        L += ["## 服務", "", "| Port | 服務 | 版本 | 進度 | 筆記 |", "|---|---|---|---|---|"]
+        for s in sorted(h.services, key=lambda x: (x.proto, x.port)):
+            pb = kb.for_service(s.port, s.name)
+            d, t = progress(eng, h.ip, s)
+            note = wikilink(pb.note, pb.title, in_table=True) if pb and pb.note else ""
+            L.append(f"| `{s.key}` | {cell(s.name or '?')} | {cell(' '.join(x for x in (s.product, s.version, s.extra) if x))} | {d}/{t} | {note} |")
+        L.append("")
+        for s in h.services:
+            pb = kb.for_service(s.port, s.name)
+            if not pb:
+                continue
+            L.append(f"### {s.key} {pb.title}")
+            for tp in pb.topics:
+                mark = "x" if f"{h.ip}|{s.key}|{tp.id}" in eng.done else " "
+                note = kb.note_for(pb, tp)
+                L.append(f"- [{mark}] {tp.text} → {wikilink(note)}")
+            live = [p for p in s.paths if p.get("status") not in (404,)]
+            if live:
+                L.append("")
+                L.append(f"發現的路徑({len(live)}):")
+                for p in live[:50]:
+                    L.append(f"- `{int(p.get('status', 0))}` {code(p['path'])}")
+            L.append("")
+
+    hh = [x for x in web_hints(eng) if x[0].split(":")[0] == h.ip]
+    if hh:
+        L += ["## Web 線索", ""]
+        for where, p, text, note in hh:
+            L.append(f"- {code(where)} {code(p)}:{text} → {wikilink(note)}")
+        L.append("")
+
+    fs = sorted((f for f in eng.findings if f.host == h.ip), key=lambda x: SEV_ORDER.get(x.severity, 9))
+    if fs:
+        L += ["## Findings", ""]
+        for f in fs:
+            L.append(f"- {SEV_BADGE.get(f.severity, cell(f.severity))} **{cell(f.title)}**" + (f":{cell(f.detail)}" if f.detail else ""))
+        L.append("")
+
+    works = [c for c in eng.creds if any(v.split(":")[0] == h.ip for v in c.valid_on)]
+    if works:
+        L += ["## 可用憑證", ""]
+        for c in works:
+            who = f"{c.domain}\\{c.user}" if c.domain else c.user
+            svcs = [v.split(":", 1)[1] for v in c.valid_on if v.split(":")[0] == h.ip]
+            secret = c.secret if reveal else mask(c.secret)
+            L.append(f"- #{c.id} {code(who)} {code(secret)} → {', '.join(svcs)}")
+        L.append("")
+    _footer(L)
+    return "\n".join(L).rstrip() + "\n"
+
+
+def _creds(eng: Engagement, reveal: bool) -> str:
+    L = ["# 憑證", ""]
+    if not reveal:
+        L += ["> [!warning] 密碼、雜湊與 flag 已遮蔽(`export --reveal` 產生明文版,勿外流)", ""]
+    if eng.creds:
+        L += ["| # | 使用者 | 類型 | 內容 | 來源 | 可用於 |", "|---|---|---|---|---|---|"]
+        for c in eng.creds:
+            who = f"{c.domain}\\{c.user}" if c.domain else c.user
+            secret = c.secret if reveal else mask(c.secret)
+            where = ", ".join(code(w) for w in sorted(c.valid_on)) or "—"
+            L.append(f"| {c.id} | {code(who)} | {cell(c.kind)} | {code(secret)} | {cell(c.source or '-')} | {where} |")
+        L.append("")
+    else:
+        L += ["(尚無)", ""]
+    if eng.flags:
+        L += ["## Flags", ""]
+        for label, val in eng.flags.items():
+            L.append(f"- **{cell(label)}**:{code(val if reveal else mask(val))}")
+        L.append("")
+    m = access_matrix(eng)
+    if m:
+        L += ["## 可用矩陣", ""]
+        for who, where in m:
+            L.append(f"- {code(who)} → {', '.join(code(w) for w in where)}")
+    _footer(L)
+    return "\n".join(L).rstrip() + "\n"
+
+
+def _timeline(eng: Engagement) -> str:
+    L = ["# 時間線", ""]
+    for ev in eng.timeline:
+        L.append(f"- `{short_time(ev.at)}` [{cell(ev.kind)}] {cell(ev.text)}")
+    _footer(L)
+    return "\n".join(L).rstrip() + "\n"
+
+
+def export(eng: Engagement, out_dir: str | Path, reveal: bool = False) -> list[Path]:
+    root = Path(out_dir) / slugify(eng.name)
+    (root / "hosts").mkdir(parents=True, exist_ok=True)
+    files = {
+        root / "README.md": _readme(eng),
+        root / "creds.md": _creds(eng, reveal),
+        root / "timeline.md": _timeline(eng),
+    }
+    for h in eng.hosts:
+        files[root / "hosts" / _host_file(h.ip)] = _host(eng, h, reveal)
+    # remove host notes for hosts no longer present (only files we own: <ip>.md)
+    for old in (root / "hosts").glob("*.md"):
+        if old not in files:
+            try:
+                ipaddress.ip_address(old.stem.replace("_", ":"))
+            except ValueError:
+                continue
+            old.unlink()
+    for p, text in files.items():
+        p.write_text(text, encoding="utf-8")
+    return sorted(files)

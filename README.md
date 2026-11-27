@@ -60,6 +60,7 @@ python -m foothold status
 | `done <host> <service> <topic>` | 把某檢查項標記完成(不再出現在建議) |
 | `next [--host --all --limit --flat]` | 下一步建議,依主機→階段分組並附 `done` 參數(`--all` 連鎖住的也列) |
 | `report [--out --reveal --format md\|html]` | 產生 Markdown 或單檔離線 HTML 報告(`--out x.html` 自動選 HTML) |
+| `export <dir> [--reveal]` | 匯出 Obsidian 資料夾;放進 Pentest-Note vault,`[[...]]` 直接連到你的筆記 |
 | `status` | 摘要 |
 | `board` | 一頁總覽:主機 × 服務進度條 + 憑證可用矩陣 |
 | `cred-valid <id> <host> <service> [--remove]` | 記錄憑證在哪台哪個服務驗證可用(限 scope 內) |
@@ -78,6 +79,7 @@ python -m foothold status
 - 純狀態函式:`advisor` 不碰網路、不執行東西;要不要、怎麼打由操作者決定。
 - 掃描輸出(banner、script、網頁)一律當**資料**存放,不當指令執行;nmap XML 匯入會拒絕含實體宣告(entity)的檔案。
 - 報告預設遮蔽密碼、雜湊與 flag,方便分享;`--reveal` 才出明文。
+- Markdown/HTML 輸出都會跳脫目標回傳的字串:惡意 banner 撐不壞表格、也注入不了標記或腳本。
 - 空 scope = 什麼都不授權。
 
 ## 法律

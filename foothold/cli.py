@@ -299,6 +299,16 @@ def cmd_notes(a) -> int:
     return 0 if missing == 0 else 4
 
 
+def cmd_export(a) -> int:
+    from . import obsidian
+    eng = _resolve(a.engagement)
+    files = obsidian.export(eng, a.out, reveal=a.reveal)
+    print(f"✓ 匯出 {len(files)} 個檔案到 {Path(a.out) / files[0].parent.name if files else a.out}")
+    if not a.reveal:
+        print("  密碼/flag 已遮蔽;放進 Pentest-Note vault 內,[[...]] 連結會直接連到你的筆記。")
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -380,6 +390,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("notes", help="檢查建議指向的 Pentest-Note 筆記是否都存在(exit 0/4)")
     sp.add_argument("--root"); sp.add_argument("-v", "--verbose", action="store_true"); sp.set_defaults(func=cmd_notes)
+
+    sp = sub.add_parser("export", help="匯出成 Obsidian 資料夾(README、hosts/、creds、timeline)")
+    sp.add_argument("out", help="輸出目錄,例如 ../Pentest-Note/Engagements")
+    sp.add_argument("--reveal", action="store_true"); sp.set_defaults(func=cmd_export)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p

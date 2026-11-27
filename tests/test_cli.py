@@ -138,3 +138,18 @@ def test_next_grouped_and_flat(home, tmp_path, capsys):
     assert "smb-shares" not in out2
     _, flat, _ = run(["next", "--flat"], capsys)
     assert "■" not in flat and "[" in flat
+
+
+def test_markdown_report_resists_hostile_banner(home, tmp_path, capsys):
+    from foothold.report import render
+    from foothold.store import Engagement, Service
+    eng = Engagement(name="M", scope=["10.0.0.0/24"])
+    h = eng.host("10.0.0.1", create=True)
+    h.services.append(Service(port=80, name="http", product="x | injected | col\n# Heading`code`<img src=x>"))
+    md = render(eng)
+    row = next(l for l in md.splitlines() if l.startswith("| `80/tcp`"))
+    # still exactly 3 cells: escaped pipes don't split the row
+    import re
+    assert len(re.findall(r"(?<!\\)\|", row)) == 4  # 3 cells -> 4 unescaped pipes
+    assert "\n# Heading" not in md
+    assert "<img" not in md

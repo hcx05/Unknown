@@ -8,6 +8,7 @@ shared; pass reveal=True for the operator's private copy.
 from __future__ import annotations
 
 from .advisor import gaps, suggest
+from .mdsafe import cell, code
 from .store import Engagement, short_time
 
 SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -53,16 +54,16 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
         for h in sorted(eng.hosts, key=lambda x: x.ip):
             title = h.ip
             if h.hostnames:
-                title += f" ({', '.join(h.hostnames)})"
+                title += f" ({cell(', '.join(h.hostnames))})"
             if h.os:
-                title += f" — {h.os}"
+                title += f" — {cell(h.os)}"
             L.append(f"### {title}")
             if h.services:
                 L.append("")
                 L.append("| Port | 服務 | 說明 |")
                 L.append("|---|---|---|")
                 for s in sorted(h.services, key=lambda x: (x.proto, x.port)):
-                    L.append(f"| `{s.key}` | {s.name or '?'} | {s.label() or ''} |")
+                    L.append(f"| `{s.key}` | {cell(s.name or '?')} | {cell(s.label())} |")
             for s in h.services:
                 live = [p for p in s.paths if p.get("status") not in (404,)]
                 if live:
@@ -70,8 +71,8 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
                     L.append(f"**{s.key} 發現的路徑**({len(live)}):")
                     L.append("")
                     for p in live[:30]:
-                        vh = f" ({p['vhost']})" if p.get("vhost") else ""
-                        L.append(f"- `{p['status']}` `{p['path']}`{vh}")
+                        vh = f" ({cell(p['vhost'])})" if p.get("vhost") else ""
+                        L.append(f"- `{int(p.get('status', 0))}` {code(p['path'])}{vh}")
                     if len(live) > 30:
                         L.append(f"- …另 {len(live) - 30} 條")
             L.append("")
@@ -83,7 +84,7 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
         L.append("| 嚴重度 | 標題 | 主機 | 說明 |")
         L.append("|---|---|---|---|")
         for f in sorted(eng.findings, key=lambda x: SEV_ORDER.get(x.severity, 9)):
-            L.append(f"| {SEV_BADGE.get(f.severity, f.severity)} | {f.title} | {f.host or '-'} | {f.detail or ''} |")
+            L.append(f"| {SEV_BADGE.get(f.severity, cell(f.severity))} | {cell(f.title)} | {cell(f.host or '-')} | {cell(f.detail)} |")
         L.append("")
 
     # creds
@@ -95,7 +96,7 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
         for c in eng.creds:
             user = f"{c.domain}\\{c.user}" if c.domain else c.user
             secret = c.secret if reveal else mask(c.secret)
-            L.append(f"| {c.id} | `{user}` | {c.kind} | `{secret}` | {c.source or '-'} |")
+            L.append(f"| {c.id} | {code(user)} | {cell(c.kind)} | {code(secret)} | {cell(c.source or '-')} |")
         L.append("")
         if not reveal:
             L.append("> 密碼/雜湊已遮蔽。`foothold report --reveal` 產生操作者私人版。")
@@ -110,7 +111,7 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
         L.append("| 憑證 | 驗證可用於 |")
         L.append("|---|---|")
         for who, where in matrix:
-            L.append(f"| `{who}` | {', '.join(f'`{w}`' for w in where)} |")
+            L.append(f"| {code(who)} | {', '.join(code(w) for w in where)} |")
         L.append("")
 
     # flags
@@ -118,7 +119,7 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
         L.append("## Flags")
         L.append("")
         for label, val in eng.flags.items():
-            L.append(f"- **{label}**：`{val if reveal else mask(val)}`")
+            L.append(f"- **{cell(label)}**：{code(val if reveal else mask(val))}")
         L.append("")
 
     # next steps
@@ -131,7 +132,7 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
             L.append(f"- ⚠️ {note}")
         from .web import hints as web_hints
         for where, p, text, note in web_hints(eng)[:10]:
-            L.append(f"- `{where}` `{p}`:{text} → `{note}`")
+            L.append(f"- {code(where)} {code(p)}:{text} → `{note}`")
         if sug:
             if g:
                 L.append("")
@@ -145,7 +146,7 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
         L.append("## 時間線")
         L.append("")
         for ev in eng.timeline[-40:]:
-            L.append(f"- `{short_time(ev.at)}` [{ev.kind}] {ev.text}")
+            L.append(f"- `{short_time(ev.at)}` [{cell(ev.kind)}] {cell(ev.text)}")
         L.append("")
 
     return "\n".join(L).rstrip() + "\n"

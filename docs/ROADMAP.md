@@ -19,6 +19,8 @@
 - [x] 單檔離線 HTML 報告:CSP 鎖死、無外部資源、所有目標資料跳脫(防報告本身被 XSS)、亮暗主題。`report --out x.html`。(2026-11-28)
 - [x] `import-web`:feroxbuster / gobuster dir / ffuf JSON;scope 檢查、vhost 對應、去重;路徑線索(.git、WordPress、API、上傳、檔案參數、備份檔…)指向筆記。(2026-11-28)
 - [x] `next` 依主機 → 階段分組,每條附可直接貼上的 `done` 參數;`--flat` 保留舊格式。(2026-11-28)
+- [x] `export`:Obsidian 資料夾(README、hosts/<ip>.md、creds、timeline),Pentest-Note 版型、vault 根 wikilink、表格內跳脫 pipe、勾選框同步 done、只清自己產生的舊主機檔。(2026-11-28)
+- [x] Markdown 輸出硬化:banner/路徑/標題中的 `|`、反引號、換行、HTML 不會撐壞表格或注入標記(`mdsafe.py`)。(2026-11-28)
 
 ## 待辦(依價值排序)
 
@@ -26,7 +28,6 @@
 - [ ] 偵測常見 foothold pattern 並升級為 finding 提示(例:SMB signing off + 有 hash → relay 候選)。
 - [ ] `foothold watch <scan-dir>`:監看資料夾,新 nmap 檔自動 import(仍不主動掃描)。
 - [ ] 多主機/網段的拓撲與樞紐(pivot)標記。
-- [ ] `export`:把 engagement 匯成可貼進 Obsidian 的多檔結構。
 
 ## 不做
 
