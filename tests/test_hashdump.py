@@ -30,3 +30,21 @@ def test_secretsdump_then_potfile(home):
 def test_lm_nt_pair_is_not_a_cracked_result():
     assert potfile.parse("aad3b435b51404eeaad3b435b51404ee:2b576acbe6bcfda7294d6bd18041b8fe\n") == []
     assert len(hashdump.parse(DUMP)) == 4
+
+
+NXC_SAM = """\
+SMB         10.0.0.5        445    WS01             [*] Windows 10 x64 (name:WS01) (domain:lab.local) (signing:False) (SMBv1:False)
+SMB         10.0.0.5        445    WS01             [+] lab.local\\jjones:Welcome1 (Pwn3d!)
+SMB         10.0.0.5        445    WS01             [+] Dumping SAM hashes
+SMB         10.0.0.5        445    WS01             Administrator:500:aad3b435b51404eeaad3b435b51404ee:bdaffbfe64f1fc646a3353be1c2c3c99:::
+SMB         10.0.0.5        445    WS01             [+] Added 1 SAM hashes to the database
+"""
+
+
+def test_nxc_sam_keeps_login_and_hashes(home):
+    main(["new", "Sam", "--scope", "10.0.0.0/24"])
+    eng = store.load("Sam")
+    assert ingest.detect(NXC_SAM) == "nxc"
+    line = ingest.ingest_text(eng, NXC_SAM, "sam.txt")
+    assert "新雜湊 1" in line and "管理員" in line
+    assert {(c.user, c.kind) for c in eng.creds} == {("jjones", "password"), ("Administrator", "hash")}

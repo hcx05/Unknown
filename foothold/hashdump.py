@@ -14,12 +14,15 @@ from .store import Credential, Engagement
 _LINE = re.compile(r"^(?:([A-Za-z0-9.-]{1,64})\\)?([^:\\\s]{1,128}):(\d{1,10}):([0-9a-fA-F]{32}):([0-9a-fA-F]{32}):::\s*$")
 _USER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._$-]{0,127}$")
 EMPTY_NT = "31d6cfe0d16ae931b73c59d7e0c089c0"
+# NetExec --sam / --ntds prints the same lines behind "SMB  <ip>  445  <name>"
+_NXC_PREFIX = re.compile(r"^[A-Z][A-Z0-9]{1,9}\s+\S+\s+\d{1,5}\s+\S+\s+")
 
 
 def parse(text: str) -> list[dict]:
     out = []
     for raw in text.splitlines():
-        m = _LINE.match(raw.strip())
+        line = re.sub(r"\x1b\[[0-9;]*m", "", raw).strip()
+        m = _LINE.match(_NXC_PREFIX.sub("", line, count=1))
         if m and _USER.match(m.group(2)):
             out.append({"domain": m.group(1) or "", "user": m.group(2), "rid": int(m.group(3)),
                         "lm": m.group(4).lower(), "nt": m.group(5).lower()})

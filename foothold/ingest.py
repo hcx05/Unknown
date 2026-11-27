@@ -32,7 +32,7 @@ def detect(text: str) -> str | None:
         return "enum4linux-ng"
     if users.looks_like_bloodhound(text):
         return "bloodhound"
-    if hashdump.looks_like(text):
+    if hashdump.looks_like(text) and not nxc.parse(text):
         return "hashdump"
     if potfile.looks_like(text):
         return "potfile"
@@ -93,6 +93,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         if pol:
             eng.policy.update(pol)
             eng.log(f"密碼政策:{nxc.policy_line(eng.policy)}", kind="note")
+        st["hashes"] = hashdump.merge(eng, hashdump.parse(text))["new"]
         eng.log(f"匯入 {name}(netexec):+{st['creds_new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
         for who in st["admin"]:
             eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")
@@ -101,6 +102,8 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
             line += f" ｜ 新帳號 {st['users']}"
         if pol:
             line += f" ｜ 密碼政策:{nxc.policy_line(eng.policy)}"
+        if st["hashes"]:
+            line += f" ｜ 新雜湊 {st['hashes']}"
         if st["admin"]:
             line += f" ｜ ★ 管理員 {', '.join(st['admin'])}"
         if st["out_of_scope"]:
