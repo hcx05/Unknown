@@ -844,13 +844,14 @@ def cmd_stats(a) -> int:
         print("(沒有 engagement)")
         return 0
     s = stats.summary(engs)
-    print(f"engagement {s['engagements']} 場,拿到 flag 的 {s['with_flag']} 場")
+    print(f"engagement {s['engagements']} 場,拿到 flag 的 {s['with_flag']} 場"
+          + (f",題目 {s['answered']}/{s['questions']}" if s["questions"] else ""))
     print(f"中位耗時:第一組憑證 {stats.fmt(s['median_first_cred'])} ・ 第一個 flag {stats.fmt(s['median_first_flag'])} ・ 管理員 {stats.fmt(s['median_admin'])}")
     print()
-    print(f"{'engagement':<24} {'平台':<12} {'主機':>4} {'服務':>4} {'→憑證':>7} {'→flag':>7} {'→admin':>7}")
+    print(f"{'engagement':<24} {'平台':<12} {'主機':>4} {'服務':>4} {'→憑證':>7} {'→flag':>7} {'→admin':>7} {'題目':>6}")
     for m in s["rows"]:
         print(f"{m.name[:24]:<24} {m.platform[:12]:<12} {m.hosts:>4} {m.services:>4} "
-              f"{stats.fmt(m.to_first_cred):>7} {stats.fmt(m.to_first_flag):>7} {stats.fmt(m.to_admin):>7}")
+              f"{stats.fmt(m.to_first_cred):>7} {stats.fmt(m.to_first_flag):>7} {stats.fmt(m.to_admin):>7} {(f'{m.answered}/{m.questions}' if m.questions else '—'):>6}")
     if s["top_services"]:
         print("\n最常見服務:" + "、".join(f"{k}×{v}" for k, v in s["top_services"]))
     if s["top_findings"]:

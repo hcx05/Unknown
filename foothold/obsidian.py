@@ -188,10 +188,11 @@ def _creds(eng: Engagement, reveal: bool) -> str:
         L.append("")
     else:
         L += ["(尚無)", ""]
-    if eng.flags:
-        L += ["## Flags", ""]
-        for label, val in eng.flags.items():
-            L.append(f"- **{cell(label)}**:{code(val if reveal else mask(val))}")
+    rows = eng.answers()
+    if rows:
+        L += ["## Flags" if not eng.questions else "## 題目與 Flags", ""]
+        for label, val in rows:
+            L.append(f"- [{'x' if val else ' '}] **{cell(label)}**:{code(val if reveal else mask(val)) if val else '(未作答)'}")
         L.append("")
     m = access_matrix(eng)
     if m:

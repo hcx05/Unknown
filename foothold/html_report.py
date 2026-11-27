@@ -111,10 +111,13 @@ def render(eng: Engagement, reveal: bool = False) -> str:
         if not reveal:
             H.append("<p class='meta'>密碼、雜湊與 flag 已遮蔽。</p>")
 
-    if eng.flags:
-        H.append("<h2>Flags</h2><div class='card'><ul>")
-        for label, val in eng.flags.items():
-            H.append(f"<li><b>{_e(label)}</b>:<code>{_e(val if reveal else mask(val))}</code></li>")
+    rows = eng.answers()
+    if rows:
+        title = "Flags" if not eng.questions else f"題目與 Flags({sum(1 for _, v in rows if v)}/{len(rows)})"
+        H.append(f"<h2>{_e(title)}</h2><div class='card'><ul>")
+        for label, val in rows:
+            ans = f"<code>{_e(val if reveal else mask(val))}</code>" if val else "<i>(未作答)</i>"
+            H.append(f"<li><b>{_e(label)}</b>:{ans}</li>")
         H.append("</ul></div>")
 
     sug, g = suggest(eng)[:10], gaps(eng)

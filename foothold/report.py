@@ -127,11 +127,13 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
         L.append("")
 
     # flags
-    if eng.flags:
-        L.append("## Flags")
+    rows = eng.answers()
+    if rows:
+        title = "## Flags" if not eng.questions else f"## 題目與 Flags({sum(1 for _, v in rows if v)}/{len(rows)})"
+        L.append(title)
         L.append("")
-        for label, val in eng.flags.items():
-            L.append(f"- **{cell(label)}**：{code(val if reveal else mask(val))}")
+        for label, val in rows:
+            L.append(f"- **{cell(label)}**：{code(val if reveal else mask(val)) if val else '(未作答)'}")
         L.append("")
 
     # next steps

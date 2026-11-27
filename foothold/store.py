@@ -224,6 +224,11 @@ class Engagement:
         self.findings.append(f)
         return f
 
+    def answers(self) -> list[tuple[str, str | None]]:
+        """Registered questions in order (None = unanswered), then extra flags."""
+        rows = [(q, self.flags.get(q) or None) for q in self.questions]
+        return rows + [(k, v) for k, v in self.flags.items() if k not in self.questions]
+
     def log(self, text: str, kind: str = "note", host: str = "") -> Event:
         ev = Event(text=text, kind=kind, host=host)
         self.timeline.append(ev)

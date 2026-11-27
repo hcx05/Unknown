@@ -30,6 +30,8 @@ class Metrics:
     to_admin: timedelta | None
     flags: int
     findings: int
+    questions: int = 0
+    answered: int = 0
 
 
 def metrics(eng: Engagement) -> Metrics:
@@ -50,6 +52,7 @@ def metrics(eng: Engagement) -> Metrics:
         to_first_flag=first(lambda e: e.kind == "flag"),
         to_admin=first(lambda e: "管理員權限" in e.text or e.text.lower().startswith(("flag root", "flag system", "flag admin"))),
         flags=len(eng.flags), findings=len(eng.findings),
+        questions=len(eng.questions), answered=sum(1 for q in eng.questions if eng.flags.get(q)),
     )
 
 
@@ -78,6 +81,8 @@ def summary(engs: list[Engagement]) -> dict:
     return {
         "engagements": len(ms),
         "with_flag": sum(1 for m in ms if m.flags),
+        "questions": sum(m.questions for m in ms),
+        "answered": sum(m.answered for m in ms),
         "median_first_cred": _median([m.to_first_cred for m in ms if m.to_first_cred]),
         "median_first_flag": _median([m.to_first_flag for m in ms if m.to_first_flag]),
         "median_admin": _median([m.to_admin for m in ms if m.to_admin]),

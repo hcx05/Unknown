@@ -20,3 +20,24 @@ def test_questions_flow(home, capsys):
     assert "未作答" in rows[0] and "t•••••••r" in rows[1] and "teddybear" not in md
     main(["question", "rm", "q3 flag"])
     assert store.load("Academy").questions == ["q1 使用者數", "q2 Amber 的密碼"]
+
+
+def test_questions_in_outputs(home, tmp_path, capsys):
+    from foothold import html_report, obsidian, report
+    main(["new", "Acad2", "--scope", "10.0.0.0/24"])
+    main(["question", "add", "q1", "q2"])
+    main(["flag", "q1", "secretanswer"])
+    main(["flag", "root", "HTB{x}"])
+    eng = store.load("Acad2")
+    assert eng.answers() == [("q1", "secretanswer"), ("q2", None), ("root", "HTB{x}")]
+    md = report.render(eng)
+    assert "題目與 Flags(2/3)" in md and "(未作答)" in md and "secretanswer" not in md
+    h = html_report.render(eng)
+    assert "(未作答)" in h and "secretanswer" not in h
+    obsidian.export(eng, tmp_path / "vault")
+    readme = "".join(p.read_text() for p in (tmp_path / "vault").rglob("*.md"))
+    assert "- [ ] **q2**" in readme and "- [x] **q1**" in readme
+    capsys.readouterr()
+    main(["stats"])
+    out = capsys.readouterr().out
+    assert "題目 1/2" in out
