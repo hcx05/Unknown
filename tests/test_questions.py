@@ -41,3 +41,27 @@ def test_questions_in_outputs(home, tmp_path, capsys):
     main(["stats"])
     out = capsys.readouterr().out
     assert "題目 1/2" in out
+
+
+def test_next_prioritises_services_named_in_questions(home):
+    from foothold import advisor
+    from foothold.store import Service
+    main(["new", "Acad3", "--scope", "10.0.0.0/24"])
+    eng = store.load("Acad3")
+    h = eng.host("10.0.0.5", create=True)
+    h.services += [Service(port=80, name="http"), Service(port=2049, name="nfs")]
+    base = advisor.suggest(eng)
+    assert base[0].service.endswith("HTTP/HTTPS")              # http outranks nfs by default
+    eng.questions = ["Q1 What is the name of the NFS export?", "Q2 web title"]
+    eng.flags["Q2 web title"] = "done"                          # answered -> no boost
+    ranked = advisor.suggest(eng)
+    assert "NFS" in ranked[0].service and "題目:Q1" in ranked[0].text
+    assert not any("題目:Q2" in s.text for s in ranked)
+
+
+def test_question_words_need_word_start():
+    from foothold import advisor
+    from foothold.store import Engagement
+    eng = Engagement(name="x", questions=["What amount of users exist?", "列出 SMB 共享名稱", "Which SPN?"])
+    f = advisor.question_focus(eng)
+    assert "nfs" not in f and "smb" in f and "kerberos" in f

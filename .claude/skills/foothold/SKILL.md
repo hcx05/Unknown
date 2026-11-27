@@ -21,7 +21,8 @@ Foothold 是本機、離線、不執行任何指令的進度看板。它記錄�
 
 ```bash
 foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
-foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxbuster / gobuster(--url) / ffuf JSON / NetExec
+foothold question add q1 q2 q3         # HTB Academy:先登錄題目,答案用 flag <題目> <答案>
+foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxbuster / gobuster(--url) / ffuf JSON / NetExec(含 --shares)
 foothold watch ./scans                 # 監看資料夾,新檔自動匯入
 foothold observe                       # 從 NSE 輸出找設定問題與情報,確認後 --accept N
 foothold next                          # 依主機→階段分組的下一步,附 done 參數
@@ -46,6 +47,7 @@ foothold notes                         # 檢查建議指向的筆記都存在
 - 給了帳密或 flag → `cred` / `flag`,驗證可用就 `cred-valid`,再重跑 `next`(通常會解鎖帶憑證的建議)。
 - 要報告 → `report`(md 或 html)或 `export`(Obsidian)。
 - 要寫 writeup → `foothold writeup --out <檔>` 產骨架,再依對話內容與時間線把 `<!-- TODO -->` 補成使用者的風格(繁中、先講結論、背景→偵察→步驟→攻擊鏈→學習重點→防禦);事實只用 engagement 裡有的,不要編造指令輸出;flag 保持遮蔽除非使用者要明文。
+- HTB Academy:使用者貼題目 → `question add` 逐題登錄(標籤短、保留題號);答出來就 `flag <題目> <答案>`;`next` 會把題目提到的服務排前面(標〔題目:…〕)。
 - 問能不能打某目標 → `check`。
 
 ## AI 整合

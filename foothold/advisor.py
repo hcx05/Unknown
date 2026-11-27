@@ -6,6 +6,7 @@ operator decides and runs the commands from their own notes.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from . import kb
@@ -45,8 +46,46 @@ _SERVICE_BONUS = {
 }
 
 
+# words in an unanswered question that point at a playbook (lower-case substrings)
+QUESTION_WORDS: dict[str, tuple[str, ...]] = {
+    "ftp": ("ftp",),
+    "ssh": ("ssh",),
+    "smtp": ("smtp", "mail", "郵件"),
+    "dns": ("dns", "zone transfer", "axfr", "subdomain", "子網域"),
+    "http": ("http", "web", "website", "url", "cookie", "wordpress", "網站", "網頁"),
+    "kerberos": ("kerberos", "kerberoast", "as-rep", "asrep", "tgt", "spn"),
+    "rpc": ("rpc", "rpcclient"),
+    "smb": ("smb", "share", "共享"),
+    "snmp": ("snmp", "community"),
+    "ldap": ("ldap", "bloodhound"),
+    "mssql": ("mssql", "sql server"),
+    "oracle": ("oracle", "tns"),
+    "nfs": ("nfs", "mount", "export"),
+    "mysql": ("mysql",),
+    "rdp": ("rdp", "remote desktop"),
+    "redis": ("redis",),
+    "winrm": ("winrm", "evil-winrm", "remoting"),
+}
+QUESTION_BONUS = 8
+
+
+def question_focus(eng: Engagement) -> dict[str, list[str]]:
+    """{playbook key: [unanswered question labels mentioning it]}."""
+    focus: dict[str, list[str]] = {}
+    for q in eng.questions:
+        if eng.flags.get(q):
+            continue
+        low = q.lower()
+        for key, words in QUESTION_WORDS.items():
+            # latin words must start at a word boundary ("mount" not in "amount")
+            if any(re.search(r"(?<![a-z0-9])" + re.escape(w), low) for w in words):
+                focus.setdefault(key, []).append(q)
+    return focus
+
+
 def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool = False) -> list[Suggestion]:
     have = _have(eng)
+    focus = question_focus(eng)
     out: list[Suggestion] = []
     hosts = [h for h in eng.hosts if host_ip in (None, h.ip) and eng.in_scope(h.ip)]
     for h in hosts:
@@ -65,6 +104,9 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                 score -= 4 * len(missing)
                 label = f"{svc.key} {pb.title}"
                 text = t.text
+                if pb.key in focus:
+                    score += QUESTION_BONUS
+                    text += f"  〔題目:{focus[pb.key][0]}〕"
                 if missing:
                     text += f"  (需先取得:{', '.join(missing)})"
                 out.append(
