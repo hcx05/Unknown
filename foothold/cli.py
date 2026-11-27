@@ -389,7 +389,7 @@ def cmd_next(a) -> int:
         for s in sug[: a.limit]:
             print(s.line())
         return 0
-    from .advisor import PHASE_LABEL, grouped
+    from .advisor import IMPORTS, PHASE_LABEL, grouped
     for host, phases in grouped(sug[: a.limit]):
         h = eng.host(host)
         names = f"  ({', '.join(h.hostnames)})" if h and h.hostnames else ""
@@ -402,6 +402,9 @@ def cmd_next(a) -> int:
                 note = f"  →  {s.note}" if s.note else ""
                 print(f"     {title:<11} {s.text}{note}")
                 print(f"     {'':<11} └ done: {host} {port} {s.topic_id}")
+                tools = IMPORTS.get(s.topic_id)
+                if tools and not a.quiet:
+                    print(f"     {'':<11}   輸出可 import:{'、'.join(tools)}")
     return 0
 
 
@@ -1220,7 +1223,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("next", help="下一步建議")
     sp.add_argument("--host"); sp.add_argument("--limit", type=int, default=12)
     sp.add_argument("--all", action="store_true", help="連同尚未解鎖(缺憑證/網域)的也列")
-    sp.add_argument("--flat", action="store_true", help="不分組,依分數逐條列"); sp.set_defaults(func=cmd_next)
+    sp.add_argument("--flat", action="store_true", help="不分組,依分數逐條列")
+    sp.add_argument("--quiet", "-q", action="store_true", help="不顯示「輸出可 import」提示"); sp.set_defaults(func=cmd_next)
 
     sub.add_parser("status", help="摘要").set_defaults(func=cmd_status)
     sp = sub.add_parser("board", help="一頁總覽:主機 × 服務進度 + 憑證可用矩陣")

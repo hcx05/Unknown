@@ -12,3 +12,23 @@ def test_vhost_hint_lists_known_names():
     eng.hosts.append(h)
     s = [x for x in advisor.suggest(eng) if x.topic_id == "http-vhost"][0]
     assert "app.lab.htb" in s.text and "bad|name" not in s.text
+
+
+def test_imports_map_names_real_topics():
+    from foothold import kb
+    ids = {t.id for pb in kb.PLAYBOOKS for t in pb.topics}
+    assert set(advisor.IMPORTS) <= ids
+
+
+def test_next_shows_importable_tools(tmp_path, monkeypatch, capsys):
+    from foothold.cli import main
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    main(["new", "n", "--scope", "10.0.0.0/24"])
+    gn = tmp_path / "s.gnmap"
+    gn.write_text("Host: 10.0.0.5 ()\tPorts: 80/open/tcp//http//Apache//\n")
+    main(["import", str(gn)])
+    capsys.readouterr()
+    main(["next"])
+    assert "輸出可 import:WhatWeb" in capsys.readouterr().out
+    main(["next", "-q"])
+    assert "輸出可 import" not in capsys.readouterr().out

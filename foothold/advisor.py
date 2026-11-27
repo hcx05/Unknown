@@ -75,6 +75,22 @@ QUESTION_WORDS: dict[str, tuple[str, ...]] = {
 }
 QUESTION_BONUS = 8
 
+# tool outputs `foothold import` understands for each step (names only, no command lines)
+_LOGIN = ("hydra", "NetExec", "Metasploit *_login")
+IMPORTS: dict[str, tuple[str, ...]] = {
+    "ftp-auth": _LOGIN, "ssh-login": _LOGIN, "telnet-login": _LOGIN, "mysql-login": _LOGIN,
+    "mssql-login": _LOGIN, "rdp-login": _LOGIN, "winrm-login": _LOGIN, "http-login": ("hydra", "WPScan"),
+    "smtp-users": ("smtp-user-enum",), "ipmi-hash": ("Metasploit ipmi_dumphashes",),
+    "dns-axfr": ("dig axfr",), "dns-sub": ("gobuster dns",),
+    "http-tech": ("WhatWeb",), "http-vhost": ("ffuf JSON", "gobuster vhost"),
+    "http-content": ("feroxbuster", "gobuster dir", "ffuf JSON"), "http-cms": ("WPScan", "WhatWeb", "Nuclei"),
+    "krb-users": ("kerbrute",), "krb-policy": ("NetExec --pass-pol",), "krb-spray": ("NetExec", "kerbrute"),
+    "krb-asrep": ("AS-REP 雜湊檔",), "krb-roast": ("Kerberoast 雜湊檔",),
+    "rpc-enum": ("rpcclient", "lookupsid", "enum4linux-ng"), "smb-shares": ("NetExec --shares", "smbmap", "enum4linux-ng"),
+    "smb-auth": ("NetExec",), "snmp-walk": ("onesixtyone",), "ldap-anon": ("ldapsearch LDIF",),
+    "ldap-dump": ("BloodHound", "ldapdomaindump", "GetADUsers"), "nfs-exports": ("showmount -e",),
+}
+
 
 def question_focus(eng: Engagement) -> dict[str, list[str]]:
     """{playbook key: [unanswered question labels mentioning it]}."""
