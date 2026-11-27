@@ -266,7 +266,10 @@ def cmd_flag(a) -> int:
 
 def cmd_note(a) -> int:
     eng = _resolve(a.engagement)
-    eng.log(" ".join(a.text), kind="note")
+    host = a.host or ""
+    if host and eng.host(host) is None:
+        return _err(f"沒有主機 {host}")
+    eng.log(" ".join(a.text), kind="note", host=host)
     save(eng)
     print("✓ 已記錄")
     return 0
@@ -771,6 +774,61 @@ def cmd_edit_finding(a) -> int:
     return 0
 
 
+def cmd_show(a) -> int:
+    from . import kb
+    from .report import mask
+    from .store import short_time
+    eng = _resolve(a.engagement)
+    h = eng.host(a.host)
+    if h is None:
+        for cand in eng.hosts:  # accept a hostname too
+            if a.host.lower() in (n.lower() for n in cand.hostnames):
+                h = cand
+                break
+    if h is None:
+        return _err(f"沒有主機 {a.host}")
+    scope_tag = "" if eng.in_scope(h.ip) else "  ⚠️ 不在 scope 內"
+    print(f"■ {h.ip}{scope_tag}")
+    if h.hostnames:
+        print(f"  名稱:{', '.join(h.hostnames)}")
+    if h.os:
+        print(f"  OS:{h.os}")
+    for s in sorted(h.services, key=lambda x: (x.proto, x.port)):
+        pb = kb.for_service(s.port, s.name)
+        d, t = board.progress(eng, h.ip, s)
+        print(f"\n  {s.key:<9} {s.label()}" + (f"   [{d}/{t}]" if t else ""))
+        if pb:
+            for tp in pb.topics:
+                mark = "✓" if f"{h.ip}|{s.key}|{tp.id}" in eng.done else "·"
+                print(f"      {mark} {tp.id:<14} {tp.text}")
+        for sid, out in s.scripts.items():
+            body = out if a.scripts else (out.splitlines()[0][:90] if out else "")
+            print(f"      [{sid}] {body}")
+        live = [p for p in s.paths if p.get("status") != 404]
+        for p in live[:15]:
+            print(f"      {p.get('status')} {p['path']}")
+        if len(live) > 15:
+            print(f"      …另 {len(live) - 15} 條路徑")
+    creds = [c for c in eng.creds if any(v.split(":")[0] == h.ip for v in c.valid_on)]
+    if creds:
+        print("\n  可用憑證:")
+        for c in creds:
+            svcs = [v.split(":", 1)[1] for v in c.valid_on if v.split(":")[0] == h.ip]
+            who = f"{c.domain}\\{c.user}" if c.domain else c.user
+            print(f"      #{c.id} {who} {mask(c.secret)} → {', '.join(svcs)}")
+    fs = [f for f in eng.findings if f.host == h.ip]
+    if fs:
+        print("\n  Findings:")
+        for f in fs:
+            print(f"      #{f.id} [{f.severity}] {f.title}")
+    notes = [e for e in eng.timeline if e.host == h.ip]
+    if notes:
+        print("\n  筆記:")
+        for e in notes:
+            print(f"      {short_time(e.at)} {e.text}")
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -840,7 +898,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_finding)
 
     sp = sub.add_parser("flag", help="記錄 flag"); sp.add_argument("label"); sp.add_argument("value"); sp.set_defaults(func=cmd_flag)
-    sp = sub.add_parser("note", help="加一條時間線筆記"); sp.add_argument("text", nargs="+"); sp.set_defaults(func=cmd_note)
+    sp = sub.add_parser("note", help="加一條時間線筆記(--host 綁定主機)")
+    sp.add_argument("text", nargs="+"); sp.add_argument("--host"); sp.set_defaults(func=cmd_note)
+
+    sp = sub.add_parser("show", help="單機詳情:服務、腳本輸出、路徑、憑證、finding、進度、筆記")
+    sp.add_argument("host"); sp.add_argument("--scripts", action="store_true", help="完整顯示 NSE 輸出")
+    sp.set_defaults(func=cmd_show)
 
     sp = sub.add_parser("done", help="標記某主機某服務的檢查項完成")
     sp.add_argument("host"); sp.add_argument("service"); sp.add_argument("topic"); sp.set_defaults(func=cmd_done)

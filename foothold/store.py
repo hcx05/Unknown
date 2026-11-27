@@ -112,6 +112,7 @@ class Event:
     text: str
     kind: str = "note"  # note | cmd | flag | milestone
     at: str = field(default_factory=now_iso)
+    host: str = ""      # optional: the host this entry is about
 
 
 @dataclass
@@ -222,8 +223,8 @@ class Engagement:
         self.findings.append(f)
         return f
 
-    def log(self, text: str, kind: str = "note") -> Event:
-        ev = Event(text=text, kind=kind)
+    def log(self, text: str, kind: str = "note", host: str = "") -> Event:
+        ev = Event(text=text, kind=kind, host=host)
         self.timeline.append(ev)
         return ev
 

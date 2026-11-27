@@ -66,7 +66,8 @@ foothold status
 | `import-web` / `import-nxc` | 指定格式的匯入(通常直接用 `import` 即可)。Web: feroxbuster / gobuster dir / ffuf JSON;有線索的路徑(`.git`、`wp-`、API…)會指向筆記 |
 | `cred <user> [secret] [--kind --domain --source]` | 記錄憑證 |
 | `finding <title> [--severity --host --detail]` | 記錄 finding |
-| `flag <label> <value>` / `note <text…>` | 記 flag / 時間線筆記 |
+| `flag <label> <value>` / `note <text…> [--host IP]` | 記 flag / 時間線筆記(可綁主機) |
+| `show <host>` [--scripts] | 單機詳情:服務與檢查項進度、NSE 輸出、路徑、可用憑證、finding、主機筆記(可用主機名) |
 | `rm cred\|finding\|flag\|host\|undone <key>` | 刪除一筆(刪主機會連帶清掉 done、樞紐、可用標記);`undo` 可復原 |
 | `edit-finding <id> [--title --severity --host --detail --evidence]` | 修改 finding |
 | `done <host> <service> <topic>` | 把某檢查項標記完成(不再出現在建議) |

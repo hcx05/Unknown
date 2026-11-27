@@ -154,6 +154,13 @@ def _host(eng: Engagement, h, reveal: bool) -> str:
             L.append(f"- {SEV_BADGE.get(f.severity, cell(f.severity))} **{cell(f.title)}**" + (f":{cell(f.detail)}" if f.detail else ""))
         L.append("")
 
+    notes = [e for e in eng.timeline if e.host == h.ip]
+    if notes:
+        L += ["## 筆記", ""]
+        for e in notes:
+            L.append(f"- `{short_time(e.at)}` {cell(e.text)}")
+        L.append("")
+
     works = [c for c in eng.creds if any(v.split(":")[0] == h.ip for v in c.valid_on)]
     if works:
         L += ["## 可用憑證", ""]

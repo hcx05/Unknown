@@ -37,6 +37,7 @@
 - [x] 審查修正:`new` 同名覆蓋(資料遺失)、`use` 顯示名、scope 格式驗證、`done` 驗證、`cred-valid` 主機名正規化、損壞 JSON 提示、空 scope 時 nmap 仍匯入、URL 非法 port、scope 外主機仍出建議、NetExec 使用者名稱驗證、管線 BrokenPipe。(2026-11-28)
 - [x] CI(3.10–3.13)、nmap `-oN` 解析、`demo` 示範資料、`docs/USAGE.md` 教學。(2026-11-28)
 - [x] `rm`(連帶清理)/`edit-finding`/finding `--evidence`;NetBIOS 與 DNS 網域視為同一帳號(合併可用標記、與 log 順序無關、`set domain` 會回頭正規化)。(2026-11-28)
+- [x] `show <host>` 單機詳情與 `note --host`(Obsidian 主機頁顯示;舊 JSON 相容)。(2026-11-28)
 
 ## 待辦(依價值排序)
 
@@ -44,8 +45,6 @@
 
 
 
-- [ ] `show <host>`:單機詳情(服務、腳本輸出摘要、路徑、可用憑證、finding、檢查項進度)。
-- [ ] `note --host`:把筆記綁到主機,Obsidian/報告的主機頁會顯示。
 
 ## 不做
 
