@@ -1,0 +1,31 @@
+"""foothold brief (fictional data)."""
+
+from foothold import brief, demo
+
+
+def test_brief_demo_masks_and_covers_sections():
+    eng = demo.build()
+    text = brief.render(eng)
+    for head in ("## 主機", "## 憑證(遮蔽)", "## 狀態", "## 下一步(前幾名)"):
+        assert head in text, head
+    assert "Pass123" not in text and "10.10.10.5" in text
+    assert len(text.splitlines()) < 120
+
+
+def test_brief_escapes_tool_strings():
+    from foothold import store
+    eng = store.Engagement(name="b", scope=["10.0.0.0/24"])
+    h = store.Host(ip="10.0.0.5", hostnames=["x|y"])
+    h.services.append(store.Service(port=80, name="http", product="<script>alert(1)</script>"))
+    eng.hosts.append(h)
+    text = brief.render(eng)
+    assert "<script>" not in text and "x|y" not in text
+
+
+def test_brief_cli(tmp_path, monkeypatch, capsys):
+    from foothold.cli import main
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    main(["new", "b", "--scope", "10.0.0.0/24"])
+    capsys.readouterr()
+    assert main(["brief"]) == 0
+    assert capsys.readouterr().out.startswith("# Foothold brief:b")

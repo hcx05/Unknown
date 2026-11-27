@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `brief`:給 Claude(skill)讀的一頁現況,秘密一律遮蔽、工具字串跳脫;skill 對話開始先跑它。
 - `watch`:匯入失敗的檔案(例:沒給目標的 smbclient 輸出)不會每輪重複報錯,檔案內容變了才重試;目標主機還沒掃描的檔案,等 engagement 有新主機時自動重試。
 - `watch` 與多檔 `import` 先處理 nmap 輸出,其他匯入才找得到主機(之前依檔名排序,`odat.txt` 會比 `scan.gnmap` 先跑而漏掉)。
 - writeup「學習重點」列出做過的檢查項對應的 Pentest-Note 筆記(依完成順序)。

@@ -429,6 +429,12 @@ def cmd_next(a) -> int:
     return 0
 
 
+def cmd_brief(a) -> int:
+    from .brief import render
+    print(render(_resolve(a.engagement), steps=a.steps), end="")
+    return 0
+
+
 def cmd_status(a) -> int:
     eng = _resolve(a.engagement)
     ns = sum(len(h.services) for h in eng.hosts)
@@ -1249,6 +1255,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--quiet", "-q", action="store_true", help="不顯示「輸出可 import」提示"); sp.set_defaults(func=cmd_next)
 
     sub.add_parser("status", help="摘要").set_defaults(func=cmd_status)
+    sp = sub.add_parser("brief", help="給 Claude 讀的精簡現況(Markdown,秘密遮蔽)")
+    sp.add_argument("--steps", type=int, default=8, help="列出幾條下一步"); sp.set_defaults(func=cmd_brief)
     sp = sub.add_parser("board", help="一頁總覽:主機 × 服務進度 + 憑證可用矩陣")
     sp.add_argument("--live", action="store_true", help="定時重繪(放 tmux 側欄)")
     sp.add_argument("--interval", type=float, default=3.0)
