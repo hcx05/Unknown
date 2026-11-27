@@ -152,6 +152,21 @@ def cmd_import(a) -> int:
     work = copy.deepcopy(eng) if a.dry_run else eng
     failed = 0
     for f in a.files:
+        if f == "-":
+            label = getattr(a, "name", None) or "stdin"
+            text = sys.stdin.read(ingest.MAX_BYTES + 1)
+            if len(text) > ingest.MAX_BYTES:
+                _err(f"{label}:超過 {ingest.MAX_BYTES // 1024 // 1024} MB,不匯入")
+                failed += 1
+                continue
+            try:
+                line = ingest.ingest_text(work, text, label, base_url=getattr(a, "url", None))
+            except (ValueError, SyntaxError) as e:
+                _err(f"{label}:{e}")
+                failed += 1
+                continue
+            print(f"{'(試跑) ' if a.dry_run else '✓ '}匯入 {label} — {line}")
+            continue
         path = Path(f)
         if not path.exists():
             _err(f"找不到檔案 {path}")
@@ -1180,8 +1195,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("field"); sp.add_argument("value"); sp.set_defaults(func=cmd_set)
 
     sp = sub.add_parser("import", help="匯入工具輸出(自動辨識;可一次多檔)")
-    sp.add_argument("files", nargs="+", metavar="file"); sp.add_argument("--url", help="gobuster 需要掃描的 base URL;smbclient -L 需要 smb://<IP>、snmpwalk 需要 snmp://<IP>、ssh-audit 需要 ssh://<IP>")
+    sp.add_argument("files", nargs="+", metavar="file", help="檔案;- 代表 stdin"); sp.add_argument("--url", help="gobuster 需要掃描的 base URL;smbclient -L 需要 smb://<IP>、snmpwalk 需要 snmp://<IP>、ssh-audit 需要 ssh://<IP>")
     sp.add_argument("--dry-run", action="store_true", help="只顯示會匯入什麼,不存檔")
+    sp.add_argument("--name", help="從 stdin(-)匯入時的名稱;名稱帶 IP 可當 smbclient/snmpwalk/ssh-audit 的目標")
     sp.set_defaults(func=cmd_import)
 
     sp = sub.add_parser("watch", help="監看資料夾,新檔自動匯入(只讀檔,不執行工具)")

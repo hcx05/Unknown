@@ -99,3 +99,18 @@ def test_target_from_file_name():
     h.services.append(store.Service(port=445, name="microsoft-ds"))
     eng.hosts.append(h)
     assert "列出 3 個 share" in ingest.ingest_text(eng, SMBCLIENT, "shares_10.0.0.40.txt")
+
+
+def test_import_from_stdin(tmp_path, monkeypatch, capsys):
+    import io
+    from foothold.cli import main
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    main(["new", "st", "--scope", "10.0.0.0/24"])
+    monkeypatch.setattr("sys.stdin", io.StringIO("Host: 10.0.0.40 ()\tPorts: 445/open/tcp//microsoft-ds//\n"))
+    assert main(["import", "-"]) == 0
+    monkeypatch.setattr("sys.stdin", io.StringIO(SMBCLIENT))
+    assert main(["import", "-", "--name", "shares_10.0.0.40"]) == 0
+    out = capsys.readouterr().out
+    assert "匯入 stdin — nmap" in out and "列出 3 個 share" in out
+    monkeypatch.setattr("sys.stdin", io.StringIO(SMBCLIENT))
+    assert main(["import", "-"]) == 1   # no target anywhere
