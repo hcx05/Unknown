@@ -209,3 +209,22 @@ def test_control_chars_stripped():
     text = "User lab may run the following commands on web:\n    (root) NOPASSWD: /usr/bin/fi\x07nd\x1b]0;title\x07\n"
     clue = [c for c in local.parse(text) if c.key.startswith("sudo:")][0]
     assert "\x07" not in clue.text and "\x1b" not in clue.text and "/usr/bin/find" in clue.text
+
+
+PSPY = (
+    "pspy - version: v1.2.1 - Commit SHA: fictional\n"
+    "2026/11/28 07:00:01 CMD: UID=0     PID=1      | /sbin/init\n"
+    "2026/11/28 07:01:01 CMD: UID=0     PID=2201   | /usr/sbin/CRON -f\n"
+    "2026/11/28 07:01:01 CMD: UID=0     PID=2202   | /bin/sh -c /opt/scripts/backup.sh\n"
+    "2026/11/28 07:01:01 CMD: UID=0     PID=2203   | /bin/bash /opt/scripts/backup.sh\n"
+    "2026/11/28 07:01:01 CMD: UID=0     PID=2204   | tar czf /tmp/web.tgz *\n"
+    "2026/11/28 07:01:01 CMD: UID=0     PID=2206   | /usr/bin/python3 /srv/clean.py\n"
+    "2026/11/28 07:01:02 CMD: UID=1000  PID=2205   | /home/dev/run.sh\n"
+)
+
+
+def test_pspy_root_processes():
+    keys = {c.key: c for c in local.parse(PSPY)}
+    assert "cron:/opt/scripts/backup.sh" in keys and "cron:tar-wildcard" in keys and "cron:/srv/clean.py" in keys
+    assert keys["cron:/opt/scripts/backup.sh"].note.endswith("Cron-Jobs.md")
+    assert not any("/home/dev" in k or "init" in k or "CRON" in k for k in keys)

@@ -133,6 +133,8 @@ def _versions(text: str, out: dict[str, Clue]) -> None:
 
 
 _CRON = re.compile(r"^\s*(?:[*0-9/,-]+\s+){5}(root)\s+(.{1,200})$")
+# pspy: "2026/11/28 07:00:01 CMD: UID=0     PID=1234   | /bin/sh -c /opt/backup.sh"
+_PSPY = re.compile(r"\bCMD:\s+UID=0\s+PID=\d+\s+\|\s+(.{1,300})$")
 _LS = re.compile(r"^([-dlsc][rwxsStT-]{9})[.+]?\s+\d+\s+(\S+)\s+(\S+)\s+.*?\s(/\S+)$")
 _PATHVAR = re.compile(r"^(?:PATH=)?((?:[^:\s]*:){2,}[^:\s]*)$")
 
@@ -141,6 +143,19 @@ def _linux_files(text: str, lines: list[str], out: dict[str, Clue]) -> None:
     for line in lines:
         s = line.strip()
         m = _CRON.match(s)
+        p = None if m else _PSPY.search(s)
+        if p:
+            cmd = re.sub(r"^(?:/usr)?/bin/(?:ba|da)?sh\s+-c\s+", "", p.group(1).strip()).strip("'\"")
+            if re.search(r"\btar\b.*\*", cmd):
+                out.setdefault("cron:tar-wildcard", Clue("cron:tar-wildcard", "root 定期以萬用字元呼叫 tar(pspy)", LINUX + "Wildcard-Abuse.md"))
+            parts = cmd.split()
+            # "bash /opt/x.sh", "/usr/bin/python3 /opt/x.py": the script is the target
+            if len(parts) > 1 and re.fullmatch(r"(?:\S*/)?(?:ba|da)?sh|(?:\S*/)?(?:python[0-9.]*|perl|php|ruby)", parts[0]):
+                parts = parts[1:]
+            target = parts[0] if parts else ""
+            if _PATH.match(target) and not target.startswith(("/usr/", "/bin/", "/sbin/", "/lib", "/proc/")):
+                k = f"cron:{target}"
+                out.setdefault(k, Clue(k, f"root 程序執行 {target}(pspy;確認是否可寫)", LINUX + "Cron-Jobs.md"))
         if m:
             cmd = m.group(2).strip()
             if re.search(r"\btar\b.*\*", cmd):
