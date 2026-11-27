@@ -74,7 +74,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | Metasploit ipmi_dumphashes | 主控台輸出存檔 | IPMI RAKP 雜湊(待破解)、預設密碼命中;`observe` 提議 finding |
 | hashcat | potfile 或 `--show` 輸出 | 破解出的密碼對回帳號(NT、Kerberoast、AS-REP、NetNTLMv2、IPMI) |
 | Nuclei | `-jsonl` | 結果掛到服務,`observe` 提議 finding |
-| 本機列舉 / LinPEAS / WinPEAS | 存成文字檔後用 `local <IP> <檔>` | 提權線索 |
+| 本機列舉 / LinPEAS / WinPEAS / pspy | 存成文字檔後用 `local <IP> <檔>` | 提權線索 |
 | shell 歷史 | `cmds import ~/.zsh_history` | 碰到 scope 目標的指令(writeup 用) |
 
 全部只讀檔;壞掉的單筆資料會略過,不會讓整份匯入失敗。
@@ -125,7 +125,7 @@ NetExec 的輸出直接 `import`:成功登入會自動變成憑證並標記可�
 foothold local 10.10.10.5 enum.txt          # 或:cat enum.txt | foothold local 10.10.10.5 -
 ```
 
-認得:`id` 的群組(docker、lxd、disk、adm、sudo)、`/etc/crontab`(tar 萬用字元、root 跑的非系統腳本)、`ls -l` 看到的可寫 /etc/passwd、可讀 /etc/shadow、可寫 systemd 單元、`ps` 裡 root 的 tmux socket、`echo $PATH` 含 `.`、`sudo -l` 可執行項目與 `env_keep LD_PRELOAD`、`getcap` 的危險 capability、SUID 清單裡的非預設檔、`/etc/exports` 的 `no_root_squash`、`whoami /priv` 的特權(SeImpersonate、SeBackup…)、`whoami /groups` 的內建群組(Server Operators、DnsAdmins…)。`uname -a`、`sudo -V`、`snap version` 的版本(提示對照已知漏洞)。存檔的 LinPEAS / WinPEAS 報告也可以直接丟進來(色碼會去掉,認得同樣的事實,LinPEAS 的 `ls -l` 式 SUID 清單只算 root 擁有的非預設檔)。每條都指向你 `05-Privilege-Escalation/` 的筆記;`next` 會列出,做完 `foothold done <IP> local '<key>'`。
+認得:`id` 的群組(docker、lxd、disk、adm、sudo)、`/etc/crontab` 與 pspy 輸出(tar 萬用字元、root 跑的非系統腳本)、`ls -l` 看到的可寫 /etc/passwd、可讀 /etc/shadow、可寫 systemd 單元、`ps` 裡 root 的 tmux socket、`echo $PATH` 含 `.`、`sudo -l` 可執行項目與 `env_keep LD_PRELOAD`、`getcap` 的危險 capability、SUID 清單裡的非預設檔、`/etc/exports` 的 `no_root_squash`、`whoami /priv` 的特權(SeImpersonate、SeBackup…)、`whoami /groups` 的內建群組(Server Operators、DnsAdmins…)。`uname -a`、`sudo -V`、`snap version` 的版本(提示對照已知漏洞)。存檔的 LinPEAS / WinPEAS 報告也可以直接丟進來(色碼會去掉,認得同樣的事實,LinPEAS 的 `ls -l` 式 SUID 清單只算 root 擁有的非預設檔)。每條都指向你 `05-Privilege-Escalation/` 的筆記;`next` 會列出,做完 `foothold done <IP> local '<key>'`。
 
 ## 5. 多網段
 
