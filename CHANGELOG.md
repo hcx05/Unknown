@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 新文件 `docs/WORKFLOWS.md`:Footprinting、Web、AD 三種流程(只列 Foothold 指令;測試會檢查每行都能解析)。
 - `creds --uncracked --export DIR`:待破解雜湊依類型寫成 `DIR/<類型>.txt`(0600、不覆蓋),給你自己離線破解;破解後 potfile 匯入回來。
 - kerbrute passwordspray / bruteuser 的 `VALID LOGIN` 記為憑證,標記在 KDC 上可用;也會提示網域。
 - 只打 `foothold` 不再報錯:沒有 engagement 時印快速上手,有的話印目前 engagement 與常用指令。

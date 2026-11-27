@@ -35,7 +35,7 @@ eval "$(foothold completion zsh)"    # 或 bash;會補全子指令、旗標與 e
 
 ## 快速上手
 
-第一次用:`foothold demo` 建一個虛構的示範 engagement,`board` / `next` / `observe` 都能馬上試。完整教學:[docs/USAGE.md](docs/USAGE.md)。
+第一次用:`foothold demo` 建一個虛構的示範 engagement,`board` / `next` / `observe` 都能馬上試。完整教學:[docs/USAGE.md](docs/USAGE.md);三種常見流程(Footprinting、Web、AD):[docs/WORKFLOWS.md](docs/WORKFLOWS.md)。
 
 ```bash
 foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
