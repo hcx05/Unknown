@@ -40,7 +40,7 @@ foothold watch ./scans          # 新檔/改過的檔自動匯入;寫到一半�
 foothold board --live           # 另一個 pane:看板自動刷新
 ```
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、rpcclient。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、rpcclient、ldapsearch LDIF。
 
 ### 認得哪些輸出
 
@@ -50,6 +50,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | feroxbuster / gobuster dir / ffuf | 原始輸出;gobuster 加 `--url`;ffuf `-of json` | Web 路徑 → 路徑線索 |
 | NetExec / CrackMapExec | 主控台輸出存檔(`tee`) | 憑證與可用位置、Pwn3d!、主機名/網域/SMB 簽章、`--shares`、`--users`、`--pass-pol` |
 | kerbrute userenum | 主控台輸出 | 帳號名單 |
+| ldapsearch / windapsearch | LDIF 輸出存檔 | 帳號名單與 asrep/spn/停用/admincount/desc-pw 標記(由 userAccountControl、SPN、description 判斷) |
 | rpcclient | `enumdomusers` / `querydispinfo` 輸出存檔 | 帳號名單;描述欄疑似寫著密碼的帳號標 `desc-pw`(描述內容不存) |
 | BloodHound | `users.json` / `computers.json` 或整個 zip | 帳號與 asrep/spn/停用標記;已知主機的 OS、FQDN、無限制委派 |
 | enum4linux-ng | `-oJ` | 帳號、可列出的 share、密碼政策 |

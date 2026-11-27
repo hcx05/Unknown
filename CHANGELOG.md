@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 ldapsearch / windapsearch 的 LDIF:帳號名單,依 userAccountControl、servicePrincipalName、adminCount、description 標 asrep/spn/disabled/admincount/desc-pw。Kerberoast/AS-REP 雜湊匯入時也會替帳號標 spn/asrep;BloodHound 與 enum4linux-ng 的描述欄同樣偵測 desc-pw。
 - `import` 認得 rpcclient `enumdomusers` / `querydispinfo`:帳號名單。rpcclient 與 NetExec `--users` 的描述欄若像寫著密碼,帳號標 `desc-pw`,`observe` 提議「帳號描述欄疑似含密碼」(描述內容本身不存)。
 - `import` 認得 smbmap 輸出(舊版與 1.10+):share 權限記到 SMB 服務,與 NetExec `--shares` 同一處,`observe` 一樣會提議可寫/匿名可讀。
 - `import` 認得還沒破解的 Kerberoast / AS-REP 雜湊(GetUserSPNs、GetNPUsers 輸出檔,NetExec `--kerberoasting`/`--asreproast` 行):每帳號一筆,`next` 提醒破解,potfile 回填後自動不再列為待破解。
