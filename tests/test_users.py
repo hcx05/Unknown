@@ -295,3 +295,25 @@ def test_domain_hints_from_ldapdomaindump_and_dnsenum():
     assert ingest.domain_hint("dnsenum", DNSENUM) == "lab.htb"
     eng = store.Engagement(name="h", scope=["10.0.0.0/24"])
     assert "foothold set domain lab.htb" in ingest.ingest_text(eng, LDD, "domain_users.json")
+
+
+KERBRUTE_SPRAY = (
+    "    __             __               __\n"
+    "Version: v1.0.3 (9dad6e1) - 11/28/26 - Ronnie Flathers @ropnop\n\n"
+    "2026/11/28 07:30:00 >  Using KDC(s):\n"
+    "2026/11/28 07:30:00 >  \t10.0.0.10:88\n\n"
+    "2026/11/28 07:30:01 >  [+] VALID LOGIN:\t sbrown@LAB.HTB:Fict-Spring1\n"
+    "2026/11/28 07:30:02 >  Done! Tested 40 logins (1 successes) in 1.2 seconds\n"
+)
+
+
+def test_kerbrute_spray_logins():
+    eng = store.Engagement(name="k", scope=["10.0.0.0/24"])
+    eng.hosts.append(store.Host(ip="10.0.0.10"))
+    assert ingest.detect(KERBRUTE_SPRAY) == "kerbrute"
+    line = ingest.ingest_text(eng, KERBRUTE_SPRAY, "spray.txt")
+    assert "有效登入 1(新憑證 1,標記 10.0.0.10:kerberos)" in line and "Fict" not in line
+    c = eng.creds[0]
+    assert (c.user, c.domain, c.valid_on) == ("sbrown", "lab.htb", ["10.0.0.10:kerberos"])
+    assert [u["user"] for u in eng.users] == ["sbrown"]
+    assert "foothold set domain lab.htb" in line

@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 
 from . import bloodhound, dns, e4l, hashdump, ipmi, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, sshaudit, users, web, whatweb, wpscan
-from .store import Engagement
+from .store import Credential, Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
 
@@ -83,7 +83,7 @@ def detect(text: str) -> str | None:
     if "rid:[0x" in text or "Account:" in text and "Desc:" in text:
         if users.parse_rpcclient(text):
             return "rpcclient"
-    if "VALID USERNAME:" in text and users.parse_kerbrute(text):
+    if ("VALID USERNAME:" in text and users.parse_kerbrute(text)) or ("VALID LOGIN:" in text and users.parse_kerbrute_logins(text)["logins"]):
         return "kerbrute"
     if "PasswordLastSet" in text and users.parse_getadusers(text):
         return "getadusers"
@@ -136,7 +136,7 @@ def domain_hint(kind: str | None, text: str) -> str:
         rows = roast.parse(text)
         cand = rows[0]["domain"] if rows else ""
     elif kind == "kerbrute":
-        m = re.search(r"VALID USERNAME:\s*[^\s@]+@(\S+)", text)
+        m = re.search(r"VALID (?:USERNAME|LOGIN):\s*[^\s@]+@([^\s:]+)", text)
         cand = m.group(1) if m else ""
     cand = cand.lower()
     return cand if _DOMAIN_RE.fullmatch(cand) else ""
@@ -495,8 +495,22 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         return f"RID 列舉:{len(names)} 個使用者帳號 ｜ 新帳號 {n}(foothold users)"
     if kind == "kerbrute":
         n = users.merge(eng, users.parse_kerbrute(text), "kerbrute")
-        eng.log(f"匯入 {name}(kerbrute):+{n} 帳號", kind="cmd")
-        return f"kerbrute:新帳號 {n}"
+        kb = users.parse_kerbrute_logins(text)
+        n += users.merge(eng, [u for u, _d, _p in kb["logins"]], "kerbrute")
+        new_creds = marks = 0
+        kdc = kb["kdc"] if kb["kdc"] and eng.in_scope(kb["kdc"]) and eng.host(kb["kdc"]) else ""
+        for user, dom, pw in kb["logins"]:
+            before = len(eng.creds)
+            c = eng.add_cred(Credential(user=user, secret=pw, kind="password", domain=dom, source="kerbrute"))
+            new_creds += len(eng.creds) - before
+            if kdc and f"{kdc}:kerberos" not in c.valid_on:
+                c.valid_on.append(f"{kdc}:kerberos")
+                marks += 1
+        eng.log(f"匯入 {name}(kerbrute):+{n} 帳號、+{new_creds} 憑證", kind="cmd")
+        line = f"kerbrute:新帳號 {n}"
+        if kb["logins"]:
+            line += f" ｜ 有效登入 {len(kb['logins'])}(新憑證 {new_creds}" + (f",標記 {kdc}:kerberos)" if marks else ")")
+        return line
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")

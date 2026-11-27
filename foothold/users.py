@@ -37,6 +37,24 @@ def parse_kerbrute(text: str) -> list[str]:
     return [m.group(1) for m in _KERBRUTE.finditer(_ANSI.sub("", text))]
 
 
+_KB_LOGIN = re.compile(r"VALID LOGIN:\s*([^\s@]{1,64})@([A-Za-z0-9.-]{1,253}):(.{0,300})$")
+
+
+def parse_kerbrute_logins(text: str) -> dict:
+    """kerbrute passwordspray / bruteuser: {kdc, logins: [(user, domain, password)]}."""
+    out = {"kdc": "", "logins": []}
+    for raw in text.splitlines():
+        line = _ANSI.sub("", raw).rstrip()
+        if not out["kdc"]:
+            m = re.search(r"(?:Using KDC\(s\):|^\S+ \S+ >)\s+(\d{1,3}(?:\.\d{1,3}){3}):88\s*$", line)
+            if m:
+                out["kdc"] = m.group(1)
+        m = _KB_LOGIN.search(line)
+        if m and valid(m.group(1)) and (m.group(1), m.group(2), m.group(3)) not in out["logins"]:
+            out["logins"].append((m.group(1), m.group(2).lower(), m.group(3)))
+    return out
+
+
 def parse_nxc(text: str) -> list[tuple[str, str]]:
     """[(ip, user)] from `nxc smb … --users` (old and new table layouts)."""
     return [(ip, user) for ip, user, _ in parse_nxc_tagged(text)]
