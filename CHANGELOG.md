@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 WPScan(主控台或 JSON):版本與外掛摘要掛到 HTTP 服務,帳號進名單,有效登入記為憑證;`observe` 提議兩種 WordPress finding;`next` 的 CMS 步驟會提到已匯入。
 - `next` 的 vhost 步驟列出這台已知的主機名稱(提示用 `foothold hosts` 產生 hosts 行)。
 - `import` 認得 gobuster dns:附 IP 的子網域掛到已知的 scope 內主機,其餘只列出,不建主機、不擴 scope。
 - `import` 認得 hydra 找到的帳密(`[22][ssh] host: … login: … password: …`):記為密碼並標記可用的服務。

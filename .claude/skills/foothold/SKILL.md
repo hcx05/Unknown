@@ -1,6 +1,6 @@
 ---
 name: foothold
-description: 經營一場授權滲透測試／靶場 engagement 的進度戰情板。用戶在做 HTB／HTB Academy／THM／OSCP 實驗或授權滲透測試,說「記一下這台開了什麼」「下一步看什麼」「整理成報告」「這個 IP 在不在 scope」「記一組憑證/一個 flag」,或貼上列舉工具輸出(nmap、gobuster/ffuf、NetExec、smbmap、rpcclient、ldapsearch、kerbrute、BloodHound、enum4linux-ng、onesixtyone、showmount、dig axfr、Responder、Nuclei、secretsdump、Kerberoast/AS-REP/IPMI 雜湊、hashcat potfile、LinPEAS 或 id/sudo -l/whoami /priv)要你整理時使用。本 skill 只整理狀態、把開放服務對應到使用者自己的 Pentest-Note、給下一步提示與報告;不連線、不執行掃描或攻擊指令,實際指令由使用者自己跑。
+description: 經營一場授權滲透測試／靶場 engagement 的進度戰情板。用戶在做 HTB／HTB Academy／THM／OSCP 實驗或授權滲透測試,說「記一下這台開了什麼」「下一步看什麼」「整理成報告」「這個 IP 在不在 scope」「記一組憑證/一個 flag」,或貼上列舉工具輸出(nmap、gobuster/ffuf、NetExec、smbmap、rpcclient、ldapsearch、kerbrute、BloodHound、enum4linux-ng、onesixtyone、showmount、dig axfr、gobuster dns、WPScan、hydra、Metasploit、Responder、Nuclei、secretsdump、Kerberoast/AS-REP/IPMI 雜湊、hashcat potfile、LinPEAS 或 id/sudo -l/whoami /priv)要你整理時使用。本 skill 只整理狀態、把開放服務對應到使用者自己的 Pentest-Note、給下一步提示與報告;不連線、不執行掃描或攻擊指令,實際指令由使用者自己跑。
 ---
 
 # Foothold — 滲透測試戰情板
@@ -24,8 +24,9 @@ foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
 foothold question import q.txt         # HTB Academy:貼上題目區 → Q1、Q2…;答案用 flag Q1 <答案>
 foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxbuster / gobuster(--url) / ffuf JSON / NetExec(含 --shares --users --pass-pol)
                                        # / kerbrute / BloodHound users·computers(.json 或 zip) / enum4linux-ng -oJ / smbmap / rpcclient / ldapsearch LDIF
-                                       # / onesixtyone / showmount -e / dig axfr / smtp-user-enum / net user / ffuf·gobuster vhost
+                                       # / onesixtyone / showmount -e / dig axfr / smtp-user-enum / net user / ffuf·gobuster vhost / gobuster dns
                                        # / Responder / Nuclei -jsonl / secretsdump / Kerberoast·AS-REP·IPMI 雜湊 / hashcat potfile
+                                       # / WPScan(文字或 JSON) / Metasploit *_login / hydra(成功登入 → 已驗證憑證)
 foothold watch ./scans                 # 監看資料夾,新檔自動匯入
 foothold observe                       # 從 NSE 輸出找設定問題與情報,確認後 --accept N
 foothold next                          # 依主機→階段分組的下一步,附 done 參數
