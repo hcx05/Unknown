@@ -24,7 +24,7 @@ foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
 - **scope 是硬閘門。** 只有 scope 內的主機會被匯入、被建議;空 scope 等於什麼都不授權。
 - 可寫 IP、CIDR、主機名、`*.網域`;格式錯(例如 `/33`)會直接拒絕。
 - HTB Academy 題目給的帳號:`foothold cred htb-student '題目給的密碼' --source given`,writeup 會放進標頭。
-- HTB Academy 題目先登錄:`foothold question add q1 q2 q3`;答題用 `foothold flag q1 <答案>`。`foothold question` 看進度,`board` 會列待答,writeup 的答案表依題目順序、沒答的標 TODO。
+- HTB Academy 題目先登錄:把頁面的題目區複製存檔,`foothold question import q.txt`(或 `pbpaste | foothold question import -`),會變成 Q1、Q2…;也可以 `foothold question add q1 q2 q3`。答題用 `foothold flag Q1 <答案>`。`foothold question` 看進度,`board` 會列待答,writeup 的答案表依題目順序、沒答的標 TODO。
 
 ## 2. 把掃描結果餵進來
 
