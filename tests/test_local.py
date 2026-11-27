@@ -184,3 +184,12 @@ def test_winpeas_report():
     assert keys["priv:SeBackupPrivilege"].text.endswith("(Disabled)")
     assert "priv:SeChangeNotifyPrivilege" not in keys
     assert "wgroup:Remote Management Users" in keys
+
+
+def test_import_points_to_local():
+    import pytest
+
+    from foothold import ingest
+    eng = store.Engagement(name="x", scope=["10.0.0.0/24"])
+    with pytest.raises(ValueError, match="foothold local"):
+        ingest.ingest_text(eng, LINPEAS, "linpeas.txt")
