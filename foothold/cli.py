@@ -818,6 +818,8 @@ def cmd_show(a) -> int:
         print(f"  名稱:{', '.join(h.hostnames)}")
     if h.os:
         print(f"  OS:{h.os}")
+    if h.tags:
+        print(f"  標記:{', '.join(h.tags)}")
     if h.local:
         print("  本機提權線索:")
         for x in h.local:

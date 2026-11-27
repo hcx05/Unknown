@@ -90,7 +90,8 @@ def render(eng: Engagement, stream=None) -> str:
         nf = sum(1 for f in eng.findings if f.host == h.ip)
         open_clues = sum(1 for x in h.local if f"{h.ip}|local|{x['key']}" not in eng.done)
         L.append(f"{mark} {c('1', h.ip)}{name}{c('2', osinfo)}" + (f"  {c('33', f'{nf} finding')}" if nf else "")
-                 + (f"  {c('35', f'提權線索 {open_clues}/{len(h.local)}')}" if h.local else ""))
+                 + (f"  {c('35', f'提權線索 {open_clues}/{len(h.local)}')}" if h.local else "")
+                 + (f"  {c('36', '[' + ', '.join(h.tags) + ']')}" if h.tags else ""))
         for s in sorted(h.services, key=lambda x: (x.proto, x.port)):
             d, t = progress(eng, h.ip, s)
             bar = _bar(d, t)

@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import e4l, nmap, nxc, potfile, users, web
+from . import bloodhound, e4l, nmap, nxc, potfile, users, web
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -109,6 +109,10 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         if st["policy"]:
             line += f" ｜ 密碼政策:{nxc.policy_line(eng.policy)}"
         return line
+    if kind == "bloodhound" and bloodhound.bh_type(text) == "computers":
+        st = bloodhound.merge_computers(eng, bloodhound.parse_computers(text))
+        eng.log(f"匯入 {name}(bloodhound computers):對到 {st['matched']} 台", kind="cmd")
+        return f"bloodhound computers:對到已知主機 {st['matched']} ｜ 對不到 {st['unmatched']}" + (f" ｜ 新標記 {st['tags']}" if st["tags"] else "")
     if kind == "bloodhound":
         rows = users.parse_bloodhound(text)
         n = users.merge(eng, rows, "bloodhound")
@@ -132,7 +136,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:
-    """users.json members of a BloodHound zip (read in memory, never extracted)."""
+    """users.json / computers.json members of a BloodHound zip (read in memory, never extracted)."""
     import zipfile
     out = []
     try:
@@ -142,7 +146,7 @@ def _zip_texts(path: Path) -> list[tuple[str, str]]:
     with z:
         for info in z.infolist():
             name = info.filename
-            if info.is_dir() or not name.lower().endswith("users.json"):
+            if info.is_dir() or not name.lower().endswith(("users.json", "computers.json")):
                 continue
             if info.file_size > MAX_BYTES:
                 raise ValueError(f"{name} 超過 {MAX_BYTES // 1024 // 1024} MB,不匯入")
@@ -152,7 +156,7 @@ def _zip_texts(path: Path) -> list[tuple[str, str]]:
                 raise ValueError(f"{name} 超過 {MAX_BYTES // 1024 // 1024} MB,不匯入")
             out.append((name, data.decode("utf-8-sig", errors="replace")))
     if not out:
-        raise ValueError("zip 裡沒有 *users.json(目前只讀 BloodHound 的 users)")
+        raise ValueError("zip 裡沒有 *users.json / *computers.json(目前只讀這兩種)")
     return out
 
 

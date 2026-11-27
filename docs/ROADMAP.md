@@ -53,10 +53,10 @@
 - [x] 密碼政策(NetExec `--pass-pol`):鎖定門檻等,`board`/`next` 顯示。(2026-11-28)
 - [x] `board` 顯示提權線索數與帳號標記數。(2026-11-28)
 - [x] enum4linux-ng JSON:帳號、share、密碼政策。(2026-11-28)
+- [x] BloodHound computers.json:對到已知主機補 OS/FQDN 與標記。(2026-11-28)
 
 ## 待辦(依價值排序)
 
-1. BloodHound `computers.json`:名稱對到已知主機時當主機名情報。
 
 ## 不做
 
