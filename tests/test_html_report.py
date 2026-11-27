@@ -46,3 +46,15 @@ def test_cli_picks_html_from_extension(home, tmp_path, capsys):
     out = tmp_path / "r.html"
     assert main(["report", "--out", str(out)]) == 0
     assert out.read_text(encoding="utf-8").startswith("<!doctype html>")
+
+
+def test_reports_show_shares_and_local_clues_escaped(home):
+    from foothold import demo, html_report, local, report
+    eng = demo.build()
+    h = eng.host("10.10.10.5")
+    h.local = [c.as_dict() for c in local.parse("uid=1(x) groups=998(docker)")]
+    h.service(445).scripts["nxc-shares"] += "\n<script>x</script>|\tREAD\tjjones"
+    md, page = report.render(eng), html_report.render(eng)
+    assert "Department" in md and "docker 群組成員" in md and "帳號 4" in md
+    assert "Department" in page and "docker 群組成員" in page
+    assert "<script>x" not in page and "\\|" in md

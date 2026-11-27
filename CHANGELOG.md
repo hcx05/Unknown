@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-11-28
 
 - `question`:登錄 HTB Academy 題目;`board` 顯示進度與待答,writeup 答案表依題目順序、未答標 TODO;Markdown/HTML 報告、Obsidian(勾選清單)、`stats` 都顯示題目進度。
 - `local <host> <file>`:從已擷取的本機列舉輸出找提權線索(群組、sudo、capability、非預設 SUID、no_root_squash、Windows 特權與內建群組),指向 05-Privilege-Escalation 筆記;`next`/`show`/Obsidian 都會列出。
@@ -9,6 +9,8 @@
 - `next` 依未答題目的關鍵字把相關服務排前面。
 - NetExec `--shares` 匯入:share 依帳號歸屬,`show` 列出,`observe` 提議可寫/匿名可讀 share,writeup 附修補建議。
 - 不再追蹤 build/、egg-info。
+- Markdown/HTML 報告列出 SMB share 與本機提權線索。
+- 所有解析器加上變異測試;單筆壞資料略過而不是整份匯入失敗。
 - 修正 CI lint(nmap.py 未使用變數)。
 
 ## 0.3.0 — 2026-11-28

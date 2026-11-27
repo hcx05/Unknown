@@ -44,7 +44,8 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
     nh = len(eng.hosts)
     ns = sum(len(h.services) for h in eng.hosts)
     L.append("> [!info] At a glance")
-    L.append(f"> 主機 {nh} ｜ 開放服務 {ns} ｜ 憑證 {len(eng.creds)} ｜ finding {len(eng.findings)} ｜ flag {len(eng.flags)}")
+    L.append(f"> 主機 {nh} ｜ 開放服務 {ns} ｜ 憑證 {len(eng.creds)} ｜ finding {len(eng.findings)} ｜ flag {len(eng.flags)}"
+             + (f" ｜ 帳號 {len(eng.users)}" if eng.users else ""))
     L.append("")
 
     # hosts & services
@@ -75,6 +76,14 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
                         L.append(f"- `{int(p.get('status', 0))}` {code(p['path'])}{vh}")
                     if len(live) > 30:
                         L.append(f"- …另 {len(live) - 30} 條")
+            from .nxc import shares
+            sh = [(s.key, *x) for s in h.services for x in shares(s)]
+            if sh:
+                L += ["", "**SMB share**:", "", "| Share | 權限 | 帳號 |", "|---|---|---|"]
+                L += [f"| {cell(n)} | {cell(p)} | {cell(w)} |" for _, n, p, w in sh]
+            if h.local:
+                L += ["", "**本機提權線索**:", ""]
+                L += [f"- {cell(x['text'])}" for x in h.local]
             L.append("")
 
     # topology

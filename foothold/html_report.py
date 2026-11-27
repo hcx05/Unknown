@@ -81,6 +81,16 @@ def render(eng: Engagement, reveal: bool = False) -> str:
                     H.append(f"<tr><td><code>{_e(s.key)}</code></td><td>{_e(s.name or '?')}</td>"
                              f"<td>{_e(' '.join(x for x in (s.product, s.version, s.extra) if x))}</td><td>{bar}</td></tr>")
                 H.append("</table>")
+            from .nxc import shares
+            sh = [x for s in h.services for x in shares(s)]
+            if sh:
+                H.append("<p class='meta'>SMB share</p><table><tr><th>Share</th><th>權限</th><th>帳號</th></tr>")
+                H += [f"<tr><td>{_e(n)}</td><td>{_e(p)}</td><td>{_e(w)}</td></tr>" for n, p, w in sh]
+                H.append("</table>")
+            if h.local:
+                H.append("<p class='meta'>本機提權線索</p><ul>")
+                H += [f"<li>{_e(x['text'])}</li>" for x in h.local]
+                H.append("</ul>")
             H.append("</div>")
 
     from .topology import segments
