@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 `smbclient -L` 的 share 清單(加 `--url smb://<IP>`);只記名稱,權限未知不提議 finding。
 - `local` 讀 pspy 輸出:root 反覆執行的非系統腳本與 tar 萬用字元成為 cron 線索。
 - Markdown、HTML 報告、Obsidian 主機頁與 writeup 偵察段落列出網站指紋(WhatWeb 技術、WPScan 摘要)。
 - `next` 每一步下方列出 Foothold 讀得懂的工具輸出(只列名稱,`-q` 隱藏),跑完直接 import 回來。
