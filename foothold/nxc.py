@@ -59,7 +59,7 @@ def _split_cred(msg: str) -> tuple[str, str, str, bool] | None:
     else:
         domain, user = "", who
     user = user.strip()
-    if not user or len(user) > 128 or " " in user:
+    if not user or len(user) > 128 or any(ch in user for ch in ' \\/:@"'):
         return None
     return domain.strip(), user, secret, admin
 

@@ -34,6 +34,8 @@
 - [x] `hosts`(/etc/hosts 行,驗證主機名、只印不寫)與 `targets`(scope 內 IP、可依 port 篩)。(2026-11-28)
 - [x] `board --live`(tmux 側欄)與 `search`(秘密預設不搜)。(2026-11-28)
 - [x] `rename`、`archive`/`--restore`(先驗證封存再刪、還原拒絕路徑跳脫)、`doctor` 健檢(含「engagements 沒被 gitignore」的憑證外洩防呆)。(2026-11-28)
+- [x] 審查修正:`new` 同名覆蓋(資料遺失)、`use` 顯示名、scope 格式驗證、`done` 驗證、`cred-valid` 主機名正規化、損壞 JSON 提示、空 scope 時 nmap 仍匯入、URL 非法 port、scope 外主機仍出建議、NetExec 使用者名稱驗證、管線 BrokenPipe。(2026-11-28)
+- [x] CI(3.10–3.13)、nmap `-oN` 解析、`demo` 示範資料、`docs/USAGE.md` 教學。(2026-11-28)
 
 ## 待辦(依價值排序)
 

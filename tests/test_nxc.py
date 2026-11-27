@@ -62,3 +62,10 @@ def test_cli(home, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "管理員權限" in out and "scope 外" in out
     assert len(load("C").creds) == 3
+
+
+def test_rejects_malformed_usernames():
+    rows = nxc.parse("SMB 10.10.10.5 445 DC01 [+] corp\\\\\\\\bad:pw\nSMB 10.10.10.5 445 DC01 [+] corp\\\\a/b:pw\n")
+    eng = _eng()
+    nxc.merge(eng, rows)
+    assert eng.creds == []

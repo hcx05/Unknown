@@ -1,0 +1,37 @@
+"""`foothold demo`: a fictional engagement to try every feature on.
+
+All data below is invented (documentation-style IPs on a lab range, made-up
+users, placeholder passwords). Nothing here touches the network.
+"""
+
+from __future__ import annotations
+
+from . import ingest
+from .store import Engagement, list_names, save, set_current
+
+DEMO_NAME = "demo-lab"
+
+NMAP_NORMAL = '# Nmap 7.94 scan initiated as: nmap -sC -sV -oN scan.nmap 10.10.10.5\nNmap scan report for dc01.inlanefreight.local (10.10.10.5)\nHost is up (0.020s latency).\nNot shown: 995 closed tcp ports (reset)\nPORT     STATE SERVICE       VERSION\n21/tcp   open  ftp           vsftpd 3.0.3\n| ftp-anon: Anonymous FTP login allowed (FTP code 230)\n|_-rw-r--r--    1 0        0              33 Nov 20 10:00 note.txt\n80/tcp   open  http          nginx 1.18.0\n|_http-title: Did not follow redirect to http://blog.inlanefreight.local/\n88/tcp   open  kerberos-sec  Microsoft Windows Kerberos\n443/tcp  open  ssl/http      Apache httpd 2.4.41\n| ssl-cert: Subject: commonName=web.inlanefreight.local\n| Subject Alternative Name: DNS:web.inlanefreight.local, DNS:dev.inlanefreight.local\n| Not valid before: 2026-01-01T00:00:00\n|_Not valid after:  2027-01-01T00:00:00\n445/tcp  open  microsoft-ds?\nService Info: OS: Windows; CPE: cpe:/o:microsoft:windows\n\nHost script results:\n| smb2-security-mode:\n|   3:1:1:\n|_    Message signing enabled but not required\n| smb-os-discovery:\n|   OS: Windows Server 2019\n|_  Domain name: inlanefreight.local\n\nNmap scan report for 10.10.10.6\nHost is up.\nPORT   STATE SERVICE VERSION\n22/tcp open  ssh     OpenSSH 8.2p1 Ubuntu\n'
+
+FEROX = '200      GET       40l      120w     1500c http://10.10.10.5/admin\n301      GET        9l       28w      312c http://10.10.10.5/.git\n404      GET        9l       28w      275c http://10.10.10.5/nope\n'
+
+NETEXEC = 'SMB         10.10.10.5      445    DC01             [*] Windows Server 2019 Build 17763 x64 (name:DC01) (domain:inlanefreight.local) (signing:False) (SMBv1:False)\nSMB         10.10.10.5      445    DC01             [-] inlanefreight.local\\bob:wrong STATUS_LOGON_FAILURE\nSMB         10.10.10.5      445    DC01             [+] inlanefreight.local\\svc_sql:Pass123 (Pwn3d!)\nWINRM       10.10.10.5      5985   DC01             [+] INLANEFREIGHT\\svc_sql:Pass123\nSMB         10.10.10.6      445    WS01             [+] INLANEFREIGHT\\admin:aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0\n'
+
+
+def build() -> Engagement:
+    eng = Engagement(name=DEMO_NAME, scope=["10.10.10.0/24", "172.16.5.0/24"], platform="Foothold demo(虛構資料)")
+    eng.log("engagement 建立", kind="milestone")
+    for name, text in (("scan.nmap", NMAP_NORMAL), ("ferox.txt", FEROX), ("nxc.log", NETEXEC)):
+        ingest.ingest_text(eng, text, name)
+    eng.flags["user"] = "HTB{demo_user_flag}"
+    eng.log("flag user", kind="flag")
+    return eng
+
+
+def create(force: bool = False) -> Engagement:
+    if DEMO_NAME in list_names() and not force:
+        raise FileExistsError(f"{DEMO_NAME} 已存在;加 --force 重建")
+    eng = build()
+    save(eng)
+    set_current(DEMO_NAME)
+    return eng

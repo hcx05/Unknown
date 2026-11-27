@@ -701,6 +701,17 @@ def cmd_doctor(a) -> int:
     return 2 if any(l == "error" for l, _ in res) else 0
 
 
+def cmd_demo(a) -> int:
+    from . import demo
+    try:
+        eng = demo.create(force=a.force)
+    except FileExistsError as e:
+        return _err(str(e))
+    print(f"✓ 建立示範 engagement {eng.name}(全部虛構資料),並設為目前")
+    print("  試試:foothold board ・ foothold next ・ foothold observe ・ foothold report --out demo.html")
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -849,6 +860,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("doctor", help="健檢:JSON、scope、快照、Pentest-Note、.gitignore").set_defaults(func=cmd_doctor)
 
+    sp = sub.add_parser("demo", help="建立虛構的示範 engagement,用來試所有功能")
+    sp.add_argument("--force", action="store_true"); sp.set_defaults(func=cmd_demo)
+
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p
 
@@ -859,6 +873,12 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except SystemExit as e:
         return int(e.code or 0)
+    except BrokenPipeError:
+        # output piped into `head` etc.: stop quietly, like other Unix tools
+        import os
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        return 0
     except FileNotFoundError as e:
         return _err(str(e))
     except (json.JSONDecodeError, TypeError, KeyError) as e:

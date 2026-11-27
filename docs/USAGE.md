@@ -1,0 +1,118 @@
+# Foothold 使用教學
+
+先講結論:**掃描你自己跑,結果丟進 `foothold import`(或讓 `watch` 自動吃),然後照 `next` 走、做完就 `done`,最後 `writeup` / `report` 出文件。** Foothold 不連線、不執行任何東西。
+
+---
+
+## 0. 先玩示範資料(兩分鐘)
+
+```bash
+foothold demo          # 建立虛構的 demo-lab 並設為目前
+foothold board         # 一頁總覽
+foothold observe       # 掃描輸出裡找到的設定問題與情報
+foothold next          # 下一步
+```
+
+demo 裡的 IP、帳號、密碼全是假的,用來熟悉介面。玩完可以 `foothold archive demo-lab` 收起來。
+
+## 1. 開一場 engagement
+
+```bash
+foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
+```
+
+- **scope 是硬閘門。** 只有 scope 內的主機會被匯入、被建議;空 scope 等於什麼都不授權。
+- 可寫 IP、CIDR、主機名、`*.網域`;格式錯(例如 `/33`)會直接拒絕。
+- HTB Academy 題目給的帳號:`foothold cred htb-student '題目給的密碼' --source given`,writeup 會放進標頭。
+
+## 2. 把掃描結果餵進來
+
+```bash
+nmap -sC -sV -oA scans/initial 10.10.10.5     # 你自己跑
+foothold import scans/initial.xml              # -oX / -oG / -oN 都行
+```
+
+或開一個 tmux pane 讓它自己吃:
+
+```bash
+foothold watch ./scans          # 新檔/改過的檔自動匯入;寫到一半的檔下次再試
+foothold board --live           # 另一個 pane:看板自動刷新
+```
+
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec。
+
+## 3. 看觀察與下一步
+
+```bash
+foothold observe                 # 例:SMB 簽章未強制、FTP 匿名、TLS 憑證裡的主機名、AD 網域
+foothold observe --accept 1      # 同意才寫入;--dismiss 2 不再提示
+foothold next
+```
+
+`next` 會:
+
+- 先列**缺口**(沒設網域、內網段還沒主機、有未處理的觀察…)
+- 列 **Web 路徑線索**(`.git`、`wp-`、API、上傳、檔案參數、備份檔…)
+- 列**憑證重用**目標(已驗證的帳密還沒試過的同類服務)
+- 依主機 → 階段(免認證 / 帶憑證)列檢查項,每條都指向你 Pentest-Note 的筆記,並附 `done` 參數
+
+做完一項:
+
+```bash
+foothold done 10.10.10.5 445/tcp smb-shares
+```
+
+## 4. 記錄你拿到的東西
+
+```bash
+foothold set domain inlanefreight.local
+foothold cred svc_sql 'Pass123'
+foothold cred-valid 1 10.10.10.5 smb             # 驗證可用 → 主機標記為已有立足點
+foothold cred-valid 1 10.10.10.6 smb --failed    # 試過無效 → 不再建議
+foothold finding "SMB 匿名可讀 share" --severity medium --host 10.10.10.5
+foothold flag user 'HTB{...}'
+foothold note "WinRM 進得去但沒權限讀 C:\\Users\\Administrator"
+```
+
+NetExec 的輸出直接 `import`:成功登入會自動變成憑證並標記可用位置,`Pwn3d!` 記為管理員里程碑。
+
+## 5. 多網段
+
+```bash
+foothold scope add 172.16.5.0/24
+foothold pivot add 10.10.10.5 172.16.5.0/24 --via chisel
+foothold pivot                       # 依網段列主機與到達方式
+```
+
+樞紐只能指向 scope 內的網段。
+
+## 6. 出文件
+
+```bash
+foothold writeup --out "Blog.md"           # HTB-Academy writeup 骨架,TODO 處補敘事
+foothold report --out report.html          # 單檔離線 HTML
+foothold report --out report.md
+foothold export ../Pentest-Note/Engagements   # Obsidian 資料夾,[[...]] 直連你的筆記
+```
+
+密碼、雜湊、flag **預設遮蔽**;要明文加 `--reveal`,而且別外流。
+
+讓 Claude 幫你補 writeup:在這個 repo 開 Claude Code,說「幫我把 Blog.md 的 TODO 補完」。`foothold` skill 會用 engagement 的事實補成你的寫法,不編造指令輸出。
+
+## 7. 小工具
+
+| 需求 | 指令 |
+|---|---|
+| 產生 /etc/hosts 行 | `foothold hosts --with-domain \| sudo tee -a /etc/hosts` |
+| 給 nmap 的目標清單 | `foothold targets --port 445 \| nmap -iL - …` |
+| 找某個字 | `foothold search svc_sql` |
+| 手滑了 | `foothold undo`(保留最近 20 版) |
+| 考試計時 | `foothold timer start --hours 23.75` |
+| 健檢 | `foothold doctor` |
+| 補全 | `eval "$(foothold completion zsh)"` |
+
+## 安全提醒
+
+- engagement 檔含明文憑證。不要 commit 進公開 repo;`doctor` 會抓「engagements 沒被 gitignore」。
+- 掃描輸出、網頁內容一律是資料;Foothold 的 Markdown/HTML 輸出都會跳脫,惡意 banner 撐不壞表格、也注入不了腳本。
+- 只對你有授權的目標使用。
