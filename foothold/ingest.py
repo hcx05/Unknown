@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import bloodhound, e4l, nmap, nxc, potfile, users, web
+from . import bloodhound, e4l, nmap, nxc, potfile, responder, users, web
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -32,6 +32,8 @@ def detect(text: str) -> str | None:
         return "bloodhound"
     if potfile.looks_like(text):
         return "potfile"
+    if responder.looks_like(text):
+        return "responder"
     if "VALID USERNAME:" in text and users.parse_kerbrute(text):
         return "kerbrute"
     if nxc.parse(text) or users.parse_nxc(text):
@@ -120,6 +122,16 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         asrep, spn = users.tagged(eng, "asrep"), users.tagged(eng, "spn")
         return (f"bloodhound:帳號 {len(rows)}(新 {n})"
                 + (f" ｜ 不需預驗證 {len(asrep)}" if asrep else "") + (f" ｜ 有 SPN {len(spn)}" if spn else ""))
+    if kind == "responder":
+        st = responder.merge(eng, responder.parse(text))
+        for u in st["users"]:
+            eng.log(f"攔截到 {u} 的 NetNTLM 雜湊(Responder)", kind="milestone")
+        line = f"responder:新雜湊 {st['new']}" + (f"({', '.join(st['users'])})" if st["users"] else "")
+        if st["dup"]:
+            line += f" ｜ 同帳號重複 {st['dup']}"
+        if st["skipped_scope"]:
+            line += f" ｜ scope 外用戶端 {st['skipped_scope']}"
+        return line
     if kind == "potfile":
         st = potfile.merge(eng, potfile.parse(text))
         for u in st["users"]:
@@ -132,7 +144,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         n = users.merge(eng, users.parse_kerbrute(text), "kerbrute")
         eng.log(f"匯入 {name}(kerbrute):+{n} 帳號", kind="cmd")
         return f"kerbrute:新帳號 {n}"
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

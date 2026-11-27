@@ -5,7 +5,7 @@ from __future__ import annotations
 
 def all_note_refs() -> list[tuple[str, str]]:
     """[(owner, note path)] sorted by path, de-duplicated."""
-    from . import kb, local, observe, topology, web
+    from . import kb, local, observe, responder, topology, web
 
     refs: dict[str, str] = {}
     for owner, rel in kb.all_notes():
@@ -16,6 +16,7 @@ def all_note_refs() -> list[tuple[str, str]]:
         refs.setdefault(rel, "observe")
     for rel in sorted(local.notes()):
         refs.setdefault(rel, "local")
+    refs.setdefault(responder.CRACK_NOTE, "responder")
     refs.setdefault(topology.PIVOT_NOTE, "pivot")
     refs.setdefault(topology.REUSE_NOTE, "reuse")
     return sorted(((o, r) for r, o in refs.items()), key=lambda x: x[1])

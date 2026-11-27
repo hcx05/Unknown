@@ -150,6 +150,11 @@ def gaps(eng: Engagement) -> list[str]:
         g.append("偵測到 AD 相關服務但未設定網域:用 `foothold set domain <name>` 以解鎖 AD 檢查。")
     if eng.domain and not eng.users and not eng.creds and any(s.port == 88 for h in eng.hosts for s in h.services):
         g.append("還沒有使用者名單:匯入 kerbrute / NetExec `--users` 輸出或 `foothold users add …`,以解鎖 AS-REP 與噴灑檢查。")
+    from .responder import CRACK_NOTE, uncracked
+    pending = uncracked(eng)
+    if pending:
+        g.append(f"{len(pending)} 組攔截到的 NetNTLM 雜湊還沒破解({', '.join(pending[:3])}{'…' if len(pending) > 3 else ''}):"
+                 f"離線破解後把 potfile `import` 回來(見 {CRACK_NOTE})。")
     from .topology import gaps as topo_gaps
     g.extend(topo_gaps(eng))
     from .observe import observe

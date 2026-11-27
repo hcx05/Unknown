@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 Responder 輸出(主控台或 `logs/*NTLMv2*.txt`):每個帳號留第一筆 NetNTLMv1/v2 雜湊,scope 外的用戶端略過;`next` 提醒還沒破解的雜湊,potfile 匯入後自動結案。
 - `serve`:本機唯讀網頁看板(只綁回環位址、檢查 Host 防 DNS rebinding、只接受 GET、CSP、密碼一律遮蔽、自動刷新),適合放第二螢幕。
 - BloodHound `computers.json`(或 zip 內):名稱對到已知主機時補 OS、FQDN,標記 unconstrained-delegation / laps;`board`、`show` 顯示。
 - `import` 認得 enum4linux-ng JSON(`-oJ`):帳號、可列出的 share(依使用的帳號或匿名)、密碼政策;目標不在 scope 就略過。
