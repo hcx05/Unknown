@@ -53,3 +53,9 @@ def test_import_and_observe():
     titles = {o.title for o in observe.observe(eng)}
     assert any("可寫" in t for t in titles)
     assert "share 0" in ingest.ingest_text(eng, OLD, "again.txt")  # idempotent
+
+
+def test_control_chars_rejected():
+    text = OLD.replace("Dept Share", "Bad\x07Share")
+    names = [n for n, _, _ in smbmap.parse(text)[0]["shares"]]
+    assert "Bad\x07Share" not in names and "IPC$" in names

@@ -17,6 +17,7 @@ from .store import Engagement
 
 _HEAD = re.compile(r"IP:\s*(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})")
 _ROW = re.compile(r"^\s*(\S(?:[^\t]{0,78}?\S)?)\s*(?:\t|\s{2,})\s*(NO ACCESS|READ ONLY|WRITE ONLY|READ, WRITE)\b")
+_SAFE = re.compile(r"^[^\x00-\x1f\x7f]{1,80}$")  # share names end up in terminal output and reports
 _PERM = {"NO ACCESS": "", "READ ONLY": "READ", "WRITE ONLY": "WRITE", "READ, WRITE": "READ,WRITE"}
 
 
@@ -56,7 +57,7 @@ def parse(text: str) -> list[dict]:
         if not in_table or s.startswith("----"):
             continue
         rm = _ROW.match(line)
-        if rm:
+        if rm and _SAFE.match(rm.group(1)):
             cur["shares"].append((rm.group(1), _PERM[rm.group(2)], cur["who"]))
         elif not s:
             in_table = False
