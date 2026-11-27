@@ -42,7 +42,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 
 也可以 `foothold import -` 從 stdin 讀(例:`xclip -o | foothold import - --name snmpwalk_10.0.0.5`)。
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum / passwordspray / bruteuser、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
 
 ### 認得哪些輸出
 
@@ -52,6 +52,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | feroxbuster / gobuster dir / ffuf | 原始輸出;gobuster 加 `--url`;ffuf `-of json` | Web 路徑 → 路徑線索;ffuf 對 `Host: FUZZ…` 的 vhost 掃描、`gobuster vhost`(加 `--url`)→ 主機名(`foothold hosts` 產 /etc/hosts 行) |
 | NetExec / CrackMapExec | 主控台輸出存檔(`tee`) | 憑證與可用位置、Pwn3d!、主機名/網域/SMB 簽章、`--shares`、`--users`、`--pass-pol` |
 | kerbrute userenum | 主控台輸出 | 帳號名單 |
+| kerbrute passwordspray / bruteuser | 主控台輸出 | `VALID LOGIN` 記為密碼,標記在輸出裡的 KDC 上可用(kerberos) |
 | ldapsearch / windapsearch | LDIF 輸出存檔 | 帳號名單與 asrep/spn/停用/admincount/desc-pw 標記(由 userAccountControl、SPN、description 判斷) |
 | onesixtyone | 主控台輸出存檔 | 回應的 SNMP community(記在 161/udp;非預設字串視為秘密遮蔽),`observe` 提議 finding |
 | showmount | `showmount -e <IP>` 輸出存檔 | NFS 匯出清單(與 nmap nfs-showmount 同一處),對任意主機匯出會被 `observe` 提出 |

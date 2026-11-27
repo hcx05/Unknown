@@ -23,7 +23,7 @@ Foothold 是本機、離線、不執行任何指令的進度看板。它記錄�
 foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
 foothold question import q.txt         # HTB Academy:貼上題目區 → Q1、Q2…;答案用 flag Q1 <答案>
 foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxbuster / gobuster(--url) / ffuf JSON / NetExec(含 --shares --users --pass-pol)
-                                       # / kerbrute / BloodHound users·computers(.json 或 zip) / enum4linux-ng -oJ / smbmap / smbclient -L(--url smb://IP) / rpcclient / ldapsearch LDIF
+                                       # / kerbrute(userenum、passwordspray) / BloodHound users·computers(.json 或 zip) / enum4linux-ng -oJ / smbmap / smbclient -L(--url smb://IP) / rpcclient / ldapsearch LDIF
                                        # / onesixtyone / snmpwalk(--url snmp://IP) / ssh-audit / showmount -e / dig axfr / smtp-user-enum / net user / net accounts / lookupsid·--rid-brute / GetADUsers / ldapdomaindump users.json / ffuf·gobuster vhost / gobuster dns / dnsenum
                                        # / Responder / Nuclei -jsonl / secretsdump / Kerberoast·AS-REP·IPMI 雜湊 / hashcat potfile
                                        # / WhatWeb / WPScan(文字或 JSON) / ODAT / Metasploit *_login / hydra(成功登入 → 已驗證憑證)

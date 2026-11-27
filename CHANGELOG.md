@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- kerbrute passwordspray / bruteuser 的 `VALID LOGIN` 記為憑證,標記在 KDC 上可用;也會提示網域。
 - 只打 `foothold` 不再報錯:沒有 engagement 時印快速上手,有的話印目前 engagement 與常用指令。
 - 匯入的輸出裡有 `HTB{…}` 之類像 flag 的字串時提示數量(不顯示值),已記錄的 flag 不重複提示。
 - `local` 把 grep 式的密碼命中(`/path:…password=…`)記成「檔案疑似含密碼」線索,只記路徑,指向 Credential-Hunting。
