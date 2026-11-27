@@ -139,3 +139,9 @@ def test_linux_file_clues():
 def test_normal_files_no_clues():
     ok = "-rw-r--r-- 1 root root 2380 Nov 20 10:00 /etc/passwd\n-rw-r----- 1 root shadow 1 Nov 20 10:00 /etc/shadow\n/usr/local/bin:/usr/bin:/bin\n"
     assert local.parse(ok) == []
+
+
+def test_passwd_lines_are_not_path():
+    passwd = "root:x:0:0:root:/root:/bin/bash\nhtb:x:1000:1000::/home/htb:/bin/bash\n"
+    assert not any(c.key == "path:dot" for c in local.parse(passwd))
+    assert any(c.key == "path:dot" for c in local.parse("PATH=/usr/bin::/bin\n"))

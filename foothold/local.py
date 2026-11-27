@@ -145,7 +145,9 @@ def _linux_files(text: str, lines: list[str], out: dict[str, Clue]) -> None:
         pm = _PATHVAR.match(s)
         if pm and "/" in pm.group(1):
             parts = pm.group(1).split(":")
-            if any(x in ("", ".") for x in parts):
+            real = [x for x in parts if x not in ("", ".")]
+            # every real element must be an absolute directory (rules out /etc/passwd lines)
+            if real and all(x.startswith("/") for x in real) and len(real) >= 2 and any(x in ("", ".") for x in parts):
                 out.setdefault("path:dot", Clue("path:dot", "PATH 含目前目錄(. 或空項目)", LINUX + "PATH-Hijacking.md"))
 
 
