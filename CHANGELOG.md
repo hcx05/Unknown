@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- impacket GetUserSPNs / GetNPUsers 沒加 `-request` 的帳號表也認得:帳號標 spn / asrep。
 - `question import <檔|->`:貼上 HTB Academy 題目區(認得 `+ 1 …` 行),自動編號 Q1、Q2…;`flag Q2 <答案>` 這種短標籤會對到完整題目。
 - `observe` 多認得 nmap 腳本結果:Rsync 匿名列模組、MySQL/MSSQL 空密碼、SMTP 開放轉寄、IPMI cipher 0、DNS zone transfer(各附修補建議)。
 - 服務對照補齊 Pentest-Note `03-Services/` 每一份筆記:Telnet、IMAP/POP3、R-Services、IPMI、Rsync,MSRPC 多一項 WMI;`observe` 對明文 Telnet、R-Services 提議 finding。

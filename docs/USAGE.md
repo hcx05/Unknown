@@ -57,7 +57,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | smbmap | 主控台輸出存檔(新舊版皆可) | share 與權限(guest/匿名/已認證),`-R` 的檔案清單略過 |
 | Responder | 主控台或 `logs/*NTLMv2*.txt` | 每個帳號一筆 NetNTLM 雜湊 |
 | secretsdump / hashdump | 主控台輸出存檔 | 帳號的 LM:NT 雜湊(略過機器帳號、空密碼) |
-| GetUserSPNs / GetNPUsers / NetExec `--kerberoasting` `--asreproast` | 雜湊檔或主控台輸出 | 每個帳號一筆 Kerberoast / AS-REP 雜湊(待破解) |
+| GetUserSPNs / GetNPUsers / NetExec `--kerberoasting` `--asreproast` | 雜湊檔或主控台輸出 | 每個帳號一筆 Kerberoast / AS-REP 雜湊(待破解);只有帳號表時標 spn / asrep |
 | hashcat | potfile 或 `--show` 輸出 | 破解出的密碼對回帳號(NT、Kerberoast、AS-REP、NetNTLMv2) |
 | Nuclei | `-jsonl` | 結果掛到服務,`observe` 提議 finding |
 | 本機列舉 / LinPEAS / WinPEAS | 存成文字檔後用 `local <IP> <檔>` | 提權線索 |
