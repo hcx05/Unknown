@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 Metasploit ipmi_dumphashes:RAKP 雜湊記為待破解憑證、預設密碼命中記為密碼;hashcat 7300 的 potfile 會對回;`observe` 提議「IPMI 2.0 RAKP 雜湊可被取得」。
 - `import` 認得 smtp-user-enum 的 `<IP>: <user> exists`:帳號名單(只收 scope 內主機的結果)。
 - `import` 認得 `showmount -e`(NFS 匯出)與 `dig axfr`(A 紀錄補主機名、列出 scope 內還沒掃的 IP、DNS 伺服器標記允許 zone transfer;不會因 DNS 結果自動新增主機)。
 - `import` 認得 onesixtyone:回應的 SNMP community 記到 161/udp(sysDescr 不存;非預設字串在 `show`/`observe` 遮蔽),`observe` 提議「SNMP community 字串可被猜中」。
