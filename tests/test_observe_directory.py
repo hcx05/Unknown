@@ -29,3 +29,17 @@ def test_good_policy_no_findings():
     eng = Engagement(name="g", scope=["10.0.0.0/24"])
     eng.policy = {"lockout_threshold": 5, "min_length": 12}
     assert observe.observe(eng) == []
+
+
+def test_cracked_and_llmnr_findings():
+    from foothold import ingest, observe, store
+    from tests.test_responder import H3
+    from tests.test_roast import GETUSERSPNS, TGS
+    eng = store.Engagement(name="c", scope=["10.0.0.0/24"], domain="inlanefreight.local")
+    ingest.ingest_text(eng, GETUSERSPNS, "spns.txt")
+    ingest.ingest_text(eng, TGS + ":Summer2026!\n", "pot")
+    ingest.ingest_text(eng, H3 + "\n", "SMB-NTLMv2-SSP-10.0.0.8.txt")
+    obs = {o.title: o for o in observe.observe(eng)}
+    assert "sqlsvc" in obs["服務帳號弱密碼(Kerberoast 可離線破解)"].detail
+    assert "Summer" not in obs["服務帳號弱密碼(Kerberoast 可離線破解)"].detail
+    assert "網路啟用 LLMNR/NBT-NS(可被毒化)" in obs

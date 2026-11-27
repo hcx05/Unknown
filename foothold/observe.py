@@ -37,10 +37,23 @@ NOTES = (
     "03-Services/SMTP.md",
     "03-Services/IPMI.md",
     "03-Services/DNS.md",
+    "07-Active-Directory/Credential-Attacks/NTLM/Relay-Attacks/LLMNR-NBT-NS-Poisoning-Linux.md",
+    "07-Active-Directory/Credential-Attacks/Kerberos/Roasting/Kerberoasting-from-Linux.md",
+    "08-Password-Attacks/Hashcat-and-CeWL.md",
 )
 
 POLICY_NOTE = "07-Active-Directory/Credential-Attacks/Default-Password-Policy.md"
 DESC_NOTE = "07-Active-Directory/Enumeration/Credentialed-Enumeration-Linux.md"
+LLMNR_NOTE = "07-Active-Directory/Credential-Attacks/NTLM/Relay-Attacks/LLMNR-NBT-NS-Poisoning-Linux.md"
+# (potfile kind, title, severity, note, detail prefix) for cracked results
+CRACKED_RULES = (
+    ("kerberoast", "服務帳號弱密碼(Kerberoast 可離線破解)", "high",
+     "07-Active-Directory/Credential-Attacks/Kerberos/Roasting/Kerberoasting-from-Linux.md", "TGS 雜湊破解出明文的服務帳號"),
+    ("asrep", "不需預驗證的帳號使用弱密碼", "high",
+     "07-Active-Directory/Credential-Attacks/Kerberos/Kerberos-Attacks.md", "AS-REP 雜湊破解出明文的帳號"),
+    ("netntlmv2", "使用者弱密碼(NetNTLMv2 可離線破解)", "medium",
+     "08-Password-Attacks/Hashcat-and-CeWL.md", "攔截到的 NetNTLMv2 破解出明文的帳號"),
+)
 ASREP_NOTE = "07-Active-Directory/Credential-Attacks/Kerberos/Kerberos-Attacks.md"
 
 DEFAULT_SHARES = {"ipc$", "netlogon", "sysvol", "print$", "admin$", "c$"}
@@ -97,6 +110,18 @@ def _directory(eng: Engagement) -> list[Observation]:
             key="domain|desc-password", kind="finding", host=dc, title="帳號描述欄疑似含密碼", severity="high",
             detail="帳號描述看起來寫著密碼:" + "、".join(descpw[:10]) + ("…" if len(descpw) > 10 else "") + "(描述欄任何網域使用者都讀得到;內容未存,請回原始輸出確認)",
             note=DESC_NOTE,
+        ))
+    for kind, title, sev, note, why in CRACKED_RULES:
+        who = sorted({c.user for c in eng.creds if c.kind == "password" and c.source == f"cracked ({kind})"})
+        if who:
+            out.append(Observation(
+                key=f"domain|cracked-{kind}", kind="finding", host=dc, title=title, severity=sev,
+                detail=f"{why}:" + "、".join(who[:10]) + ("…" if len(who) > 10 else ""), note=note,
+            ))
+    if any(c.kind.startswith("netntlm") and c.source.startswith("responder") for c in eng.creds):
+        out.append(Observation(
+            key="domain|llmnr", kind="finding", host=dc, title="網路啟用 LLMNR/NBT-NS(可被毒化)", severity="medium",
+            detail="Responder 攔截到 NetNTLM 雜湊,表示用戶端會回應 LLMNR/NBT-NS 名稱查詢", note=LLMNR_NOTE,
         ))
     pol = eng.policy or {}
     if pol.get("lockout_threshold") == 0:
