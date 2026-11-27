@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | nuclei | enum4linux-ng | bloodhound | hashdump | potfile | roast |
-  responder | ldif | smbmap | ipmi | axfr | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | kerbrute | nxc | web | None
+  responder | ldif | smbmap | msf-login | ipmi | axfr | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | kerbrute | nxc | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from . import bloodhound, dns, e4l, hashdump, ipmi, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, users, web
+from . import bloodhound, dns, e4l, hashdump, ipmi, msf, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, users, web
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -47,6 +47,8 @@ def detect(text: str) -> str | None:
         return "ldif"
     if smbmap.looks_like(text):
         return "smbmap"
+    if msf.looks_like(text):
+        return "msf-login"
     if ipmi.looks_like(text):
         return "ipmi"
     if dns.looks_like(text):
@@ -265,6 +267,13 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         counts = {t: sum(1 for _, tags in rows if t in tags and "disabled" not in tags) for t in ("asrep", "spn", "desc-pw")}
         extra = "".join(f" ｜ {label} {counts[t]}" for t, label in (("asrep", "不需預驗證"), ("spn", "有 SPN"), ("desc-pw", "⚠️ 描述疑似含密碼")) if counts[t])
         return f"ldap:帳號 {len(rows)}(新 {n})" + extra
+    if kind == "msf-login":
+        st = msf.merge(eng, msf.parse(text))
+        eng.log(f"匯入 {name}(Metasploit login):+{st['new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
+        line = f"metasploit login:新憑證 {st['new']} ｜ 可用標記 {st['valid_marks']}"
+        if st["skipped_scope"]:
+            line += f" ｜ 略過 scope 外 {st['skipped_scope']}"
+        return line
     if kind == "ipmi":
         st = ipmi.merge(eng, ipmi.parse(text))
         eng.log(f"匯入 {name}(IPMI):+{st['hashes']} 雜湊、+{st['passwords']} 密碼", kind="cmd")
@@ -308,7 +317,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         rows = users.parse_smtp_enum(text)
         inside = [u for ip, u in rows if eng.in_scope(ip)]
         n = users.merge(eng, inside, "smtp-user-enum")
-        eng.log(f"匯入 {name}(smtp-user-enum、Metasploit ipmi_dumphashes):+{n} 帳號", kind="cmd")
+        eng.log(f"匯入 {name}(smtp-user-enum、Metasploit ipmi_dumphashes / *_login):+{n} 帳號", kind="cmd")
         line = f"smtp-user-enum:帳號 {len(inside)}(新 {n})"
         if len(inside) < len(rows):
             line += f" ｜ 略過 scope 外 {len(rows) - len(inside)}"
