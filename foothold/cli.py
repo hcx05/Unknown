@@ -103,22 +103,47 @@ def cmd_set(a) -> int:
 
 
 def cmd_import(a) -> int:
+    """Auto-detecting import: nmap, feroxbuster/gobuster/ffuf, NetExec."""
+    from . import ingest
     eng = _resolve(a.engagement)
     path = Path(a.file)
     if not path.exists():
         return _err(f"找不到檔案 {path}")
     try:
-        hosts = nmap.parse_file(path)
-    except Exception as e:  # noqa: BLE001 - surface parse errors to the user
-        return _err(f"解析失敗:{e}")
-    stats = nmap.merge(eng, hosts)
-    eng.log(f"匯入 {path.name}:+{stats['hosts_new']} 主機 / +{stats['services_new']} 服務", kind="cmd")
+        line = ingest.ingest_file(eng, path, base_url=getattr(a, "url", None))
+    except (ValueError, SyntaxError) as e:
+        return _err(f"{path.name}:{e}")
     save(eng)
-    print(f"✓ 匯入 {path.name}")
-    print(f"  新主機 {stats['hosts_new']} ｜ 新服務 {stats['services_new']} ｜ 更新 {stats['services_updated']}")
-    if stats["out_of_scope"]:
-        print(f"  ⚠️ 略過 scope 外主機:{', '.join(stats['out_of_scope'])}")
+    print(f"✓ 匯入 {path.name} — {line}")
     return 0
+
+
+def cmd_watch(a) -> int:
+    """Poll a folder and import new/changed tool output. Never runs any tool."""
+    import time
+    from . import ingest
+    folder = Path(a.dir)
+    if not folder.is_dir():
+        return _err(f"不是資料夾:{folder}")
+    name = a.engagement or get_current()
+    if not name:
+        return _err("沒有選定的 engagement。")
+    if not a.once:
+        print(f"監看 {folder}(每 {a.interval}s,Ctrl-C 結束)— 只讀檔,不執行任何工具")
+    try:
+        while True:
+            eng = load(name)
+            results = ingest.scan_dir(eng, folder)
+            if results:
+                save(eng)
+                for p, line in results:
+                    print(f"{'·' if line.startswith('skip') else '✓'} {p.name} — {line}")
+            if a.once:
+                return 0
+            time.sleep(a.interval)
+    except KeyboardInterrupt:
+        print()
+        return 0
 
 
 def cmd_import_web(a) -> int:
@@ -474,7 +499,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("set", help="設定 domain/attacker_ip/platform")
     sp.add_argument("field"); sp.add_argument("value"); sp.set_defaults(func=cmd_set)
 
-    sp = sub.add_parser("import", help="匯入 nmap XML/greppable 結果"); sp.add_argument("file"); sp.set_defaults(func=cmd_import)
+    sp = sub.add_parser("import", help="匯入工具輸出(自動辨識 nmap / feroxbuster / gobuster / ffuf / NetExec)")
+    sp.add_argument("file"); sp.add_argument("--url", help="gobuster 需要:掃描的 base URL"); sp.set_defaults(func=cmd_import)
+
+    sp = sub.add_parser("watch", help="監看資料夾,新檔自動匯入(只讀檔,不執行工具)")
+    sp.add_argument("dir"); sp.add_argument("--interval", type=float, default=5.0)
+    sp.add_argument("--once", action="store_true", help="掃一次就結束"); sp.set_defaults(func=cmd_watch)
 
     sp = sub.add_parser("import-web", help="匯入 feroxbuster / gobuster dir / ffuf JSON 結果")
     sp.add_argument("file"); sp.add_argument("--url", help="gobuster 需要:掃描的 base URL"); sp.set_defaults(func=cmd_import_web)

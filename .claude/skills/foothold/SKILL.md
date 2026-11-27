@@ -21,11 +21,10 @@ Foothold 是本機、離線、不執行任何指令的進度看板。它記錄�
 
 ```bash
 foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
-foothold import scan.xml               # nmap -oX(或 -oG)
+foothold import scan.xml               # 自動辨識:nmap / feroxbuster / gobuster(--url) / ffuf JSON / NetExec
+foothold watch ./scans                 # 監看資料夾,新檔自動匯入
 foothold observe                       # 從 NSE 輸出找設定問題與情報,確認後 --accept N
 foothold next                          # 依主機→階段分組的下一步,附 done 參數
-foothold import-web ferox.txt          # feroxbuster / gobuster dir(--url) / ffuf JSON
-foothold import-nxc nxc.log            # NetExec:成功登入→憑證+可用標記
 foothold set domain inlanefreight.local
 foothold cred svc_sql 'Pass123'        # 手動記憑證
 foothold cred-valid 1 10.10.10.5 smb   # 記錄憑證在哪可用
@@ -42,7 +41,7 @@ foothold notes                         # 檢查建議指向的筆記都存在
 
 ## 當助手怎麼用
 
-- 使用者貼掃描結果 → 存檔後 `import` / `import-web` / `import-nxc`,接著 `observe` 與 `next`,用繁體中文先講結論,再逐條解釋並帶出筆記路徑。
+- 使用者貼掃描結果 → 存檔後 `import`(自動辨識),接著 `observe` 與 `next`,用繁體中文先講結論,再逐條解釋並帶出筆記路徑。
 - 「下一步」→ `next`;做完一項就 `done`。
 - 給了帳密或 flag → `cred` / `flag`,驗證可用就 `cred-valid`,再重跑 `next`(通常會解鎖帶憑證的建議)。
 - 要報告 → `report`(md 或 html)或 `export`(Obsidian)。

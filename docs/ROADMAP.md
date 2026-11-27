@@ -26,11 +26,16 @@
 - [x] 可安裝 0.2.0:`pipx install .`、XDG 資料目錄、CHANGELOG、skill 全指令。(2026-11-28)
 - [x] `observe` 規則擴充:SNMP 預設 community、Redis/MongoDB 未認證、NFS 任意主機匯出、HTTP 危險方法(規則表 `SIMPLE_RULES`,好加新規則)。匿名 LDAP rootDSE 在 AD 屬正常行為,刻意不報。(2026-11-28)
 - [x] 網段與樞紐:`pivot add <host> <CIDR> --via`(主機與網段都必須在 scope 內)、依網段分組、內網尚無主機時提醒;憑證重用建議(已驗證憑證在其他同類服務主機還沒試過)與 `cred-valid --failed`;board/報告/HTML/Obsidian 都有對應區塊;筆記參照集中在 `links.py`(32/32 存在)。(2026-11-28)
+- [x] 統一 `import`(依內容自動辨識五種格式)與 `watch <dir>`(sha256 指紋去重、寫到一半的檔下次重試、50MB 上限)。(2026-11-28)
 
 ## 待辦(依價值排序)
 
-- [ ] `foothold watch <scan-dir>`:監看資料夾,新 nmap 檔自動 import(仍不主動掃描)。
 
+
+- [ ] `writeup`:依 HTB-Academy writeup 版型產生骨架(答案表、背景、偵察、各步驟、flag 遮蔽),交給 Claude skill 補敘事。
+- [ ] 存檔前自動備份 + `undo`(保留最近 N 版)。
+- [ ] 考試模式計時(OSCP 類):截止時間、board 顯示剩餘時間、時間線相對時間。
+- [ ] bash/zsh 補全。
 
 ## 不做
 

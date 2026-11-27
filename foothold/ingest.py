@@ -1,0 +1,121 @@
+"""One entry point for every supported tool output, plus folder watching.
+
+detect() looks at the content (not the filename) and returns one of:
+  nmap | web | nxc | None
+ingest_file() imports a file into the engagement and returns a summary line.
+Files are only read; nothing is executed or fetched.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from . import nmap, nxc, web
+from .store import Engagement
+
+MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
+
+
+def detect(text: str) -> str | None:
+    head = text.lstrip()[:400]
+    if head.startswith("<?xml") or "<nmaprun" in head:
+        return "nmap"
+    if "Ports:" in text and "Host:" in text:
+        return "nmap"
+    if nxc.parse(text):
+        return "nxc"
+    if head.startswith("{"):
+        try:
+            if "results" in json.loads(text):
+                return "web"
+        except ValueError:
+            return None
+    if web.parse_ferox(text):
+        return "web"
+    if any(web._GOBUSTER.match(l.strip()) for l in text.splitlines()[:200]):
+        return "web"
+    return None
+
+
+def read_text(path: Path) -> str:
+    if path.stat().st_size > MAX_BYTES:
+        raise ValueError(f"{path.name} 超過 {MAX_BYTES // 1024 // 1024} MB,不匯入")
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = None) -> str:
+    kind = detect(text)
+    if kind == "nmap":
+        hosts = nmap.parse_xml(text) if text.lstrip().startswith("<") else nmap.parse_greppable(text)
+        st = nmap.merge(eng, hosts)
+        eng.log(f"匯入 {name}(nmap):+{st['hosts_new']} 主機 / +{st['services_new']} 服務", kind="cmd")
+        line = f"nmap:新主機 {st['hosts_new']} ｜ 新服務 {st['services_new']} ｜ 更新 {st['services_updated']}"
+        if st["out_of_scope"]:
+            line += f" ｜ 略過 scope 外 {len(st['out_of_scope'])}"
+        return line
+    if kind == "web":
+        fmt, hits = web.parse(text, base=base_url)
+        st = web.merge(eng, hits)
+        eng.log(f"匯入 {name}({fmt}):+{st['added']} 路徑", kind="cmd")
+        line = f"{fmt}:新增 {st['added']} 條路徑"
+        if st["skipped_scope"]:
+            line += f" ｜ 略過 scope 外 {st['skipped_scope']}"
+        if st["unknown_host"]:
+            line += f" ｜ 找不到主機/服務:{', '.join(st['unknown_host'])}"
+        return line
+    if kind == "nxc":
+        st = nxc.merge(eng, nxc.parse(text))
+        eng.log(f"匯入 {name}(netexec):+{st['creds_new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
+        for who in st["admin"]:
+            eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")
+        line = f"netexec:新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 資訊 {st['facts']}"
+        if st["admin"]:
+            line += f" ｜ ★ 管理員 {', '.join(st['admin'])}"
+        if st["out_of_scope"]:
+            line += f" ｜ 略過 scope 外 {len(st['out_of_scope'])}"
+        return line
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG、feroxbuster、gobuster dir、ffuf JSON、NetExec)")
+
+
+def ingest_file(eng: Engagement, path: Path, base_url: str | None = None) -> str:
+    return ingest_text(eng, read_text(path), path.name, base_url)
+
+
+def fingerprint(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def scan_dir(eng: Engagement, folder: Path) -> list[tuple[Path, str]]:
+    """Import every new/changed recognised file in folder (non-recursive).
+
+    Seen fingerprints live in eng.ingested so re-runs are cheap and idempotent.
+    Returns [(path, summary or 'skip: reason')].
+    """
+    out = []
+    for p in sorted(folder.iterdir()):
+        if not p.is_file() or p.name.startswith("."):
+            continue
+        try:
+            fp = fingerprint(p)
+        except OSError as e:
+            out.append((p, f"skip: {e}"))
+            continue
+        if eng.ingested.get(str(p.resolve())) == fp:
+            continue
+        try:
+            text = read_text(p)
+            if detect(text) is None:
+                eng.ingested[str(p.resolve())] = fp  # remember, don't retry every tick
+                continue
+            out.append((p, ingest_text(eng, text, p.name)))
+            eng.ingested[str(p.resolve())] = fp
+        except (ValueError, SyntaxError) as e:  # XML ParseError is a SyntaxError
+            # e.g. gobuster without base URL, or file still being written: retry next time
+            out.append((p, f"skip: {e}"))
+    return out
