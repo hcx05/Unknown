@@ -50,9 +50,13 @@
 - [x] hashcat potfile 匯入:破解結果對回帳號(只做記錄,不破解)。(2026-11-28)
 - [x] 使用者名單解鎖 AS-REP/噴灑檢查;新增密碼政策檢查項。(2026-11-28)
 - [x] BloodHound users.json:帳號與 asrep/spn/disabled/admincount 標記,`next` 引用。(2026-11-28)
+- [x] 密碼政策(NetExec `--pass-pol`):鎖定門檻等,`board`/`next` 顯示。(2026-11-28)
 
 ## 待辦(依價值排序)
 
+1. `board` 每台主機顯示本機線索數;帳號列顯示 asrep/spn 標記數。
+2. BloodHound `computers.json`:名稱對到已知主機時當主機名情報。
+3. enum4linux-ng JSON:使用者、share、密碼政策。
 
 ## 不做
 

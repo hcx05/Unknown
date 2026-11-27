@@ -81,12 +81,18 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
     if kind == "nxc":
         st = nxc.merge(eng, nxc.parse(text))
         st["users"], _ = users.merge_nxc(eng, users.parse_nxc(text))
+        pol = nxc.parse_policy(text)
+        if pol:
+            eng.policy.update(pol)
+            eng.log(f"密碼政策:{nxc.policy_line(eng.policy)}", kind="note")
         eng.log(f"匯入 {name}(netexec):+{st['creds_new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
         for who in st["admin"]:
             eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")
         line = f"netexec:新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 資訊 {st['facts']} ｜ share {st['shares']}"
         if st["users"]:
             line += f" ｜ 新帳號 {st['users']}"
+        if pol:
+            line += f" ｜ 密碼政策:{nxc.policy_line(eng.policy)}"
         if st["admin"]:
             line += f" ｜ ★ 管理員 {', '.join(st['admin'])}"
         if st["out_of_scope"]:

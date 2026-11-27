@@ -95,6 +95,49 @@ def shares(svc: Service) -> list[tuple[str, str, str]]:
     return out
 
 
+_POLICY = (
+    ("min_length", re.compile(r"Minimum password length:\s*(\d{1,3})\b")),
+    ("lockout_threshold", re.compile(r"(?:Account Lockout Threshold|Lockout threshold):\s*(\d{1,4}|None)\b", re.I)),
+    ("lockout_reset", re.compile(r"Reset Account Lockout Counter:\s*([0-9A-Za-z ]{1,40}?)\s*$", re.M)),
+    ("lockout_duration", re.compile(r"Locked Account Duration:\s*([0-9A-Za-z ]{1,40}?)\s*$", re.M)),
+    ("complexity", re.compile(r"Password Complexity Flags:\s*([01]{1,8})\b")),
+)
+
+
+def parse_policy(text: str) -> dict:
+    """Password-policy facts from `nxc smb --pass-pol` (or enum4linux) output."""
+    text = _ANSI.sub("", text)
+    out: dict = {}
+    for key, rx in _POLICY:
+        m = rx.search(text)
+        if not m:
+            continue
+        v = m.group(1).strip()
+        if key in ("min_length", "lockout_threshold"):
+            out[key] = 0 if v.lower() == "none" else int(v)
+        elif key == "complexity":
+            out[key] = v.endswith("1")
+        else:
+            out[key] = v
+    return out
+
+
+def policy_line(policy: dict) -> str:
+    if not policy:
+        return ""
+    parts = []
+    if "lockout_threshold" in policy:
+        th = policy["lockout_threshold"]
+        parts.append("無鎖定" if th == 0 else f"鎖定門檻 {th} 次")
+    if policy.get("lockout_reset"):
+        parts.append(f"{policy['lockout_reset']} 後重置")
+    if "min_length" in policy:
+        parts.append(f"最短 {policy['min_length']} 字")
+    if "complexity" in policy:
+        parts.append("需複雜度" if policy["complexity"] else "不需複雜度")
+    return "、".join(parts)
+
+
 def _split_cred(msg: str) -> tuple[str, str, str, bool] | None:
     """'corp.local\\user:secret (Pwn3d!)' -> (domain, user, secret, admin)."""
     admin = "(Pwn3d!)" in msg

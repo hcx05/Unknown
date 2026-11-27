@@ -220,6 +220,10 @@ def cmd_import_nxc(a) -> int:
         return _err("沒有可辨識的 NetExec/CrackMapExec 行")
     st = nxc.merge(eng, rows)
     st["users"], _ = users.merge_nxc(eng, urows)
+    pol = nxc.parse_policy(text)
+    if pol:
+        eng.policy.update(pol)
+        print(f"  密碼政策:{nxc.policy_line(eng.policy)}")
     eng.log(f"匯入 {path.name}(netexec):+{st['creds_new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
     for who in st["admin"]:
         eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")

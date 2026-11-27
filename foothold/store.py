@@ -135,6 +135,7 @@ class Engagement:
     timer: dict = field(default_factory=dict)  # {"started", "deadline"} ISO times
     questions: list = field(default_factory=list)  # ordered question labels; answers live in flags
     users: list = field(default_factory=list)      # [{"user", "source"}] account names, no secrets
+    policy: dict = field(default_factory=dict)     # domain password policy facts (lockout threshold, min length…)
     shell: list = field(default_factory=list)      # [{"at", "cmd", "host"}] in-scope commands from shell history
     created: str = field(default_factory=now_iso)
     schema: int = SCHEMA_VERSION

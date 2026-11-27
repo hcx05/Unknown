@@ -118,6 +118,9 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                     if names:
                         score += 3
                         text += f"  (BloodHound 標記:{', '.join(names[:3])}{'…' if len(names) > 3 else ''})"
+                if t.id in ("krb-policy", "krb-spray") and eng.policy:
+                    from .nxc import policy_line
+                    text += f"  (已知:{policy_line(eng.policy)})"
                 if t.id == "smb-shares" and svc.scripts.get("nxc-shares"):
                     n = len(svc.scripts["nxc-shares"].splitlines())
                     text += f"  (已匯入 {n} 個 share:foothold show {h.ip})"
