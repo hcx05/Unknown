@@ -146,6 +146,19 @@ def render(eng: Engagement, reveal: bool = False) -> str:
         if not reveal:
             H.append("<p class='meta'>密碼、雜湊與 flag 已遮蔽。</p>")
 
+    from .analysis import multi_host_creds, shared_secrets
+    shared = shared_secrets(eng)
+    multi = multi_host_creds(eng)
+    if shared or multi:
+        H.append("<h2>密碼重用與橫向</h2><div class='card'><ul>")
+        for grp in shared:
+            users = "、".join(_e(u) for u in grp["users"][:10])
+            H.append(f"<li>{grp['count']} 個帳號共用同一{_e(grp['kind'])}（<code>{_e(mask(grp['secret']))}</code>）：{users}</li>")
+        for m in multi:
+            hosts = ", ".join(f"<code>{_e(h)}</code>" for h in m["hosts"])
+            H.append(f"<li><code>{_e(m['who'])}</code>（#{m['id']}）在 {len(m['hosts'])} 台主機有效：{hosts}</li>")
+        H.append("</ul></div>")
+
     rows = eng.answers()
     if rows:
         title = "Flags" if not eng.questions else f"題目與 Flags({sum(1 for _, v in rows if v)}/{len(rows)})"

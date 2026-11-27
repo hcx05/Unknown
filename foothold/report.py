@@ -174,6 +174,22 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
             L.append(f"| {code(who)} | {', '.join(code(w) for w in where)} |")
         L.append("")
 
+    # password reuse / lateral movement (secrets stay masked)
+    from .analysis import multi_host_creds, shared_secrets
+    shared = shared_secrets(eng)
+    multi = multi_host_creds(eng)
+    if shared or multi:
+        L.append("## 密碼重用與橫向")
+        L.append("")
+        for grp in shared:
+            sample = mask(grp["secret"])
+            L.append(f"- {grp['count']} 個帳號共用同一{grp['kind']}（{code(sample)}）："
+                     + "、".join(cell(u) for u in grp["users"][:10]))
+        for m in multi:
+            L.append(f"- {code(m['who'])}（#{m['id']}）在 {len(m['hosts'])} 台主機有效："
+                     + ", ".join(code(h) for h in m["hosts"]))
+        L.append("")
+
     # flags
     rows = eng.answers()
     if rows:

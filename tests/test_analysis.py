@@ -50,3 +50,13 @@ def test_board_shows_reuse_masked():
     assert "密碼重用" in out
     assert "Fict-Reuse-1" not in out
     assert "2 帳號" in out
+
+
+def test_reports_include_reuse_masked():
+    from foothold import html_report, report
+    eng = _eng()
+    md = report.render(eng)
+    assert "密碼重用與橫向" in md and "Fict-Reuse-1" not in md
+    html = html_report.render(eng)
+    assert "密碼重用與橫向" in html and "Fict-Reuse-1" not in html
+    # reveal shows the matrix host but still a masked analysis sample? reveal shows plaintext in creds table only

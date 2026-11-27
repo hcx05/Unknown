@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Markdown 與 HTML 報告新增「密碼重用與橫向」區塊(秘密仍遮蔽),列出共用密碼的帳號與跨主機有效的憑證。
 - `next` 的密碼噴灑步驟會依鎖定政策算出安全頻率(門檻減一、每觀察視窗),避免鎖帳號;無鎖定時明說。只提示,不執行。
 - 匯入 NTDS/DCSync 網域雜湊庫時記為里程碑(網域淪陷),writeup 攻擊鏈與 board 最近事件會顯示。
 - hash dump 匯入會分辨來源:NTDS/DCSync 網域庫(`secretsdump-ntds`)、本機 SAM(`secretsdump-sam`)、一般(`secretsdump`),記在憑證的 source 欄並顯示於匯入摘要。
