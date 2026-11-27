@@ -41,6 +41,8 @@ def parse(text: str) -> list[tuple[str, str, str, str]]:
             m = rx.match(line)
             if m:
                 if kind == "nt":
+                    if re.fullmatch(r"[0-9a-fA-F]{32}", m.group(2)):
+                        break  # an LM:NT pair, not a cracked result
                     out.append((kind, m.group(1).lower(), "", _plain(m.group(2))))
                 elif _USER.match(m.group(1)):
                     out.append((kind, m.group(1), m.group(2), _plain(m.group(3))))

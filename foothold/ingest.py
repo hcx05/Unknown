@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import bloodhound, e4l, nmap, nuclei, nxc, potfile, responder, users, web
+from . import bloodhound, e4l, hashdump, nmap, nuclei, nxc, potfile, responder, users, web
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -32,6 +32,8 @@ def detect(text: str) -> str | None:
         return "enum4linux-ng"
     if users.looks_like_bloodhound(text):
         return "bloodhound"
+    if hashdump.looks_like(text):
+        return "hashdump"
     if potfile.looks_like(text):
         return "potfile"
     if responder.looks_like(text):
@@ -133,6 +135,15 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         asrep, spn = users.tagged(eng, "asrep"), users.tagged(eng, "spn")
         return (f"bloodhound:帳號 {len(rows)}(新 {n})"
                 + (f" ｜ 不需預驗證 {len(asrep)}" if asrep else "") + (f" ｜ 有 SPN {len(spn)}" if spn else ""))
+    if kind == "hashdump":
+        st = hashdump.merge(eng, hashdump.parse(text))
+        eng.log(f"匯入 {name}(hash dump):+{st['new']} 雜湊", kind="cmd")
+        line = f"hash dump:新雜湊 {st['new']}"
+        if st["machine"]:
+            line += f" ｜ 略過機器帳號 {st['machine']}"
+        if st["empty"]:
+            line += f" ｜ 空密碼/停用 {st['empty']}"
+        return line
     if kind == "responder":
         st = responder.merge(eng, responder.parse(text))
         for u in st["users"]:
@@ -155,7 +166,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         n = users.merge(eng, users.parse_kerbrute(text), "kerbrute")
         eng.log(f"匯入 {name}(kerbrute):+{n} 帳號", kind="cmd")
         return f"kerbrute:新帳號 {n}"
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

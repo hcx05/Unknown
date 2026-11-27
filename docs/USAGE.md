@@ -53,6 +53,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | BloodHound | `users.json` / `computers.json` 或整個 zip | 帳號與 asrep/spn/停用標記;已知主機的 OS、FQDN、無限制委派 |
 | enum4linux-ng | `-oJ` | 帳號、可列出的 share、密碼政策 |
 | Responder | 主控台或 `logs/*NTLMv2*.txt` | 每個帳號一筆 NetNTLM 雜湊 |
+| secretsdump / hashdump | 主控台輸出存檔 | 帳號的 LM:NT 雜湊(略過機器帳號、空密碼) |
 | hashcat | potfile 或 `--show` 輸出 | 破解出的密碼對回帳號(NT、Kerberoast、AS-REP、NetNTLMv2) |
 | Nuclei | `-jsonl` | 結果掛到服務,`observe` 提議 finding |
 | 本機列舉 | 存成文字檔後用 `local <IP> <檔>` | 提權線索 |

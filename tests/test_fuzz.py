@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from foothold import bloodhound, e4l, ingest, local, nmap, nuclei, nxc, potfile, responder, shell, users, web
+from foothold import bloodhound, e4l, hashdump, ingest, local, nmap, nuclei, nxc, potfile, responder, shell, users, web
 from foothold.store import Engagement
 
 from .conftest import NMAP_GREP, NMAP_XML
@@ -67,7 +67,7 @@ def test_ingest_survives_garbage():
 
 LINE_PARSERS = [nxc.parse_policy, nmap.parse_normal, nmap.parse_greppable, nxc.parse, users.parse_nxc, users.parse_kerbrute,
                 shell.parse, local.parse, web.parse_ferox, lambda t: web.parse_gobuster(t, "http://10.0.0.1"),
-                potfile.parse, responder.parse]
+                potfile.parse, responder.parse, hashdump.parse]
 
 
 @pytest.mark.parametrize("parser", LINE_PARSERS)

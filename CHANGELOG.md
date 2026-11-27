@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `import` 認得 secretsdump / hashdump 行(`user:rid:lm:nt:::`):記為雜湊憑證(略過機器帳號與空密碼),之後 potfile 會對回;potfile 不再把 LM:NT 配對誤當破解結果。
+
 ## 0.5.0 — 2026-11-28
 
 - `local` 多認得:root cron 的 tar 萬用字元與非系統腳本、可寫 /etc/passwd、可讀 /etc/shadow、可寫 systemd 單元、root 的 tmux 共用 socket、PATH 含目前目錄;各自指向 05-Privilege-Escalation/Linux 對應筆記。
