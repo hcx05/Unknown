@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from foothold import bloodhound, e4l, hashdump, ingest, local, nmap, nuclei, nxc, potfile, responder, shell, users, web
+from foothold import bloodhound, e4l, hashdump, ingest, local, nmap, nuclei, nxc, potfile, responder, roast, shell, users, web
 from foothold.store import Engagement
 
 from .conftest import NMAP_GREP, NMAP_XML
@@ -14,7 +14,8 @@ SEEDS = [NMAP_XML, NMAP_GREP, "Nmap scan report for 10.0.0.1\n80/tcp open http\n
          "SMB 10.0.0.1 445 DC [+] a\\b:c (Pwn3d!)\nSMB 10.0.0.1 445 DC Share READ,WRITE",
          ": 1700000000:0;nmap 10.0.0.1\n#1700000000\nls", "200 GET 1l 1w 1c http://10.0.0.1/a",
          "/a (Status: 200) [Size: 1]", '{"results": [{"url": "http://10.0.0.1:99999/", "status": "x"}]}',
-         "uid=0(root) groups=0(root),998(docker)\nSeDebugPrivilege x Enabled"]
+         "uid=0(root) groups=0(root),998(docker)\nSeDebugPrivilege x Enabled",
+         "$krb5tgs$23$*svc$LAB.LOCAL$LAB.LOCAL/svc*$" + "a1" * 8 + "$" + "b2" * 20 + "\n$krb5asrep$23$u@LAB:" + "c3" * 8 + "$" + "d4" * 20]
 ALPHABET = "abc ABC 0123456789 .:/\\|()[]{}<>=,;'\"`\t\n-_+*#!$%&?@~^\x00\x1bé中"
 
 
@@ -67,7 +68,7 @@ def test_ingest_survives_garbage():
 
 LINE_PARSERS = [nxc.parse_policy, nmap.parse_normal, nmap.parse_greppable, nxc.parse, users.parse_nxc, users.parse_kerbrute,
                 shell.parse, local.parse, web.parse_ferox, lambda t: web.parse_gobuster(t, "http://10.0.0.1"),
-                potfile.parse, responder.parse, hashdump.parse]
+                potfile.parse, responder.parse, hashdump.parse, roast.parse]
 
 
 @pytest.mark.parametrize("parser", LINE_PARSERS)
