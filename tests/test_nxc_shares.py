@@ -75,3 +75,13 @@ def test_next_mentions_imported_shares_and_tags_once(home):
     sug = [s for s in advisor.suggest(eng, include_blocked=True) if s.host == "10.0.0.5"]
     assert any("已匯入" in s.text and s.topic_id == "smb-shares" for s in sug)
     assert sum("〔題目" in s.text for s in sug) == 1
+
+
+def test_user_description_with_read_is_not_a_share(home):
+    log = (
+        "SMB 10.0.0.5 445 DC01 [+] lab.local\\jjones:x\n"
+        "SMB 10.0.0.5 445 DC01 -Username-   -Last PW Set-   -BadPW- -Description-\n"
+        "SMB 10.0.0.5 445 DC01 svc_ro       2026-01-01 10:00:00 0   READ only account\n"
+        "SMB 10.0.0.5 445 DC01 Lonely READ\n"
+    )
+    assert not [r for r in nxc.parse(log) if r["mark"] == "S"]

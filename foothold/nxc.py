@@ -42,14 +42,19 @@ def _facts(msg: str) -> dict:
 
 def parse(text: str) -> list[dict]:
     rows = []
+    in_shares: set[str] = set()  # hosts whose share table is being printed
     for raw in text.splitlines():
         line = _ANSI.sub("", raw).strip()
         m = _LINE.match(line)
         if m:
             row = m.groupdict()
+            in_shares.discard(row["ip"])
         else:
             m = _ROW.match(line)
-            sm = _SHARE.match(m["msg"].strip()) if m else None
+            if m and re.match(r"^Share\s+Permissions\b", m["msg"].strip()):
+                in_shares.add(m["ip"])
+                continue
+            sm = _SHARE.match(m["msg"].strip()) if m and m["ip"] in in_shares else None
             if not sm or len(sm["share"]) > 80 or _CTRL.search(sm["share"]):
                 continue
             row = {**m.groupdict(), "mark": "S", "msg": f"{sm['share'].strip()}\t{sm['perm']}"}
