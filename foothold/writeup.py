@@ -10,6 +10,9 @@ author (or Claude via the skill) to fill. Flags and secrets masked by default.
 
 from __future__ import annotations
 
+import re
+
+from . import shell
 from .mdsafe import cell, code
 from .report import SEV_ORDER, mask
 from .store import Engagement, short_time
@@ -37,6 +40,27 @@ def _steps(eng: Engagement) -> list:
         if ev.kind in _STEP_KINDS and ev.text != "engagement 建立":
             steps.append(ev)
     return steps
+
+
+MAX_CMDS_PER_STEP = 20
+_SCANNER = re.compile(r"^(sudo\s+)?(nmap|rustscan|masscan|naabu)\b")
+
+
+def _cmd_block(eng: Engagement, cmds: list[dict], reveal: bool) -> list[str]:
+    if not cmds:
+        return ["```bash", "# 指令", "```"]
+    secrets = set()
+    if not reveal:
+        secrets = {c.secret for c in eng.creds if len(c.secret) >= 4} | {v for v in eng.flags.values() if len(v) >= 4}
+    body = []
+    for c in cmds[:MAX_CMDS_PER_STEP]:
+        text = c["cmd"]
+        for s in sorted(secrets, key=len, reverse=True):
+            text = text.replace(s, mask(s))
+        body.append(text.replace("```", "ˋˋˋ"))
+    if len(cmds) > MAX_CMDS_PER_STEP:
+        body.append(f"# …另 {len(cmds) - MAX_CMDS_PER_STEP} 條(foothold cmds)")
+    return ["```bash", *body, "```"]
 
 
 def render(eng: Engagement, reveal: bool = False) -> str:
@@ -70,8 +94,21 @@ def render(eng: Engagement, reveal: bool = False) -> str:
 
     L += ["## 0. 背景", "", "<!-- TODO: 這題在練什麼、前提條件、和前一題的差別 -->", ""]
 
+    steps = _steps(eng)
+    step_cmds = []
+    prev = None
+    for ev in steps:
+        step_cmds.append(shell.between(eng, prev, ev.at))
+        prev = ev.at
+    first_window = step_cmds[0] if steps else shell.between(eng, None, None)
+    recon_cmds = [c for c in first_window if _SCANNER.match(c["cmd"])]
+    if steps:
+        step_cmds[0] = [c for c in step_cmds[0] if c not in recon_cmds]
+
     # recon
     L += ["## 1. 偵察", ""]
+    if recon_cmds:
+        L += [*_cmd_block(eng, recon_cmds, reveal), ""]
     if eng.hosts:
         for h in sorted(eng.hosts, key=lambda x: x.ip):
             title = h.ip + (f"({cell(', '.join(h.hostnames))})" if h.hostnames else "")
@@ -84,9 +121,9 @@ def render(eng: Engagement, reveal: bool = False) -> str:
         L += ["<!-- TODO: 偵察結果 -->", ""]
 
     # steps from the timeline
-    steps = _steps(eng)
     for i, ev in enumerate(steps, start=2):
-        L += [f"## {i}. {cell(ev.text)}", "", f"<!-- {short_time(ev.at)} ・ TODO: 怎麼做到的、用了什麼、為什麼這樣判斷 -->", "", "```bash", "# 指令", "```", ""]
+        L += [f"## {i}. {cell(ev.text)}", "", f"<!-- {short_time(ev.at)} ・ TODO: 怎麼做到的、用了什麼、為什麼這樣判斷 -->", "",
+              *_cmd_block(eng, step_cmds[i - 2], reveal), ""]
 
     # findings
     fs = sorted(eng.findings, key=lambda x: SEV_ORDER.get(x.severity, 9))

@@ -45,6 +45,7 @@
 - [x] NetExec `--shares`:share 依登入帳號(或匿名)記到 SMB 服務,`show` 列出;`observe` 提議「SMB share 可寫」「SMB 匿名可讀 share」。(2026-11-28)
 - [x] `next` 依未答題目的關鍵字(SMB、Kerberoast、NFS…)把對應服務排前面並標〔題目:…〕。(2026-11-28)
 - [x] `users`:從 NetExec `--users`(新舊兩種表格)、kerbrute userenum 收集帳號名稱(不含密碼),`--plain` 一行一個;憑證的帳號一併列出。(2026-11-28)
+- [x] `cmds`:匯入 shell 歷史(zsh/bash/fish),只留 scope 內、有時間戳的指令;writeup 依里程碑切段填入,nmap 類歸偵察,已知密碼遮蔽。(2026-11-28)
 
 ## 待辦(依價值排序)
 

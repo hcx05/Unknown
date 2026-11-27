@@ -866,6 +866,42 @@ def cmd_stats(a) -> int:
     return 0
 
 
+def cmd_cmds(a) -> int:
+    from . import ingest, shell
+    from .report import mask
+    from .store import short_time
+    eng = _resolve(a.engagement)
+    if a.action == "import":
+        if not a.file:
+            return _err("用法:foothold cmds import ~/.zsh_history")
+        path = Path(a.file).expanduser()
+        if not path.exists():
+            return _err(f"找不到檔案 {path}")
+        st = shell.merge(eng, shell.parse(ingest.read_text(path)))
+        save(eng)
+        print(f"✓ 收進 {st['added']} 條與 scope 有關的指令(重複 {st['dup']},無關略過 {st['unrelated']})")
+        if st["untimed"]:
+            print(f"⚠️ {st['untimed']} 條相關指令沒有時間戳,沒收;zsh 開 `setopt EXTENDED_HISTORY`,bash 設 HISTTIMEFORMAT")
+        return 0
+    if a.action == "clear":
+        n = len(eng.shell)
+        eng.shell = []
+        save(eng)
+        print(f"✓ 清掉 {n} 條指令")
+        return 0
+    rows = [c for c in eng.shell if a.host in (None, c["host"])]
+    if not rows:
+        print("(沒有指令;`foothold cmds import ~/.zsh_history`)")
+        return 0
+    secrets = set() if a.reveal else {c.secret for c in eng.creds if len(c.secret) >= 4}
+    for c in rows[-a.limit:]:
+        text = c["cmd"]
+        for s in sorted(secrets, key=len, reverse=True):
+            text = text.replace(s, mask(s))
+        print(f"{short_time(c['at'])}  {c['host'] or '-':<15} {text}")
+    return 0
+
+
 def cmd_users(a) -> int:
     from . import users
     eng = _resolve(a.engagement)
@@ -1091,6 +1127,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("stats", help="跨所有 engagement 的學習統計(到第一組憑證/flag/管理員的耗時、常見服務與 finding)")
     sp.add_argument("--platform", help="只看某平台,例如 HTB"); sp.set_defaults(func=cmd_stats)
+
+    sp = sub.add_parser("cmds", help="shell 歷史:import <檔> 只收與 scope 有關且有時間戳的指令,writeup 會依步驟填入;clear 清空")
+    sp.add_argument("action", nargs="?", default="list", choices=["list", "import", "clear"])
+    sp.add_argument("file", nargs="?"); sp.add_argument("--host"); sp.add_argument("--limit", type=int, default=40)
+    sp.add_argument("--reveal", action="store_true", help="不遮蔽已知密碼")
+    sp.set_defaults(func=cmd_cmds)
 
     sp = sub.add_parser("users", help="收集到的帳號名稱:add <名稱…> / rm <名稱…> / (無參數)列出;--plain 一行一個")
     sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "rm"])

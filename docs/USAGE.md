@@ -98,6 +98,17 @@ foothold export ../Pentest-Note/Engagements   # Obsidian 資料夾,[[...]] 直�
 
 密碼、雜湊、flag **預設遮蔽**;要明文加 `--reveal`,而且別外流。
 
+writeup 的指令區塊可以自動帶入你真的打過的指令:
+
+```bash
+foothold cmds import ~/.zsh_history     # 只收「有時間戳、而且碰到 scope 內目標」的指令
+foothold writeup --out Blog.md          # 每個步驟填入它之前打的指令;nmap 類放到「偵察」
+```
+
+- zsh 要 `setopt EXTENDED_HISTORY`;bash 要設 `HISTTIMEFORMAT`(否則沒時間戳,不收);fish 直接支援。
+- 和目標無關的指令(`ls`、`cd`、其他 IP)不會進 engagement。
+- 指令裡出現的已知密碼/flag 在 writeup 與 `cmds` 列表預設遮蔽。
+
 讓 Claude 幫你補 writeup:在這個 repo 開 Claude Code,說「幫我把 Blog.md 的 TODO 補完」。`foothold` skill 會用 engagement 的事實補成你的寫法,不編造指令輸出。
 
 ## 7. 小工具
