@@ -77,6 +77,7 @@ foothold status
 | `export <dir> [--reveal]` | 匯出 Obsidian 資料夾;放進 Pentest-Note vault,`[[...]]` 直接連到你的筆記 |
 | `writeup [--out --reveal --force]` | 依 HTB-Academy writeup 版型產生骨架:答案表、偵察、由時間線里程碑生成的步驟、攻擊鏈、防禦(依 finding 自動帶修補建議);不覆蓋已存在檔案 |
 | `undo [--list]` | 還原上一次存檔前的狀態(每次有變動才自動快照,保留最近 20 版,可連續還原) |
+| `stats [--platform HTB]` | 跨所有 engagement 的學習統計:到第一組憑證/flag/管理員的中位耗時、最常見服務與 finding |
 | `timer [start --hours N\|stop]` | 考試模式計時;board/status/next 顯示剩餘時間,剩不到一成會提醒收尾 |
 | `status` | 摘要 |
 | `board [--live --interval 3]` | 一頁總覽:主機 × 服務進度條、網段、憑證可用矩陣;`--live` 定時重繪,適合 tmux 側欄 |

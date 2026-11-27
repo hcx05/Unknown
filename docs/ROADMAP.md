@@ -38,6 +38,7 @@
 - [x] CI(3.10–3.13)、nmap `-oN` 解析、`demo` 示範資料、`docs/USAGE.md` 教學。(2026-11-28)
 - [x] `rm`(連帶清理)/`edit-finding`/finding `--evidence`;NetBIOS 與 DNS 網域視為同一帳號(合併可用標記、與 log 順序無關、`set domain` 會回頭正規化)。(2026-11-28)
 - [x] `show <host>` 單機詳情與 `note --host`(Obsidian 主機頁顯示;舊 JSON 相容)。(2026-11-28)
+- [x] `stats`:跨 engagement 學習統計(由時間線算耗時)。(2026-11-28)
 
 ## 待辦(依價值排序)
 

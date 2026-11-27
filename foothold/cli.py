@@ -829,6 +829,34 @@ def cmd_show(a) -> int:
     return 0
 
 
+def cmd_stats(a) -> int:
+    from . import stats
+    engs = []
+    for n in list_names():
+        try:
+            engs.append(load(n))
+        except Exception:  # noqa: BLE001 - a broken file shouldn't hide the rest
+            print(f"⚠️ 略過讀不進來的 {n}(跑 foothold doctor)", file=sys.stderr)
+    if a.platform:
+        engs = [e for e in engs if a.platform.lower() in e.platform.lower()]
+    if not engs:
+        print("(沒有 engagement)")
+        return 0
+    s = stats.summary(engs)
+    print(f"engagement {s['engagements']} 場,拿到 flag 的 {s['with_flag']} 場")
+    print(f"中位耗時:第一組憑證 {stats.fmt(s['median_first_cred'])} ・ 第一個 flag {stats.fmt(s['median_first_flag'])} ・ 管理員 {stats.fmt(s['median_admin'])}")
+    print()
+    print(f"{'engagement':<24} {'平台':<12} {'主機':>4} {'服務':>4} {'→憑證':>7} {'→flag':>7} {'→admin':>7}")
+    for m in s["rows"]:
+        print(f"{m.name[:24]:<24} {m.platform[:12]:<12} {m.hosts:>4} {m.services:>4} "
+              f"{stats.fmt(m.to_first_cred):>7} {stats.fmt(m.to_first_flag):>7} {stats.fmt(m.to_admin):>7}")
+    if s["top_services"]:
+        print("\n最常見服務:" + "、".join(f"{k}×{v}" for k, v in s["top_services"]))
+    if s["top_findings"]:
+        print("最常見 finding:" + "、".join(f"{k}×{v}" for k, v in s["top_findings"]))
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -995,6 +1023,9 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument(f"--{f}")
     sp.add_argument("--severity", choices=["info", "low", "medium", "high", "critical"])
     sp.set_defaults(func=cmd_edit_finding)
+
+    sp = sub.add_parser("stats", help="跨所有 engagement 的學習統計(到第一組憑證/flag/管理員的耗時、常見服務與 finding)")
+    sp.add_argument("--platform", help="只看某平台,例如 HTB"); sp.set_defaults(func=cmd_stats)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p
