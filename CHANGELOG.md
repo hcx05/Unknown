@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- writeup 偵測到密碼重用時,學習重點會點出橫向破口,防禦段自動補上「各主機不同本機管理員密碼(LAPS)」。
 - `next` 的 Kerberoast/AS-REP 步驟顯示已取得雜湊的加密類型分佈(RC4 易破 / AES 較慢)。
 - `creds` 對 Kerberos roast 雜湊標出加密類型與破解難度(RC4 易破、AES 較慢),幫你決定先打哪個。
 - 拿下網域雜湊庫(NTDS/DCSync 里程碑)後,`next`/`board` 的提示轉為收 flag、寫報告、必要時 pass-the-hash,不再只催列舉。

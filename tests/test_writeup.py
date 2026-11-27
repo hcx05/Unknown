@@ -87,3 +87,14 @@ def test_learning_lists_notes_of_done_checks():
     learn = writeup.render(eng).split("## 學習重點", 1)[1].split("\n## ", 1)[0]
     line = [ln for ln in learn.splitlines() if ln.startswith("- 用到的筆記")][0]
     assert "`02-Web/CMS/README.md`" in line and line.index("SMB") < line.index("CMS")
+
+
+def test_writeup_notes_password_reuse(home):
+    from foothold import store, writeup
+    from foothold.store import Credential
+    eng = store.Engagement(name="w", scope=["10.0.0.0/24"])
+    eng.add_cred(Credential(user="a", secret="Fict-Reuse", valid_on=["10.0.0.5:smb"]))
+    eng.add_cred(Credential(user="b", secret="Fict-Reuse", valid_on=["10.0.0.6:smb"]))
+    out = writeup.render(eng)
+    assert "密碼重用:" in out and "Fict-Reuse" not in out
+    assert "LAPS" in out

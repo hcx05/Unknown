@@ -208,6 +208,16 @@ def render(eng: Engagement, reveal: bool = False) -> str:
         if c.source.startswith("cracked"):
             kind = c.source[c.source.find("(") + 1:-1] if "(" in c.source else "cracked"
             facts.append(f"- 破解取得 {code(c.user)} 的密碼({cell(kind)})")
+    from .analysis import multi_host_creds, shared_secrets
+    reuse_n = len(shared_secrets(eng))
+    multi = multi_host_creds(eng)
+    if reuse_n or multi:
+        bits = []
+        if reuse_n:
+            bits.append(f"{reuse_n} 組密碼/雜湊被多個帳號共用")
+        if multi:
+            bits.append(f"{len(multi)} 組憑證在多台主機通用")
+        facts.append("- 密碼重用:" + "、".join(bits) + ",是這次橫向移動的主要破口。")
     L += facts
     used = _notes_used(eng)
     if used:
@@ -219,6 +229,11 @@ def render(eng: Engagement, reveal: bool = False) -> str:
     for f in fs:
         line = REMEDIATION.get(f.title)
         if line and line not in seen:
+            seen.add(line)
+            L.append(f"- {line}")
+    if reuse_n or multi:
+        line = "各主機本機管理員使用不同密碼(如 LAPS),避免一組密碼或雜湊橫向打穿整個網域。"
+        if line not in seen:
             seen.add(line)
             L.append(f"- {line}")
     if not seen:
