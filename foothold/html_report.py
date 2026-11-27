@@ -10,7 +10,7 @@ from __future__ import annotations
 from html import escape
 
 from .advisor import gaps, suggest
-from .board import access_matrix, progress
+from .board import progress
 from .report import SEV_ORDER, mask
 from .store import Engagement, short_time
 

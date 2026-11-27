@@ -8,10 +8,13 @@ the tools yourself.
 from __future__ import annotations
 
 import argparse
+import ipaddress
+import json
+import re
 import sys
 from pathlib import Path
 
-from . import board, nmap, nxc, report, web
+from . import board, nxc, report, web
 from .advisor import gaps, suggest
 from .store import (
     Credential,
@@ -22,7 +25,26 @@ from .store import (
     load,
     save,
     set_current,
+    slugify,
 )
+
+_HOSTISH = re.compile(r"^(\*\.)?(?=.{1,253}$)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})*$")
+
+
+def _bad_scope(entries) -> list[str]:
+    """Entries that are neither a valid IP/CIDR nor a hostname / *.domain."""
+    bad = []
+    for e in entries:
+        if re.fullmatch(r"[0-9./:]+", e) or ("/" in e) or (":" in e):
+            try:
+                ipaddress.ip_network(e, strict=False)
+                continue
+            except ValueError:
+                bad.append(e)
+                continue
+        if not _HOSTISH.match(e) or re.fullmatch(r"[0-9.]+", e):
+            bad.append(e)
+    return bad
 
 PROG = "foothold"
 
@@ -43,8 +65,15 @@ def _resolve(name: str | None) -> Engagement:
 
 def cmd_new(a) -> int:
     name = a.name
-    if name in list_names():
-        return _err(f"engagement {name!r} 已存在。")
+    try:
+        slug = slugify(name)
+    except ValueError as e:
+        return _err(str(e))
+    if slug in list_names():
+        return _err(f"engagement {name!r} 已存在(資料夾 {slug});換個名字或先 `foothold archive {slug}`。")
+    bad = _bad_scope(a.scope or [])
+    if bad:
+        return _err(f"scope 格式錯誤:{', '.join(bad)}")
     eng = Engagement(name=name, platform=a.platform or "", domain=a.domain or "", attacker_ip=a.attacker_ip or "")
     if a.scope:
         eng.scope = list(a.scope)
@@ -58,7 +87,11 @@ def cmd_new(a) -> int:
 
 
 def cmd_use(a) -> int:
-    if a.name not in list_names():
+    try:
+        slug = slugify(a.name)
+    except ValueError as e:
+        return _err(str(e))
+    if slug not in list_names():
         return _err(f"找不到 engagement {a.name!r}。現有:{', '.join(list_names()) or '(無)'}")
     set_current(a.name)
     print(f"✓ 目前 engagement:{a.name}")
@@ -82,6 +115,9 @@ def cmd_list(a) -> int:
 def cmd_scope(a) -> int:
     eng = _resolve(a.engagement)
     if a.action == "add":
+        bad = _bad_scope(a.value)
+        if bad:
+            return _err(f"scope 格式錯誤:{', '.join(bad)}(接受 IP、CIDR、主機名、*.網域)")
         for entry in a.value:
             if entry not in eng.scope:
                 eng.scope.append(entry)
@@ -234,8 +270,21 @@ def cmd_note(a) -> int:
 
 def cmd_done(a) -> int:
     eng = _resolve(a.engagement)
+    from . import kb
     from .store import now_iso
-    key = f"{a.host}|{a.service}|{a.topic}"
+    h = eng.host(a.host)
+    if h is None:
+        return _err(f"沒有主機 {a.host}")
+    svc_key = a.service if "/" in a.service else f"{a.service}/tcp"
+    port, _, proto = svc_key.partition("/")
+    svc = h.service(int(port), proto) if port.isdigit() else None
+    if svc is None:
+        return _err(f"{a.host} 沒有服務 {svc_key};有:{', '.join(x.key for x in h.services) or '(無)'}")
+    pb = kb.for_service(svc.port, svc.name)
+    ids = [t.id for t in pb.topics] if pb else []
+    if a.topic not in ids:
+        return _err(f"{svc_key} 沒有檢查項 {a.topic!r};可用:{', '.join(ids) or '(無)'}")
+    key = f"{h.ip}|{svc.key}|{a.topic}"
     eng.done[key] = now_iso()
     save(eng)
     print(f"✓ 標記完成:{key}")
@@ -354,7 +403,12 @@ def cmd_cred_valid(a) -> int:
         return _err(f"沒有憑證 #{a.id}")
     if not eng.in_scope(a.host):
         return _err(f"{a.host} 不在 scope 內,不記錄。")
-    where = f"{a.host}:{a.service.lower()}"
+    host = a.host
+    for h in eng.hosts:  # normalise a known hostname to its IP so reuse hints line up
+        if host.lower() in (n.lower() for n in h.hostnames):
+            host = h.ip
+            break
+    where = f"{host}:{a.service.lower()}"
     if a.remove:
         cred.valid_on = [v for v in cred.valid_on if v != where]
         cred.invalid_on = [v for v in cred.invalid_on if v != where]
@@ -807,6 +861,8 @@ def main(argv: list[str] | None = None) -> int:
         return int(e.code or 0)
     except FileNotFoundError as e:
         return _err(str(e))
+    except (json.JSONDecodeError, TypeError, KeyError) as e:
+        return _err(f"engagement 檔讀不進來({type(e).__name__}: {e});`foothold undo` 可還原上一版,或跑 `foothold doctor`")
 
 
 if __name__ == "__main__":
