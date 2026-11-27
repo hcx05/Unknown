@@ -60,3 +60,12 @@ def test_cli_export(home, tmp_path, capsys):
     main(["new", "E", "--scope", "10.10.10.0/24"])
     assert main(["export", str(tmp_path / "vault")]) == 0
     assert (tmp_path / "vault/e/README.md").exists()
+
+
+def test_timeline_page_lists_users_and_masked_commands(home, tmp_path):
+    from foothold import demo, obsidian
+    eng = demo.build()
+    obsidian.export(eng, tmp_path)
+    text = (tmp_path / "demo-lab" / "timeline.md").read_text()
+    assert "## 帳號名稱" in text and "`sbrown`" in text
+    assert "--shares" in text and "Pass123" not in text

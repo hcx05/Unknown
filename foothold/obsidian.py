@@ -203,10 +203,21 @@ def _creds(eng: Engagement, reveal: bool) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
-def _timeline(eng: Engagement) -> str:
+def _timeline(eng: Engagement, reveal: bool = False) -> str:
     L = ["# 時間線", ""]
     for ev in eng.timeline:
         L.append(f"- `{short_time(ev.at)}` [{cell(ev.kind)}] {cell(ev.text)}")
+    if eng.users:
+        L += ["", "## 帳號名稱", ""]
+        L += [f"- {code(u['user'])} ({cell(u.get('source', ''))})" for u in eng.users]
+    if eng.shell:
+        secrets = set() if reveal else {c.secret for c in eng.creds if len(c.secret) >= 4}
+        L += ["", "## 指令(shell 歷史)", ""]
+        for c in eng.shell:
+            text = c["cmd"]
+            for s in sorted(secrets, key=len, reverse=True):
+                text = text.replace(s, mask(s))
+            L.append(f"- `{short_time(c['at'])}` {code(text.replace(chr(10), ' '))}")
     _footer(L)
     return "\n".join(L).rstrip() + "\n"
 
@@ -217,7 +228,7 @@ def export(eng: Engagement, out_dir: str | Path, reveal: bool = False) -> list[P
     files = {
         root / "README.md": _readme(eng),
         root / "creds.md": _creds(eng, reveal),
-        root / "timeline.md": _timeline(eng),
+        root / "timeline.md": _timeline(eng, reveal),
     }
     for h in eng.hosts:
         files[root / "hosts" / _host_file(h.ip)] = _host(eng, h, reveal)
