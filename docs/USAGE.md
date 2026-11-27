@@ -40,7 +40,7 @@ foothold watch ./scans          # 新檔/改過的檔自動匯入;寫到一半�
 foothold board --live           # 另一個 pane:看板自動刷新
 ```
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、rpcclient、ldapsearch LDIF、`net user`、onesixtyone、showmount、dig axfr。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、rpcclient、ldapsearch LDIF、`net user`、onesixtyone、showmount、dig axfr、smtp-user-enum。
 
 ### 認得哪些輸出
 
@@ -54,6 +54,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | onesixtyone | 主控台輸出存檔 | 回應的 SNMP community(記在 161/udp;非預設字串視為秘密遮蔽),`observe` 提議 finding |
 | showmount | `showmount -e <IP>` 輸出存檔 | NFS 匯出清單(與 nmap nfs-showmount 同一處),對任意主機匯出會被 `observe` 提出 |
 | dig | `dig axfr <zone> @<IP>` 輸出存檔 | A 紀錄替已知 scope 內主機補主機名、列出還沒掃過的 scope 內 IP;DNS 伺服器記為允許 zone transfer |
+| smtp-user-enum | 主控台輸出存檔 | 存在的帳號(scope 內主機) |
 | Windows `net user` | `net user /domain` 輸出存檔 | 帳號名單 |
 | rpcclient | `enumdomusers` / `querydispinfo` 輸出存檔 | 帳號名單;描述欄疑似寫著密碼的帳號標 `desc-pw`(描述內容不存) |
 | BloodHound | `users.json` / `computers.json` 或整個 zip | 帳號與 asrep/spn/停用標記;已知主機的 OS、FQDN、無限制委派 |
