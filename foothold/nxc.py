@@ -123,7 +123,9 @@ def shares(svc: Service) -> list[tuple[str, str, str]]:
 
 _POLICY = (
     ("min_length", re.compile(r"Minimum password length:\s*(\d{1,3})\b")),
-    ("lockout_threshold", re.compile(r"(?:Account Lockout Threshold|Lockout threshold):\s*(\d{1,4}|None)\b", re.I)),
+    ("lockout_threshold", re.compile(r"(?:Account Lockout Threshold|Lockout threshold):\s*(\d{1,4}|None|Never)\b", re.I)),
+    ("lockout_duration", re.compile(r"Lockout duration \(minutes\):\s*(\d{1,6}|Never)\s*$", re.M)),
+    ("lockout_reset", re.compile(r"Lockout observation window \(minutes\):\s*(\d{1,6})\s*$", re.M)),
     ("lockout_reset", re.compile(r"Reset Account Lockout Counter:\s*([0-9A-Za-z ]{1,40}?)\s*$", re.M)),
     ("lockout_duration", re.compile(r"Locked Account Duration:\s*([0-9A-Za-z ]{1,40}?)\s*$", re.M)),
     ("complexity", re.compile(r"Password Complexity Flags:\s*([01]{1,8})\b")),
@@ -140,11 +142,11 @@ def parse_policy(text: str) -> dict:
             continue
         v = m.group(1).strip()
         if key in ("min_length", "lockout_threshold"):
-            out[key] = 0 if v.lower() == "none" else int(v)
+            out[key] = 0 if v.lower() in ("none", "never") else int(v)
         elif key == "complexity":
             out[key] = v.endswith("1")
-        else:
-            out[key] = v
+        elif key not in out:  # one value per key; net accounts reports bare minutes
+            out[key] = f"{v} minutes" if v.isdigit() else v
     return out
 
 

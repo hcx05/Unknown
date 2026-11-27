@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | hashdump | potfile | roast |
-  responder | ldif | smbmap | smbclient | odat | msf-login | hydra | ipmi | dnsenum | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | ssh-audit | smtp-user-enum | netuser | rpcclient | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
+  responder | ldif | smbmap | smbclient | odat | msf-login | hydra | ipmi | dnsenum | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | ssh-audit | smtp-user-enum | netuser | rpcclient | net-accounts | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -87,6 +87,8 @@ def detect(text: str) -> str | None:
         return "kerbrute"
     if "PasswordLastSet" in text and users.parse_getadusers(text):
         return "getadusers"
+    if "Lockout threshold:" in text and "Minimum password length:" in text and len(nxc.parse_policy(text)) >= 2 and not nxc.parse(text):
+        return "net-accounts"
     if "SidTypeUser" in text and users.parse_ridbrute(text) and not nxc.parse(text):
         return "lookupsid"
     if nxc.parse(text) or users.parse_nxc(text):
@@ -135,6 +137,12 @@ def domain_hint(kind: str | None, text: str) -> str:
 def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = None) -> str:
     kind = detect(text)
     line = _ingest(eng, text, name, base_url, kind)
+    if kind not in ("nxc", "enum4linux-ng", "net-accounts"):  # those record the policy themselves
+        pol = nxc.parse_policy(text)
+        if len(pol) >= 2:
+            eng.policy.update(pol)
+            eng.log(f"密碼政策:{nxc.policy_line(eng.policy)}", kind="note")
+            line += f" ｜ 密碼政策:{nxc.policy_line(eng.policy)}"
     if not eng.domain:
         dom = domain_hint(kind, text)
         if dom:
@@ -457,6 +465,11 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         counts = {t: sum(1 for _, tags in rows if t in tags) for t in users.TAGS}
         tagline = "、".join(f"{t} {c}" for t, c in counts.items() if c)
         return f"ldapdomaindump:{len(rows)} 個帳號 ｜ 新帳號 {n}" + (f" ｜ 標記:{tagline}" if tagline else "")
+    if kind == "net-accounts":
+        pol = nxc.parse_policy(text)
+        eng.policy.update(pol)
+        eng.log(f"密碼政策:{nxc.policy_line(eng.policy)}", kind="note")
+        return f"net accounts:密碼政策:{nxc.policy_line(eng.policy)}"
     if kind == "getadusers":
         names = users.parse_getadusers(text)
         n = users.merge(eng, names, "GetADUsers")
@@ -474,7 +487,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、net accounts、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

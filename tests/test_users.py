@@ -245,3 +245,45 @@ def test_ldapdomaindump():
     tags = {u["user"]: u.get("tags", []) for u in eng.users}
     assert tags == {"svc_sql": ["spn"], "amy": ["asrep", "desc-pw"], "old": ["disabled", "admincount"]}
     assert "Fict9" not in json.dumps(eng.users)
+
+
+E4L_CLASSIC = (
+    "Starting enum4linux v0.9.1 ( http://labs.portcullis.co.uk/application/enum4linux/ ) on Sat Nov 28 07:00:00 2026\n\n"
+    " =================( Users on 10.0.0.10 )=================\n\n"
+    "user:[Administrator] rid:[0x1f4]\n"
+    "user:[jdoe] rid:[0x457]\n\n"
+    "[+] Password Info for Domain: LAB\n\n"
+    "\t[+] Minimum password length: 7\n"
+    "\t[+] Password Complexity Flags: 000001\n"
+    "\t[+] Reset Account Lockout Counter: 30 minutes\n"
+    "\t[+] Locked Account Duration: 30 minutes\n"
+    "\t[+] Account Lockout Threshold: None\n"
+)
+
+NET_ACCOUNTS = (
+    "Force user logoff how long after time expires?:       Never\n"
+    "Minimum password age (days):                          1\n"
+    "Maximum password age (days):                          Unlimited\n"
+    "Minimum password length:                              8\n"
+    "Length of password history maintained:                24\n"
+    "Lockout threshold:                                    5\n"
+    "Lockout duration (minutes):                           30\n"
+    "Lockout observation window (minutes):                 30\n"
+    "Computer role:                                        PRIMARY\n"
+    "The command completed successfully.\n"
+)
+
+
+def test_enum4linux_classic_policy():
+    eng = store.Engagement(name="e", scope=["10.0.0.0/24"])
+    line = ingest.ingest_text(eng, E4L_CLASSIC, "e4l.txt")
+    assert "帳號 2" in line and "密碼政策:" in line
+    assert eng.policy["lockout_threshold"] == 0 and eng.policy["min_length"] == 7
+
+
+def test_net_accounts():
+    eng = store.Engagement(name="n", scope=["10.0.0.0/24"])
+    assert ingest.detect(NET_ACCOUNTS) == "net-accounts"
+    line = ingest.ingest_text(eng, NET_ACCOUNTS, "acc.txt")
+    assert line.count("密碼政策") == 1 and "鎖定門檻 5 次" in line
+    assert eng.policy == {"min_length": 8, "lockout_threshold": 5, "lockout_duration": "30 minutes", "lockout_reset": "30 minutes"}
