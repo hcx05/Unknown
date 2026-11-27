@@ -263,6 +263,8 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         st = hashdump.merge(eng, hashdump.parse(text), source=src)
         tag = {"secretsdump-ntds": "NTDS/DCSync 網域庫", "secretsdump-sam": "本機 SAM"}.get(src, "")
         eng.log(f"匯入 {name}(hash dump{'・' + tag if tag else ''}):+{st['new']} 雜湊", kind="cmd")
+        if src == "secretsdump-ntds" and st["new"]:
+            eng.log(f"匯出整個網域雜湊庫(NTDS/DCSync):{st['new']} 筆帳號雜湊", kind="milestone")
         line = f"hash dump:新雜湊 {st['new']}" + (f"(來源:{tag})" if tag else "")
         if st["machine"]:
             line += f" ｜ 略過機器帳號 {st['machine']}"

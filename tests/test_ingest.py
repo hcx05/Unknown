@@ -92,5 +92,6 @@ def test_hashdump_source_labels():
     assert hashdump.source_of(sam) == "secretsdump-sam"
     eng = store.Engagement(name="h", scope=["10.0.0.0/24"])
     line = ingest.ingest_text(eng, ntds, "ntds.txt")
+    assert any("NTDS/DCSync" in e.text and e.kind=="milestone" for e in eng.timeline)
     assert "NTDS/DCSync" in line
     assert all(c.source == "secretsdump-ntds" for c in eng.creds)
