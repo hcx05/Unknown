@@ -4,6 +4,7 @@
 
 - `watch`:匯入失敗的檔案(例:沒給目標的 smbclient 輸出)不會每輪重複報錯,檔案內容變了才重試;目標主機還沒掃描的檔案,等 engagement 有新主機時自動重試。
 - `watch` 與多檔 `import` 先處理 nmap 輸出,其他匯入才找得到主機(之前依檔名排序,`odat.txt` 會比 `scan.gnmap` 先跑而漏掉)。
+- `import` 完成後若有待確認的觀察,提示 `foothold observe`。
 - `import -` 從 stdin 讀(可接管線或 heredoc);`--name shares_10.0.0.5` 給名稱,名稱帶 IP 時當作目標。
 - 匯入 ldapdomaindump 或 dnsenum 時,若還沒設網域會提示 `set domain`。
 - 密碼政策也從 `net accounts` 與舊版 enum4linux 輸出讀取(`board`/`next` 的噴灑提醒會用到)。
