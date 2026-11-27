@@ -48,23 +48,29 @@ def test_bare_command_prints_quickstart(tmp_path, monkeypatch, capsys):
     assert "目前 engagement:q" in capsys.readouterr().out
 
 
-def test_workflow_doc_commands_parse():
-    """Every `foothold …` line in docs/WORKFLOWS.md must be accepted by the parser."""
+def test_doc_commands_parse():
+    """Every `foothold …` line in the docs' shell blocks must be accepted by the parser."""
+    import io
     import re
     import shlex
+    from contextlib import redirect_stderr
     from pathlib import Path
-    doc = (Path(__file__).resolve().parent.parent / "docs" / "WORKFLOWS.md").read_text(encoding="utf-8")
-    cmds = []
-    for line in doc.splitlines():
-        for part in re.split(r"&&", line.split("#")[0]):
-            part = part.split(">")[0].strip()
-            if part.startswith("foothold "):
-                cmds.append(part)
-    assert len(cmds) >= 15
+    root = Path(__file__).resolve().parent.parent
     parser = cli.build_parser()
-    for c in cmds:
-        argv = [a.replace("<答案>", "x") for a in shlex.split(c)[1:]]
-        try:
-            parser.parse_args(argv)
-        except SystemExit:
-            raise AssertionError(f"文件裡的指令無法解析:{c}") from None
+    total = 0
+    for doc in ("README.md", "docs/USAGE.md", "docs/WORKFLOWS.md", ".claude/skills/foothold/SKILL.md"):
+        text = (root / doc).read_text(encoding="utf-8")
+        for block in re.findall(r"```(?:bash|sh)?\n(.*?)```", text, re.S):
+            for line in block.splitlines():
+                line = re.sub(r"<[^>\n]*>", "x", line.split("#")[0])   # placeholders like <答案>
+                for part in re.split(r"&&|\|", line):
+                    part = part.split(">")[0].strip()
+                    if not part.startswith("foothold "):
+                        continue
+                    total += 1
+                    try:
+                        with redirect_stderr(io.StringIO()):
+                            parser.parse_args(shlex.split(part)[1:])
+                    except SystemExit:
+                        raise AssertionError(f"{doc} 裡的指令無法解析:{part}") from None
+    assert total >= 60
