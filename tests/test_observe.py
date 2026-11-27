@@ -115,3 +115,25 @@ def test_plaintext_services_and_new_playbooks():
     titles = {o.title for o in observe.observe(eng)}
     assert {"開放明文 Telnet 服務", "開放 R-Services"} <= titles
     assert [kb.for_service(s.port, s.name).key for s in h.services] == ["telnet", "rservices", "rsync", "mail"]
+
+
+NSE = """Nmap scan report for 10.0.0.7
+Host is up.
+PORT     STATE SERVICE  VERSION
+25/tcp   open  smtp     Postfix smtpd
+|_smtp-open-relay: Server is an open relay (16/16 tests)
+873/tcp  open  rsync    (protocol version 31)
+| rsync-list-modules:
+|_  dev            	Dev Tools
+3306/tcp open  mysql    MySQL 5.5.5
+| mysql-empty-password:
+|_  root account has empty password
+"""
+
+
+def test_nse_rules():
+    from foothold import ingest, observe, store
+    eng = store.Engagement(name="n", scope=["10.0.0.0/24"])
+    ingest.ingest_text(eng, NSE, "scan.nmap")
+    titles = {o.title for o in observe.observe(eng)}
+    assert {"SMTP 開放轉寄", "Rsync 可匿名列出模組", "MySQL 帳號空密碼"} <= titles

@@ -31,6 +31,12 @@ NOTES = (
     "07-Active-Directory/Enumeration/Credentialed-Enumeration-Linux.md",
     "03-Services/Telnet.md",
     "03-Services/R-Services.md",
+    "03-Services/Rsync.md",
+    "03-Services/MySQL.md",
+    "03-Services/MSSQL.md",
+    "03-Services/SMTP.md",
+    "03-Services/IPMI.md",
+    "03-Services/DNS.md",
 )
 
 POLICY_NOTE = "07-Active-Directory/Credential-Attacks/Default-Password-Policy.md"
@@ -47,6 +53,12 @@ SIMPLE_RULES: tuple[tuple[str, str, str, str, str], ...] = (
     ("mongodb-info", r"(?i)(version|buildinfo)", "MongoDB 未要求認證", "high", ""),
     ("nfs-showmount", r"(?m)^\s*/\S*\s+\*\s*$|\(everyone\)|\s\*$", "NFS 對任意主機匯出", "medium", "03-Services/NFS.md"),
     ("http-methods", r"(?i)potentially risky methods:.*\b(PUT|DELETE)\b", "HTTP 允許 PUT/DELETE 等危險方法", "medium", "02-Web/README.md"),
+    ("rsync-list-modules", r"\S", "Rsync 可匿名列出模組", "medium", "03-Services/Rsync.md"),
+    ("mysql-empty-password", r"(?i)has empty password", "MySQL 帳號空密碼", "high", "03-Services/MySQL.md"),
+    ("ms-sql-empty-password", r"(?i)login success", "MSSQL 帳號空密碼", "high", "03-Services/MSSQL.md"),
+    ("smtp-open-relay", r"(?i)server is an open relay", "SMTP 開放轉寄", "high", "03-Services/SMTP.md"),
+    ("ipmi-cipher-zero", r"(?i)state:\s*vulnerable", "IPMI 接受 cipher 0(認證繞過)", "high", "03-Services/IPMI.md"),
+    ("dns-zone-transfer", r"(?i)\b(SOA|NS|A)\b", "DNS 允許 zone transfer", "medium", "03-Services/DNS.md"),
 )
 
 _HOST_RE = re.compile(r"^(?=.{1,253}$)(?!-)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+$")
