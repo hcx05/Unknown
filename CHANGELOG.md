@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 smbmap 輸出(舊版與 1.10+):share 權限記到 SMB 服務,與 NetExec `--shares` 同一處,`observe` 一樣會提議可寫/匿名可讀。
 - `import` 認得還沒破解的 Kerberoast / AS-REP 雜湊(GetUserSPNs、GetNPUsers 輸出檔,NetExec `--kerberoasting`/`--asreproast` 行):每帳號一筆,`next` 提醒破解,potfile 回填後自動不再列為待破解。
 - `local` 讀得懂存檔的 LinPEAS / WinPEAS 報告:去色碼,`ls -l` 式 SUID 清單(只算 root 擁有的非預設檔),WinPEAS 的特權格式。
 - `foothold creds`:列出憑證(預設遮蔽,`--reveal` 顯示),`--kind` 篩選,`--uncracked` 只列還沒有對應明文的雜湊。

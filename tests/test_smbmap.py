@@ -1,0 +1,55 @@
+"""smbmap share listings (fictional host and shares)."""
+
+from foothold import ingest, nxc, observe, smbmap, store
+
+OLD = (
+    "[+] Guest session   \tIP: 10.0.0.5:445\tName: dc01.lab.local\n"
+    "        Disk                                                  \tPermissions\tComment\n"
+    "\t----                                                  \t-----------\t-------\n"
+    "\tADMIN$                                            \tNO ACCESS\tRemote Admin\n"
+    "\tIPC$                                              \tREAD ONLY\tRemote IPC\n"
+    "\tDept Share                                        \tREAD, WRITE\tTeam files\n"
+    "\t.\\Dept Share\\*\n"
+    "\tdr--r--r--                0 Mon Jan  1 10:00:00 2026\t.\n"
+)
+NEW = (
+    "    ________  ___      ___  _______   ___      ___       __         _______\n"
+    "[*] Detected 1 hosts serving SMB\n"
+    "[*] Established 1 SMB connections(s) and 1 authenticated session(s)\n\n"
+    "[+] IP: 10.0.0.6:445\tName: ws01.lab.local      \tStatus: Authenticated\n"
+    "\tDisk                                                  \tPermissions\tComment\n"
+    "\t----                                                  \t-----------\t-------\n"
+    "\tC$                                                \tNO ACCESS\tDefault share\n"
+    "\tBackups                                           \tREAD ONLY\t\n"
+    "[+] IP: 10.9.9.9:445\tName: out.lab.local\tStatus: NULL Session\n"
+    "\tDisk  \tPermissions\tComment\n"
+    "\tpub                                               \tREAD ONLY\t\n"
+)
+
+
+def _eng():
+    eng = store.Engagement(name="s", scope=["10.0.0.0/24"])
+    for ip in ("10.0.0.5", "10.0.0.6"):
+        h = store.Host(ip=ip)
+        h.services.append(store.Service(port=445, name="microsoft-ds"))
+        eng.hosts.append(h)
+    return eng
+
+
+def test_parse_old_and_new():
+    blocks = smbmap.parse(OLD + NEW)
+    assert [b["ip"] for b in blocks] == ["10.0.0.5", "10.0.0.6", "10.9.9.9"]
+    assert blocks[0]["shares"] == [("ADMIN$", "", "guest"), ("IPC$", "READ", "guest"), ("Dept Share", "READ,WRITE", "guest")]
+    assert blocks[1]["shares"][1] == ("Backups", "READ", "?")
+    assert blocks[2]["shares"] == [("pub", "READ", nxc.ANON)]
+
+
+def test_import_and_observe():
+    eng = _eng()
+    assert ingest.detect(OLD) == "smbmap"
+    line = ingest.ingest_text(eng, OLD + NEW, "smbmap.txt")
+    assert line.startswith("smbmap:share 5") and "略過 scope 外 1" in line
+    assert ("Dept Share", "READ,WRITE", "guest") in nxc.shares(eng.host("10.0.0.5").service(445))
+    titles = {o.title for o in observe.observe(eng)}
+    assert any("可寫" in t for t in titles)
+    assert "share 0" in ingest.ingest_text(eng, OLD, "again.txt")  # idempotent

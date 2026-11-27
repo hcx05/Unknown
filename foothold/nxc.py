@@ -90,6 +90,25 @@ def _attach_shares(eng: Engagement, rows: list[dict], st: dict) -> None:
                 st["shares"] += 1
 
 
+def add_shares(h, rows: list[tuple[str, str, str]], port: int = 445) -> int:
+    """Store (share, perm, who) rows on the host's SMB service (created if missing). Returns rows added."""
+    svc = h.service(port) or h.service(445) or h.service(139)
+    if svc is None:
+        svc = Service(port=port if port in (139, 445) else 445, name="microsoft-ds")
+        h.services.append(svc)
+        h.services.sort(key=lambda x: (x.proto, x.port))
+    lines = svc.scripts.get("nxc-shares", "").splitlines()
+    added = 0
+    for name, perm, who in rows:
+        line = f"{name}\t{perm}\t{who}"
+        if line not in lines and sum(len(x) + 1 for x in lines) + len(line) < MAX_SHARES_TEXT:
+            lines.append(line)
+            added += 1
+    if lines:
+        svc.scripts["nxc-shares"] = "\n".join(lines)
+    return added
+
+
 def shares(svc: Service) -> list[tuple[str, str, str]]:
     """[(share, perm, who)] stored for a service."""
     out = []

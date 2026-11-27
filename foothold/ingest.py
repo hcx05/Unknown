@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import bloodhound, e4l, hashdump, nmap, nuclei, nxc, potfile, responder, roast, users, web
+from . import bloodhound, e4l, hashdump, nmap, nuclei, nxc, potfile, responder, roast, smbmap, users, web
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -40,6 +40,8 @@ def detect(text: str) -> str | None:
         return "roast"
     if responder.looks_like(text):
         return "responder"
+    if smbmap.looks_like(text):
+        return "smbmap"
     if "VALID USERNAME:" in text and users.parse_kerbrute(text):
         return "kerbrute"
     if nxc.parse(text) or users.parse_nxc(text):
@@ -176,6 +178,15 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         if st["unmatched"]:
             line += f" ｜ 對不到已存雜湊 {st['unmatched']}"
         return line
+    if kind == "smbmap":
+        st = smbmap.merge(eng, smbmap.parse(text))
+        eng.log(f"匯入 {name}(smbmap):{st['shares']} share", kind="cmd")
+        line = f"smbmap:share {st['shares']}"
+        if st["skipped_scope"]:
+            line += f" ｜ 略過 scope 外 {st['skipped_scope']}"
+        if st["unknown"]:
+            line += f" ｜ 找不到主機 {', '.join(st['unknown'])}(先匯入 nmap)"
+        return line
     if kind == "kerbrute":
         n = users.merge(eng, users.parse_kerbrute(text), "kerbrute")
         eng.log(f"匯入 {name}(kerbrute):+{n} 帳號", kind="cmd")
@@ -183,7 +194,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

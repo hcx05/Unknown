@@ -40,7 +40,7 @@ foothold watch ./scans          # 新檔/改過的檔自動匯入;寫到一半�
 foothold board --live           # 另一個 pane:看板自動刷新
 ```
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap。
 
 ### 認得哪些輸出
 
@@ -52,6 +52,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | kerbrute userenum | 主控台輸出 | 帳號名單 |
 | BloodHound | `users.json` / `computers.json` 或整個 zip | 帳號與 asrep/spn/停用標記;已知主機的 OS、FQDN、無限制委派 |
 | enum4linux-ng | `-oJ` | 帳號、可列出的 share、密碼政策 |
+| smbmap | 主控台輸出存檔(新舊版皆可) | share 與權限(guest/匿名/已認證),`-R` 的檔案清單略過 |
 | Responder | 主控台或 `logs/*NTLMv2*.txt` | 每個帳號一筆 NetNTLM 雜湊 |
 | secretsdump / hashdump | 主控台輸出存檔 | 帳號的 LM:NT 雜湊(略過機器帳號、空密碼) |
 | GetUserSPNs / GetNPUsers / NetExec `--kerberoasting` `--asreproast` | 雜湊檔或主控台輸出 | 每個帳號一筆 Kerberoast / AS-REP 雜湊(待破解) |

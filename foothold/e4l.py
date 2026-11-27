@@ -10,8 +10,8 @@ import json
 import re
 
 from . import users
-from .nxc import ANON, MAX_SHARES_TEXT
-from .store import Engagement, Service
+from .nxc import ANON, add_shares
+from .store import Engagement
 
 _SHARE_RE = re.compile(r"^[^\x00-\x1f\x7f\t]{1,80}$")
 
@@ -85,17 +85,5 @@ def merge(eng: Engagement, parsed: dict) -> dict:
         eng.policy.update(parsed["policy"])
     h = eng.host(parsed["host"]) if parsed["host"] else None
     if h is not None and parsed["shares"]:
-        svc = h.service(445) or h.service(139)
-        if svc is None:
-            svc = Service(port=445, name="microsoft-ds")
-            h.services.append(svc)
-            h.services.sort(key=lambda x: (x.proto, x.port))
-        lines = svc.scripts.get("nxc-shares", "").splitlines()
-        for name, perm, who in parsed["shares"]:
-            line = f"{name}\t{perm}\t{who}"
-            if line not in lines and sum(len(x) + 1 for x in lines) + len(line) < MAX_SHARES_TEXT:
-                lines.append(line)
-                st["shares"] += 1
-        if lines:
-            svc.scripts["nxc-shares"] = "\n".join(lines)
+        st["shares"] = add_shares(h, parsed["shares"])
     return st
