@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `question import` 看到題目區的 `Target(s): <IP>` 不在 scope 時提示 `scope add`(不會自動加,授權由你確認)。
 - `import` 認得 Windows `net user` / `net user /domain` 輸出:帳號名單。
 - `observe` 從破解結果與 Responder 擷取推出 finding:Kerberoast / AS-REP / NetNTLMv2 破解出弱密碼、網路啟用 LLMNR/NBT-NS;`next` 的 Kerberoast/AS-REP 項目會標出已取得的雜湊數。
 - `local` 多認得版本線索:`uname -a` / `/proc/version` 的核心版本、`sudo -V` 版本、`snap version` 的 snapd 版本(指向 Kernel-Exploits、Sudo、Snap 筆記;只提示對照,不附利用)。
