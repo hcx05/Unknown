@@ -67,9 +67,16 @@
 - [x] rpcclient 帳號名單;描述欄含密碼偵測。(2026-11-28)
 - [x] ldapsearch LDIF 帳號與標記。(2026-11-28)
 - [x] 服務對照涵蓋 03-Services 全部筆記。(2026-11-28)
+- [x] onesixtyone / showmount / dig axfr / smtp-user-enum / `net user` 匯入;`observe` 提議 SNMP 預設 community、NFS、DNS zone transfer 等 finding。(2026-11-28)
+- [x] IPMI(Metasploit ipmi_dumphashes):RAKP 雜湊待破解、potfile 對回。(2026-11-28)
+- [x] Metasploit `*_login` 與 hydra 成功登入:記為密碼並標記可用服務。(2026-11-28)
+- [x] `question import`:貼上 HTB Academy 題目頁一次登錄全部題目,目標 IP 不在 scope 時提示。(2026-11-28)
+- [x] ffuf / gobuster vhost 結果。(2026-11-28)
 
 ## 待辦(依價值排序)
 
+- [ ] `next` 在 http-vhost 主題顯示已知 vhost。
+- [ ] gobuster dns 子網域匯入(只記主機名,不自動擴 scope)。
 
 ## 不做
 
