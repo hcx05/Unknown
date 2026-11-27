@@ -88,8 +88,13 @@ def _resolve_host(eng: Engagement, netloc_host: str) -> str | None:
 def merge(eng: Engagement, hits: list[Hit]) -> dict:
     stats = {"added": 0, "skipped_scope": 0, "unknown_host": set()}
     for hit in hits:
-        u = urlsplit(hit.url)
-        host = u.hostname or ""
+        try:
+            u = urlsplit(hit.url)
+            host = u.hostname or ""
+            explicit_port = u.port
+        except ValueError:  # malformed URL / port out of range in tool output
+            stats["skipped_scope"] += 1
+            continue
         if not eng.in_scope(host):
             stats["skipped_scope"] += 1
             continue
@@ -97,7 +102,7 @@ def merge(eng: Engagement, hits: list[Hit]) -> dict:
         if ip is None:
             stats["unknown_host"].add(host)
             continue
-        port = u.port or (443 if u.scheme == "https" else 80)
+        port = explicit_port or (443 if u.scheme == "https" else 80)
         svc = eng.host(ip).service(port)
         if svc is None:
             stats["unknown_host"].add(f"{host}:{port}")

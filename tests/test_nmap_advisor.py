@@ -96,3 +96,17 @@ def test_topic_note_overrides_playbook_note():
     nmap.merge(eng, nmap.parse_xml(NMAP_XML))
     vhost = next(s for s in suggest(eng) if s.topic_id == "http-vhost")
     assert vhost.note == "02-Web/Fundamentals/Virtual-Hosts.md"
+
+
+def test_empty_scope_imports_nothing():
+    eng = Engagement(name="x")
+    st = nmap.merge(eng, nmap.parse_xml(NMAP_XML))
+    assert eng.hosts == [] and st["out_of_scope"] == ["10.10.10.5"]
+
+
+def test_no_suggestions_for_hosts_removed_from_scope():
+    eng = Engagement(name="x", scope=["10.10.10.0/24"])
+    nmap.merge(eng, nmap.parse_xml(NMAP_XML))
+    assert suggest(eng)
+    eng.scope = ["10.20.0.0/24"]
+    assert suggest(eng) == []

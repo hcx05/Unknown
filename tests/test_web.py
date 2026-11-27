@@ -88,3 +88,9 @@ def test_cli_import_web_and_next(home, tmp_path, capsys):
     main(["report"])
     out = capsys.readouterr().out
     assert "發現的路徑" in out and "/.git" in out
+
+
+def test_malformed_port_does_not_abort_import():
+    eng = _eng()
+    st = web.merge(eng, [web.Hit("http://10.10.10.5:99999/x", 200), web.Hit("http://10.10.10.5/ok", 200)])
+    assert st["added"] == 1

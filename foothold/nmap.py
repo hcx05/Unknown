@@ -112,7 +112,7 @@ def merge(eng: Engagement, hosts: list[Host]) -> dict:
     """Merge scanned hosts into the engagement. Returns counts for reporting."""
     stats = {"hosts_new": 0, "services_new": 0, "services_updated": 0, "out_of_scope": []}
     for h in hosts:
-        if eng.scope and not eng.in_scope(h.ip):
+        if not eng.in_scope(h.ip):  # empty scope authorises nothing
             stats["out_of_scope"].append(h.ip)
             continue
         existing = eng.host(h.ip)

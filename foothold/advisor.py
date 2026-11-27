@@ -48,7 +48,7 @@ _SERVICE_BONUS = {
 def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool = False) -> list[Suggestion]:
     have = _have(eng)
     out: list[Suggestion] = []
-    hosts = [h for h in eng.hosts if host_ip in (None, h.ip)]
+    hosts = [h for h in eng.hosts if host_ip in (None, h.ip) and eng.in_scope(h.ip)]
     for h in hosts:
         for svc in h.services:
             pb = kb.for_service(svc.port, svc.name)
