@@ -95,6 +95,9 @@ def _resolve_host(eng: Engagement, netloc_host: str) -> str | None:
 def merge(eng: Engagement, hits: list[Hit]) -> dict:
     stats = {"added": 0, "skipped_scope": 0, "unknown_host": set()}
     for hit in hits:
+        if re.search(r"[\x00-\x1f\x7f]", hit.url):  # escape/control chars: never echo to the terminal
+            stats["skipped_scope"] += 1
+            continue
         try:
             u = urlsplit(hit.url)
             host = u.hostname or ""

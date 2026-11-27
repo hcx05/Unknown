@@ -100,3 +100,11 @@ def test_nmap_merge_strips_escapes():
     h = eng.host("10.0.0.1")
     blob = repr(h.hostnames) + h.services[0].product + h.services[0].version + "".join(h.services[0].scripts.values())
     assert "\x1b" not in blob and "\x07" not in blob
+
+
+def test_web_paths_with_control_chars_skipped():
+    from foothold import nmap, web
+    eng = Engagement(name="w", scope=["10.0.0.0/24"])
+    nmap.merge(eng, nmap.parse_normal("Nmap scan report for 10.0.0.1\nPORT STATE SERVICE\n80/tcp open http\n"))
+    st = web.merge(eng, web.parse_ferox("200 GET 1l 1w 1c http://10.0.0.1/ok\n200 GET 1l 1w 1c http://10.0.0.1/a\x1b[2Jb\n"))
+    assert st["added"] == 1
