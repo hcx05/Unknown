@@ -987,6 +987,32 @@ def cmd_cmds(a) -> int:
     return 0
 
 
+def cmd_creds(a) -> int:
+    from .report import mask
+    from .responder import uncracked
+    eng = _resolve(a.engagement)
+    rows = list(eng.creds)
+    if a.kind:
+        rows = [c for c in rows if c.kind == a.kind or (a.kind == "hash" and c.kind.startswith(("hash", "netntlm")))]
+    if a.uncracked:
+        pending = {u.lower() for u in uncracked(eng)}
+        have_pw = {(c.user.lower(), eng.canonical_domain(c.domain).lower()) for c in eng.creds if c.kind == "password"}
+        rows = [c for c in rows if c.kind != "password"
+                and (c.user.lower(), eng.canonical_domain(c.domain).lower()) not in have_pw
+                and (c.kind == "hash" or c.user.lower() in pending)]
+    if not rows:
+        print("(沒有符合的憑證)")
+        return 0
+    for c in rows:
+        who = f"{c.domain}\\{c.user}" if c.domain else c.user
+        secret = c.secret if a.reveal else mask(c.secret)
+        where = ", ".join(c.valid_on) or "—"
+        print(f"#{c.id:<3} {who:<32} {c.kind:<10} {secret[:60]:<20} {c.source or '-':<22} {where}")
+    if not a.reveal:
+        print("(密碼/雜湊已遮蔽;--reveal 顯示明文,注意螢幕與紀錄)")
+    return 0
+
+
 def cmd_users(a) -> int:
     from . import users
     eng = _resolve(a.engagement)
@@ -1111,6 +1137,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("user"); sp.add_argument("secret", nargs="?", default="")
     sp.add_argument("--kind", default="password", choices=["password", "hash", "ticket", "key", "token"])
     sp.add_argument("--domain"); sp.add_argument("--source"); sp.set_defaults(func=cmd_cred)
+
+    sp = sub.add_parser("creds", help="列出憑證(預設遮蔽;--kind、--uncracked 篩選)")
+    sp.add_argument("--reveal", action="store_true"); sp.add_argument("--kind", choices=["password", "hash", "ticket", "key", "token", "netntlmv2", "netntlmv1"])
+    sp.add_argument("--uncracked", action="store_true", help="只列還沒有對應明文密碼的雜湊")
+    sp.set_defaults(func=cmd_creds)
 
     sp = sub.add_parser("finding", help="記錄 finding")
     sp.add_argument("title"); sp.add_argument("--host"); sp.add_argument("--detail"); sp.add_argument("--evidence")

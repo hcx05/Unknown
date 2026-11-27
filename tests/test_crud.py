@@ -62,3 +62,23 @@ def test_order_independent_and_set_domain_folds(home, capsys):
     main(["cred", "bob", "pw", "--domain", "CORP"])
     main(["set", "domain", "corp.local"])
     assert store.load("F").creds[0].domain == "corp.local"
+
+
+def test_creds_listing(home, capsys):
+    from foothold import ingest, store
+    from foothold.cli import main
+    from tests.test_hashdump import DUMP
+    main(["new", "CL", "--scope", "10.0.0.0/24"])
+    eng = store.load("CL")
+    ingest.ingest_text(eng, DUMP, "d.txt")
+    ingest.ingest_text(eng, "2b576acbe6bcfda7294d6bd18041b8fe:Welcome1\n", "pot")
+    store.save(eng)
+    capsys.readouterr()
+    main(["creds"])
+    out = capsys.readouterr().out
+    assert "Welcome1" not in out and "Administrator" in out and "LAB.LOCAL\\jjones" in out
+    main(["creds", "--uncracked"])
+    out = capsys.readouterr().out
+    assert "Administrator" in out and "jjones" not in out
+    main(["creds", "--kind", "password", "--reveal"])
+    assert "Welcome1" in capsys.readouterr().out
