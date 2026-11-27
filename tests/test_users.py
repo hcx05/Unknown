@@ -1,3 +1,5 @@
+import json
+
 from foothold import ingest, store, users
 from foothold.cli import main
 
@@ -221,3 +223,25 @@ def test_getadusers():
     assert ingest.detect(GETADUSERS) == "getadusers"
     assert ingest.ingest_text(eng, GETADUSERS, "u.txt") == "GetADUsers:3 個帳號 ｜ 新帳號 3(foothold users)"
     assert [u["user"] for u in eng.users] == ["Administrator", "krbtgt", "jdoe"]
+
+
+LDD = json.dumps([
+    {"attributes": {"objectClass": ["top", "person", "organizationalPerson", "user"], "sAMAccountName": ["svc_sql"],
+                    "userAccountControl": [66048], "servicePrincipalName": ["MSSQLSvc/db01.lab.htb:1433"]}, "dn": "CN=svc_sql,CN=Users,DC=lab,DC=htb"},
+    {"attributes": {"objectClass": ["top", "person", "organizationalPerson", "user"], "sAMAccountName": ["amy"],
+                    "userAccountControl": [4260352], "description": ["Temp password: Fict9!"]}, "dn": "CN=amy,CN=Users,DC=lab,DC=htb"},
+    {"attributes": {"objectClass": ["top", "person", "organizationalPerson", "user"], "sAMAccountName": ["old"],
+                    "userAccountControl": [514], "adminCount": [1]}, "dn": "CN=old,CN=Users,DC=lab,DC=htb"},
+    {"attributes": {"objectClass": ["top", "person", "organizationalPerson", "user", "computer"], "sAMAccountName": ["WS01$"]}, "dn": "x"},
+    {"attributes": {"objectClass": ["top", "group"], "sAMAccountName": ["Domain Admins"]}, "dn": "y"},
+])
+
+
+def test_ldapdomaindump():
+    eng = store.Engagement(name="l", scope=["10.0.0.0/24"])
+    assert ingest.detect(LDD) == "ldapdomaindump"
+    line = ingest.ingest_text(eng, LDD, "domain_users.json")
+    assert line.startswith("ldapdomaindump:3 個帳號 ｜ 新帳號 3 ｜ 標記:asrep 1、spn 1、disabled 1、admincount 1、desc-pw 1")
+    tags = {u["user"]: u.get("tags", []) for u in eng.users}
+    assert tags == {"svc_sql": ["spn"], "amy": ["asrep", "desc-pw"], "old": ["disabled", "admincount"]}
+    assert "Fict9" not in json.dumps(eng.users)

@@ -200,6 +200,55 @@ def parse_bloodhound(text: str) -> list[tuple[str, list[str]]]:
     return out
 
 
+def _first(attrs: dict, key: str):
+    v = attrs.get(key)
+    return v[0] if isinstance(v, list) and v else v
+
+
+def parse_ldapdomaindump(text: str) -> list[tuple[str, list[str]]]:
+    """[(sAMAccountName, tags)] from ldapdomaindump domain_users.json
+    (a list of {"attributes": {name: [values]}, "dn": ...}). Groups and
+    computer objects are skipped; descriptions are only checked, not stored."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return []
+    if not isinstance(data, list):
+        return []
+    out = []
+    for obj in data[:100000]:
+        attrs = obj.get("attributes") if isinstance(obj, dict) else None
+        if not isinstance(attrs, dict):
+            continue
+        classes = attrs.get("objectClass") or []
+        if not isinstance(classes, list) or "user" not in classes or "computer" in classes:
+            continue
+        name = _first(attrs, "sAMAccountName")
+        if not isinstance(name, str) or not valid(name) or name.endswith("$"):
+            continue
+        tags = []
+        uac = _first(attrs, "userAccountControl")
+        uac = uac if isinstance(uac, int) else 0
+        if uac & 0x400000:
+            tags.append("asrep")
+        if attrs.get("servicePrincipalName"):
+            tags.append("spn")
+        if uac & 0x2:
+            tags.append("disabled")
+        if _first(attrs, "adminCount") == 1:
+            tags.append("admincount")
+        desc = _first(attrs, "description")
+        if isinstance(desc, str) and desc_has_password(desc):
+            tags.append("desc-pw")
+        out.append((name, tags))
+    return out
+
+
+def looks_like_ldapdomaindump(text: str) -> bool:
+    head = text.lstrip()[:3000]
+    return head.startswith("[") and '"attributes"' in head and '"sAMAccountName"' in text[:200000] and bool(parse_ldapdomaindump(text))
+
+
 def looks_like_bloodhound(text: str) -> bool:
     head = text.lstrip()[:2000]
     return head.startswith("{") and '"data"' in text[:200000] and ('"meta"' in text or '"Properties"' in head)

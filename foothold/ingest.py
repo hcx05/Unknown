@@ -1,7 +1,7 @@
 """One entry point for every supported tool output, plus folder watching.
 
 detect() looks at the content (not the filename) and returns one of:
-  nmap | wpscan | nuclei | enum4linux-ng | bloodhound | hashdump | potfile | roast |
+  nmap | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | hashdump | potfile | roast |
   responder | ldif | smbmap | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
@@ -37,6 +37,8 @@ def detect(text: str) -> str | None:
         return "enum4linux-ng"
     if users.looks_like_bloodhound(text):
         return "bloodhound"
+    if users.looks_like_ldapdomaindump(text):
+        return "ldapdomaindump"
     if hashdump.looks_like(text) and not nxc.parse(text):
         return "hashdump"
     if potfile.looks_like(text):
@@ -386,10 +388,17 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         eng.log(f"匯入 {name}(rpcclient):+{n} 帳號", kind="cmd")
         pw = [u for u, t in rows if "desc-pw" in t]
         return f"rpcclient:帳號 {len(rows)}(新 {n})" + (f" ｜ ⚠️ 描述疑似含密碼 {', '.join(pw[:5])}" if pw else "")
+    if kind == "ldapdomaindump":
+        rows = users.parse_ldapdomaindump(text)
+        n = users.merge(eng, rows, "ldapdomaindump")
+        eng.log(f"匯入 {name}(ldapdomaindump):+{n} 帳號", kind="cmd")
+        counts = {t: sum(1 for _, tags in rows if t in tags) for t in users.TAGS}
+        tagline = "、".join(f"{t} {c}" for t, c in counts.items() if c)
+        return f"ldapdomaindump:{len(rows)} 個帳號 ｜ 新帳號 {n}" + (f" ｜ 標記:{tagline}" if tagline else "")
     if kind == "getadusers":
         names = users.parse_getadusers(text)
         n = users.merge(eng, names, "GetADUsers")
-        eng.log(f"匯入 {name}(GetADUsers):+{n} 帳號", kind="cmd")
+        eng.log(f"匯入 {name}(GetADUsers、ldapdomaindump domain_users.json):+{n} 帳號", kind="cmd")
         return f"GetADUsers:{len(names)} 個帳號 ｜ 新帳號 {n}(foothold users)"
     if kind == "lookupsid":
         names = users.parse_ridbrute(text)
