@@ -53,6 +53,18 @@ foothold report --out report.md   # 密碼/flag 預設遮蔽
 foothold status
 ```
 
+HTB Academy 的一節(題目 → 列舉 → 答題 → writeup):
+
+```bash
+foothold new "Footprinting-SMB" --scope 10.129.0.0/16 --platform "HTB Academy"
+foothold question import q.txt        # 題目區整段複製存檔;變成 Q1、Q2…
+foothold import scan.nmap smbmap.txt rpc.txt   # 一次匯入多個工具輸出(自動辨識)
+foothold next                          # 題目提到的服務排最前面
+foothold flag Q1 '<答案>'
+foothold cmds import ~/.zsh_history    # writeup 用你真的打過的指令
+foothold writeup --out writeup.md      # 答案表、偵察、步驟、攻擊鏈、防禦的骨架
+```
+
 ## 指令
 
 | 指令 | 作用 |
