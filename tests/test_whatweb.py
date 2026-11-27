@@ -39,3 +39,13 @@ def test_ingest_and_hints():
     # re-import does not duplicate
     ingest.ingest_text(eng, OUT, "ww.txt")
     assert eng.host("10.0.0.30").service(80).scripts["whatweb"].count("Apache 2.4.41") == 1
+
+
+def test_reports_show_fingerprint():
+    from foothold import html_report, report
+    eng = _eng()
+    eng.host("10.0.0.30").service(80).scripts["whatweb"] = "Apache 2.4.41\nX<script>alert(1)</script>"
+    md = report.render(eng)
+    assert "**網站指紋**" in md and "Apache 2.4.41" in md
+    page = html_report.render(eng)
+    assert "Apache 2.4.41" in page and "<script>alert" not in page

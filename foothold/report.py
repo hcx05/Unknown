@@ -110,6 +110,11 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
                         L.append(f"- `{int(p.get('status', 0))}` {code(p['path'])}{vh}")
                     if len(live) > 30:
                         L.append(f"- …另 {len(live) - 30} 條")
+            from .whatweb import tech_lines
+            tech = [(s.key, ln) for s in sorted(h.services, key=lambda x: (x.proto, x.port)) for ln in tech_lines(s)]
+            if tech:
+                L += ["", "**網站指紋**:", ""]
+                L += [f"- `{k}` {cell(ln)}" for k, ln in tech]
             from .nxc import shares
             sh = [(s.key, *x) for s in h.services for x in shares(s)]
             if sh:

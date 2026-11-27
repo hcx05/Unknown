@@ -27,6 +27,18 @@ CMS = {"wordpress": "WordPress", "drupal": "Drupal", "joomla": "Joomla", "tomcat
        "jenkins": "Jenkins", "gitlab": "GitLab", "splunk": "Splunk", "prtg": "PRTG"}
 
 
+def tech_lines(svc, limit: int = 12) -> list[str]:
+    """Fingerprint facts for reports: WhatWeb technologies, then the WPScan summary."""
+    out = []
+    ww = [ln for ln in svc.scripts.get("whatweb", "").splitlines() if ln]
+    if ww:
+        out.append("WhatWeb:" + "、".join(ww[:limit]) + ("…" if len(ww) > limit else ""))
+    wp = [ln for ln in svc.scripts.get("wpscan", "").splitlines() if ln]
+    if wp:
+        out.append("WPScan:" + "、".join(wp[:limit]) + ("…" if len(wp) > limit else ""))
+    return out
+
+
 def parse(text: str) -> list[dict]:
     """[{url, status, tech: [(name, value)]}]"""
     out = []

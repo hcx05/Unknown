@@ -100,6 +100,12 @@ def render(eng: Engagement, reveal: bool = False) -> str:
                     H.append(f"<tr><td><code>{_e(s.key)}</code></td><td>{_e(s.name or '?')}</td>"
                              f"<td>{_e(' '.join(x for x in (s.product, s.version, s.extra) if x))}</td><td>{bar}</td></tr>")
                 H.append("</table>")
+            from .whatweb import tech_lines
+            tech = [(s.key, ln) for s in sorted(h.services, key=lambda x: (x.proto, x.port)) for ln in tech_lines(s)]
+            if tech:
+                H.append("<p class='meta'>網站指紋</p><ul>")
+                H += [f"<li><code>{_e(k)}</code> {_e(ln)}</li>" for k, ln in tech]
+                H.append("</ul>")
             from .nxc import shares
             sh = [x for s in h.services for x in shares(s)]
             if sh:
