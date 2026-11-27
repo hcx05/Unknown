@@ -100,7 +100,7 @@
 - [x] `brief --json`:給程式/skill 讀的結構化現況(與人讀版並存,秘密遮蔽)。(2026-11-28)
 - [x] `next` 把特權帳號(admincount)排在 Kerberoast/AS-REP 前面並標 ★。(2026-11-28)
 - [ ] BloodHound groups.json → 特權群組成員標記(與 enum4linux-ng 對齊)。
-- [ ] `report`/`board` 頂部一行總結:主機數、已拿下數、網域是否淪陷。
+- [x] `report`/`board` 頂部一行總結:主機數、已拿下數、網域是否淪陷、flag 數(`summary.headline`)。(2026-11-28)
 - [ ] Certipy / AD CS(ESCx)輸出:等 Pentest-Note 有對應筆記再做,否則無處對應。
 
 ## 不做

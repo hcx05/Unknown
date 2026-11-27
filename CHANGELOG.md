@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `board` 與報告頂部加一行總結:主機數、已拿下數、網域是否淪陷、flag 數;網域淪陷時在 board 以綠色標示。
 - `next` 的 Kerberoast/AS-REP 會把特權帳號(admincount)排到前面並標 ★,優先打下高價值目標。
 - enum4linux-ng JSON 的特權群組成員(Domain Admins、Enterprise Admins、Administrators 等)會被標記為 admincount,`users --tag admincount`、board、報告都看得到。
 - `brief --json`:輸出結構化現況(主機、遮蔽後憑證、重用、觀察、下一步),給 Claude skill 或其他程式解析;秘密一樣遮蔽。

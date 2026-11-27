@@ -21,3 +21,25 @@ def executive(eng: Engagement) -> dict:
 
 def has_content(ex: dict) -> bool:
     return bool(ex["counts"] or ex["path"] or ex["owned"])
+
+
+def domain_owned(eng: Engagement) -> bool:
+    """True once the whole domain is effectively compromised: an NTDS/DCSync
+    dump happened, or a domain-admin credential is marked valid somewhere."""
+    if any(ev.kind == "milestone" and "NTDS/DCSync" in ev.text for ev in eng.timeline):
+        return True
+    priv = {u["user"].lower() for u in eng.users if "admincount" in u.get("tags", [])}
+    return any(c.domain and c.valid_on and c.user.lower() in priv for c in eng.creds)
+
+
+def headline(eng: Engagement) -> str:
+    """One-line status: host count, owned count, domain state, flags."""
+    owned = len({v.split(":")[0] for c in eng.creds for v in c.valid_on})
+    parts = [f"主機 {len(eng.hosts)}"]
+    if owned:
+        parts.append(f"已拿下 {owned}")
+    if eng.domain:
+        parts.append("網域已淪陷" if domain_owned(eng) else "網域未淪陷")
+    if eng.flags:
+        parts.append(f"flag {len(eng.flags)}")
+    return " ｜ ".join(parts)

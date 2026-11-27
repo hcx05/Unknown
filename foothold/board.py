@@ -66,6 +66,9 @@ def render(eng: Engagement, stream=None) -> str:
     utags = " (" + ", ".join(f"{t} {n}" for t, n in tag_n.items() if n) + ")" if any(tag_n.values()) else ""
     L.append(f"creds {len(eng.creds)}   users {len(eng.users)}{utags}   findings {len(eng.findings)}   flags {len(eng.flags)}"
              + (f"  ({', '.join(eng.flags)})" if eng.flags else ""))
+    from .summary import domain_owned, headline
+    hl = headline(eng)
+    L.append(c("32", hl) if domain_owned(eng) else hl)
     if eng.policy:
         from .nxc import policy_line
         L.append(f"密碼政策 {policy_line(eng.policy)}")

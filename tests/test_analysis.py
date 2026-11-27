@@ -60,3 +60,16 @@ def test_reports_include_reuse_masked():
     html = html_report.render(eng)
     assert "密碼重用與橫向" in html and "Fict-Reuse-1" not in html
     # reveal shows the matrix host but still a masked analysis sample? reveal shows plaintext in creds table only
+
+
+def test_headline_and_domain_owned():
+    from foothold import store, summary
+    from foothold.store import Credential
+    eng = store.Engagement(name="h", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.host("10.0.0.5", create=True)
+    eng.users.append({"user": "admin", "tags": ["admincount"]})
+    eng.add_cred(Credential(user="admin", domain="lab.htb", secret="x", valid_on=["10.0.0.5:smb"]))
+    assert summary.domain_owned(eng)
+    assert "網域已淪陷" in summary.headline(eng) and "已拿下 1" in summary.headline(eng)
+    eng2 = store.Engagement(name="h2", scope=["10.0.0.0/24"], domain="lab.htb")
+    assert "網域未淪陷" in summary.headline(eng2)

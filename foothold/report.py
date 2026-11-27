@@ -56,10 +56,11 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
         meta.append(f"攻擊機：`{eng.attacker_ip}`")
     L.append("> " + " ｜ ".join(meta) if meta else "> (尚未設定 scope)")
     L.append("")
-    nh = len(eng.hosts)
     ns = sum(len(h.services) for h in eng.hosts)
+    from .summary import headline
     L.append("> [!info] At a glance")
-    L.append(f"> 主機 {nh} ｜ 開放服務 {ns} ｜ 憑證 {len(eng.creds)} ｜ finding {len(eng.findings)} ｜ flag {len(eng.flags)}"
+    L.append(f"> {headline(eng)}")
+    L.append(f"> 開放服務 {ns} ｜ 憑證 {len(eng.creds)} ｜ finding {len(eng.findings)}"
              + (f" ｜ 帳號 {len(eng.users)}" if eng.users else ""))
     tag_line = user_tag_line(eng)
     if tag_line:
