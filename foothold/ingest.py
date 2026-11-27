@@ -1,7 +1,9 @@
 """One entry point for every supported tool output, plus folder watching.
 
 detect() looks at the content (not the filename) and returns one of:
-  nmap | web | nxc | None
+  nmap | nuclei | enum4linux-ng | bloodhound | hashdump | potfile | roast |
+  responder | ldif | smbmap | netuser | rpcclient | kerbrute | nxc | web | None
+Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
 """
