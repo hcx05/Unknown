@@ -41,7 +41,8 @@ _STEP_KINDS = ("milestone", "flag")
 def _steps(eng: Engagement) -> list:
     steps = []
     for ev in eng.timeline:
-        if ev.kind in _STEP_KINDS and ev.text != "engagement 建立":
+        # findings were logged as milestones before 0.5; they are not attack steps
+        if ev.kind in _STEP_KINDS and ev.text != "engagement 建立" and not ev.text.startswith("finding #"):
             steps.append(ev)
     return steps
 

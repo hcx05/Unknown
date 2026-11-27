@@ -60,3 +60,16 @@ def test_learning_section_lists_used_clues_and_cracked(home):
     learn = md.split("## 學習重點")[1].split("## 防禦")[0]
     assert "docker 群組成員" in learn and "adm" not in learn
     assert "`svc_sql`" in learn and "kerberoast" in learn and "Welcome1" not in md
+
+
+def test_findings_are_not_attack_steps(home):
+    from foothold import store, summary, writeup
+    from foothold.cli import main
+    main(["new", "F", "--scope", "10.0.0.0/24"])
+    main(["finding", "Weak thing", "--severity", "low"])
+    eng = store.load("F")
+    eng.log("finding #9 [low] legacy entry", kind="milestone")     # pre-0.5 data
+    eng.log("拿到 shell", kind="milestone")
+    md = writeup.render(eng)
+    assert "## 2. 拿到 shell" in md and "## 3." not in md.split("## Findings")[0]
+    assert summary.executive(eng)["path"] == ["拿到 shell"]

@@ -267,7 +267,7 @@ def cmd_finding(a) -> int:
         title=a.title, host=a.host or "", severity=a.severity, detail=a.detail or "",
         evidence=a.evidence or "",
     ))
-    eng.log(f"finding #{f.id} [{f.severity}] {f.title}", kind="milestone")
+    eng.log(f"finding #{f.id} [{f.severity}] {f.title}", kind="finding")
     save(eng)
     print(f"✓ finding #{f.id} [{f.severity}] {f.title}")
     return 0
@@ -529,7 +529,7 @@ def cmd_observe(a) -> int:
         for o in chosen:
             if o.kind == "finding":
                 f = eng.add_finding(Finding(title=o.title, host=o.host, severity=o.severity, detail=o.detail))
-                eng.log(f"finding #{f.id} [{f.severity}] {f.title}(observe)", kind="milestone")
+                eng.log(f"finding #{f.id} [{f.severity}] {f.title}(observe)", kind="finding")
                 print(f"✓ finding #{f.id} {o.title}")
             elif o.action and o.action[0] == "hostname":
                 h = eng.host(o.host)

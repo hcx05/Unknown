@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 修正:記錄 finding(含 `observe --accept`)不再算里程碑,writeup 步驟與攻擊路徑不會被 finding 塞滿(舊資料也一併略過)。
 - `observe`:內容探索找到 `/.git`(200/301/302)也提議「網站暴露 .git 目錄」;`status` 顯示帳號數。
 - `import` 一次可給多個檔(`foothold import scans/*`),壞檔不影響其他檔;`--dry-run` 只預覽不存檔。`watch` 也能吃 BloodHound zip。
 - `import` 認得 Nuclei JSONL / JSON 陣列:結果掛到對應服務,`observe` 依嚴重度提議 finding(info 不提議,標「需人工確認」)。

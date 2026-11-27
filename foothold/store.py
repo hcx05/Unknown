@@ -111,7 +111,7 @@ class Finding:
 @dataclass
 class Event:
     text: str
-    kind: str = "note"  # note | cmd | flag | milestone
+    kind: str = "note"  # note | cmd | flag | milestone | finding
     at: str = field(default_factory=now_iso)
     host: str = ""      # optional: the host this entry is about
 
