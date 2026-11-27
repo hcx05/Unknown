@@ -83,6 +83,14 @@ def render(eng: Engagement, reveal: bool = False) -> str:
                 H.append("</table>")
             H.append("</div>")
 
+    from .topology import segments
+    segs = segments(eng)
+    if len(segs) > 1 or eng.pivots:
+        H.append("<h2>網段與樞紐</h2><div class='card'><table><tr><th>網段</th><th>主機</th><th>到達方式</th></tr>")
+        for sg in segs:
+            H.append(f"<tr><td><code>{_e(sg.network)}</code></td><td>{len(sg.hosts)}</td><td>{_e(sg.reach)}</td></tr>")
+        H.append("</table></div>")
+
     if eng.findings:
         H.append("<h2>Findings</h2><div class='card'><table><tr><th>嚴重度</th><th>標題</th><th>主機</th><th>說明</th></tr>")
         for f in sorted(eng.findings, key=lambda x: SEV_ORDER.get(x.severity, 9)):

@@ -68,6 +68,9 @@ def cmd_use(a) -> int:
 def cmd_list(a) -> int:
     cur = get_current()
     names = list_names()
+    if getattr(a, "plain", False):
+        print("\n".join(names))
+        return 0
     if not names:
         print("(還沒有任何 engagement)")
         return 0
@@ -518,6 +521,13 @@ def cmd_timer(a) -> int:
     return 0
 
 
+def cmd_completion(a) -> int:
+    from . import completion
+    parser = build_parser()
+    print(completion.bash(parser) if a.shell == "bash" else completion.zsh(parser))
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -554,7 +564,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--attacker-ip", dest="attacker_ip"); sp.set_defaults(func=cmd_new)
 
     sp = sub.add_parser("use", help="切換目前 engagement"); sp.add_argument("name"); sp.set_defaults(func=cmd_use)
-    sub.add_parser("list", help="列出 engagements").set_defaults(func=cmd_list)
+    sp = sub.add_parser("list", help="列出 engagements"); sp.add_argument("--plain", action="store_true", help="只印名稱(給補全用)")
+    sp.set_defaults(func=cmd_list)
 
     sp = sub.add_parser("scope", help="管理 scope")
     sp.add_argument("action", choices=["add", "rm"]); sp.add_argument("value", nargs="+"); sp.set_defaults(func=cmd_scope)
@@ -637,6 +648,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("timer", help="考試模式計時:start --hours N / stop / (無參數)顯示剩餘")
     sp.add_argument("action", nargs="?", default="show", choices=["show", "start", "stop"])
     sp.add_argument("--hours", type=float, default=24.0); sp.set_defaults(func=cmd_timer)
+
+    sp = sub.add_parser("completion", help="輸出 shell 補全腳本:eval \"$(foothold completion zsh)\"")
+    sp.add_argument("shell", choices=["bash", "zsh"]); sp.set_defaults(func=cmd_completion)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p

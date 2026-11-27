@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: foothold
-Version: 0.1.0
+Version: 0.2.0
 Summary: Local, offline progress board for an authorised pentest engagement
 License: MIT
 Requires-Python: >=3.10
@@ -29,31 +29,32 @@ Dynamic: license-file
 
 ## 安裝
 
-只用標準函式庫,Python 3.10+,免安裝第三方套件。
+只用標準函式庫,Python 3.10+,沒有第三方相依。
 
 ```bash
 git clone https://github.com/hcx05/Unknown.git foothold
-cd foothold
-python -m pytest -q        # 可選,跑測試
+pipx install ./foothold          # 之後直接打 `foothold`
+# 或不安裝:cd foothold && foothold …
 ```
 
-引擎會把 engagement 存在 `./engagements/`(可用環境變數 `FOOTHOLD_HOME` 改)。
+資料存放位置依序:`$FOOTHOLD_HOME` → 目前目錄已存在的 `./engagements` → `~/.local/share/foothold`。engagement 檔可能含明文憑證,**不要 commit 進公開 repo**(本 repo 的 `.gitignore` 已排除 `engagements/`)。
 
 ## 快速上手
 
 ```bash
-python -m foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
+foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
 nmap -sCV -oX scan.xml 10.10.10.5     # 你自己跑
-python -m foothold import scan.xml
-python -m foothold next                # 下一步建議 + 缺口提醒
+foothold import scan.xml
+foothold next                # 下一步建議 + 缺口提醒
 
-python -m foothold set domain inlanefreight.local
-python -m foothold cred svc_sql 'Pass123' --kind password
-python -m foothold finding "SMB anonymous read" --severity medium --host 10.10.10.5
-python -m foothold flag user 'HTB{...}'
+foothold set domain inlanefreight.local
+foothold cred svc_sql 'Pass123' --kind password
+foothold cred htb-student 'given_pw' --source given   # 題目給的帳號,writeup 會放在「授權帳號」
+foothold finding "SMB anonymous read" --severity medium --host 10.10.10.5
+foothold flag user 'HTB{...}'
 
-python -m foothold report --out report.md   # 密碼/flag 預設遮蔽
-python -m foothold status
+foothold report --out report.md   # 密碼/flag 預設遮蔽
+foothold status
 ```
 
 ## 指令
@@ -64,9 +65,9 @@ python -m foothold status
 | `use <name>` / `list` | 切換 / 列出 engagements |
 | `scope add\|rm <值…>` | 管理授權範圍 |
 | `set domain\|attacker_ip\|platform <值>` | 設定欄位 |
-| `import <nmap.xml\|.gnmap>` | 匯入掃描結果(`-oX` 或 `-oG`) |
-| `import-web <file> [--url BASE]` | 匯入 feroxbuster / gobuster dir / ffuf JSON;有線索的路徑(`.git`、`wp-`、API…)會指向筆記 |
-| `import-nxc <file>` | 匯入 NetExec/CrackMapExec 輸出:成功登入→憑證與可用標記,資訊行→主機名/網域/SMB 簽章 |
+| `import <file> [--url BASE]` | 匯入工具輸出,**自動辨識** nmap(`-oX`/`-oG`)、feroxbuster、gobuster dir、ffuf JSON、NetExec |
+| `watch <dir> [--interval 5] [--once]` | 監看資料夾,新檔/改過的檔自動匯入(只讀檔,不執行工具;寫到一半的檔下次再試) |
+| `import-web` / `import-nxc` | 指定格式的匯入(通常直接用 `import` 即可)。Web: feroxbuster / gobuster dir / ffuf JSON;有線索的路徑(`.git`、`wp-`、API…)會指向筆記 |
 | `cred <user> [secret] [--kind --domain --source]` | 記錄憑證 |
 | `finding <title> [--severity --host --detail]` | 記錄 finding |
 | `flag <label> <value>` / `note <text…>` | 記 flag / 時間線筆記 |
@@ -75,9 +76,13 @@ python -m foothold status
 | `report [--out --reveal --format md\|html]` | 產生 Markdown 或單檔離線 HTML 報告(`--out x.html` 自動選 HTML) |
 | `observe [--accept N\|all] [--dismiss N]` | 從已存掃描輸出找設定問題(SMB 簽章、FTP 匿名、.git)與情報(憑證主機名、AD 網域);只提議,接受才寫入 |
 | `export <dir> [--reveal]` | 匯出 Obsidian 資料夾;放進 Pentest-Note vault,`[[...]]` 直接連到你的筆記 |
+| `writeup [--out --reveal --force]` | 依 HTB-Academy writeup 版型產生骨架:答案表、偵察、由時間線里程碑生成的步驟、攻擊鏈、防禦(依 finding 自動帶修補建議);不覆蓋已存在檔案 |
+| `undo [--list]` | 還原上一次存檔前的狀態(每次有變動才自動快照,保留最近 20 版,可連續還原) |
+| `timer [start --hours N\|stop]` | 考試模式計時;board/status/next 顯示剩餘時間,剩不到一成會提醒收尾 |
 | `status` | 摘要 |
 | `board` | 一頁總覽:主機 × 服務進度條 + 憑證可用矩陣 |
-| `cred-valid <id> <host> <service> [--remove]` | 記錄憑證在哪台哪個服務驗證可用(限 scope 內) |
+| `cred-valid <id> <host> <service> [--remove\|--failed]` | 記錄憑證在哪台哪個服務可用/無效(限 scope 內);`next` 會列出還沒試過的重用目標 |
+| `pivot [add\|rm <host> <CIDR> --via 方式]` | 網段與樞紐;只能指向 scope 內網段 |
 | `notes [--root PATH] [-v]` | 檢查建議指向的 Pentest-Note 筆記都存在(exit 0/4;自動找 `$FOOTHOLD_NOTES` 或隔壁 `../Pentest-Note`) |
 | `check <target>` | scope 閘門,exit 0=在範圍內 / 3=不在 |
 

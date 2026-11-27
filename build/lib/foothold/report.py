@@ -77,6 +77,18 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
                         L.append(f"- …另 {len(live) - 30} 條")
             L.append("")
 
+    # topology
+    from .topology import segments
+    segs = segments(eng)
+    if len(segs) > 1 or eng.pivots:
+        L.append("## 網段與樞紐")
+        L.append("")
+        L.append("| 網段 | 主機數 | 到達方式 |")
+        L.append("|---|---|---|")
+        for sg in segs:
+            L.append(f"| {code(sg.network)} | {len(sg.hosts)} | {cell(sg.reach)} |")
+        L.append("")
+
     # findings
     if eng.findings:
         L.append("## Findings")

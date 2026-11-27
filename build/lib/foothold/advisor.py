@@ -89,6 +89,8 @@ def gaps(eng: Engagement) -> list[str]:
     ad_ports = {88, 389, 636}
     if any(s.port in ad_ports for h in eng.hosts for s in h.services) and not eng.domain:
         g.append("偵測到 AD 相關服務但未設定網域:用 `foothold set domain <name>` 以解鎖 AD 檢查。")
+    from .topology import gaps as topo_gaps
+    g.extend(topo_gaps(eng))
     from .observe import observe
     n_obs = len(observe(eng))
     if n_obs:

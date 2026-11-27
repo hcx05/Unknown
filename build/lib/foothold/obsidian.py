@@ -68,6 +68,19 @@ def _readme(eng: Engagement) -> str:
             link = wikilink(f"hosts/{_host_file(h.ip)}", h.ip, in_table=True)
             L.append(f"| {link} | {cell(', '.join(h.hostnames))} | {len(h.services)} | {d}/{t} |")
         L.append("")
+    from .topology import REUSE_NOTE, reuse_candidates, segments
+    segs = segments(eng)
+    if len(segs) > 1 or eng.pivots:
+        L += ["## 網段", "", "| 網段 | 主機 | 到達方式 |", "|---|---|---|"]
+        for sg in segs:
+            L.append(f"| {code(sg.network)} | {len(sg.hosts)} | {cell(sg.reach)} |")
+        L.append("")
+    ru = reuse_candidates(eng)
+    if ru:
+        L += [f"## 憑證重用 → {wikilink(REUSE_NOTE)}", ""]
+        for cid, user, ip, svc in ru:
+            L.append(f"- [ ] #{cid} {code(user)} @ {code(ip)} {svc}")
+        L.append("")
     g = gaps(eng)
     sug = suggest(eng)[:15]
     if g or sug:

@@ -25,6 +25,12 @@ pipx install ./foothold          # 之後直接打 `foothold`
 # 或不安裝:cd foothold && foothold …
 ```
 
+補全(zsh 放進 `~/.zshrc`,bash 放進 `~/.bashrc`):
+
+```bash
+eval "$(foothold completion zsh)"    # 或 bash;會補全子指令、旗標與 engagement 名稱
+```
+
 資料存放位置依序:`$FOOTHOLD_HOME` → 目前目錄已存在的 `./engagements` → `~/.local/share/foothold`。engagement 檔可能含明文憑證,**不要 commit 進公開 repo**(本 repo 的 `.gitignore` 已排除 `engagements/`)。
 
 ## 快速上手

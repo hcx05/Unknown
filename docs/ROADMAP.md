@@ -30,12 +30,12 @@
 - [x] `writeup`:HTB-Academy 版型骨架;時間線里程碑→步驟與攻擊鏈;finding→防禦建議;`--source given` 帳號放入標頭;不覆蓋既有檔。skill 說明如何補敘事。(2026-11-28)
 - [x] 自動快照 + `undo`:有變動才快照、保留 20 版、可連續還原、拒絕還原損壞快照;內容沒變不重寫檔案。(2026-11-28)
 - [x] 考試模式 `timer`:截止時間、剩餘時間顯示於 board/status/next、剩一成提醒、時間到標示。(2026-11-28)
+- [x] `completion bash|zsh`:由 argparse 自動產生,補全子指令、旗標、engagement 名稱(`list --plain`)。(2026-11-28)
 
 ## 待辦(依價值排序)
 
 
 
-- [ ] bash/zsh 補全。
 
 ## 不做
 

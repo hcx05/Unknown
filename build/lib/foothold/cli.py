@@ -68,6 +68,9 @@ def cmd_use(a) -> int:
 def cmd_list(a) -> int:
     cur = get_current()
     names = list_names()
+    if getattr(a, "plain", False):
+        print("\n".join(names))
+        return 0
     if not names:
         print("(還沒有任何 engagement)")
         return 0
@@ -103,22 +106,47 @@ def cmd_set(a) -> int:
 
 
 def cmd_import(a) -> int:
+    """Auto-detecting import: nmap, feroxbuster/gobuster/ffuf, NetExec."""
+    from . import ingest
     eng = _resolve(a.engagement)
     path = Path(a.file)
     if not path.exists():
         return _err(f"找不到檔案 {path}")
     try:
-        hosts = nmap.parse_file(path)
-    except Exception as e:  # noqa: BLE001 - surface parse errors to the user
-        return _err(f"解析失敗:{e}")
-    stats = nmap.merge(eng, hosts)
-    eng.log(f"匯入 {path.name}:+{stats['hosts_new']} 主機 / +{stats['services_new']} 服務", kind="cmd")
+        line = ingest.ingest_file(eng, path, base_url=getattr(a, "url", None))
+    except (ValueError, SyntaxError) as e:
+        return _err(f"{path.name}:{e}")
     save(eng)
-    print(f"✓ 匯入 {path.name}")
-    print(f"  新主機 {stats['hosts_new']} ｜ 新服務 {stats['services_new']} ｜ 更新 {stats['services_updated']}")
-    if stats["out_of_scope"]:
-        print(f"  ⚠️ 略過 scope 外主機:{', '.join(stats['out_of_scope'])}")
+    print(f"✓ 匯入 {path.name} — {line}")
     return 0
+
+
+def cmd_watch(a) -> int:
+    """Poll a folder and import new/changed tool output. Never runs any tool."""
+    import time
+    from . import ingest
+    folder = Path(a.dir)
+    if not folder.is_dir():
+        return _err(f"不是資料夾:{folder}")
+    name = a.engagement or get_current()
+    if not name:
+        return _err("沒有選定的 engagement。")
+    if not a.once:
+        print(f"監看 {folder}(每 {a.interval}s,Ctrl-C 結束)— 只讀檔,不執行任何工具")
+    try:
+        while True:
+            eng = load(name)
+            results = ingest.scan_dir(eng, folder)
+            if results:
+                save(eng)
+                for p, line in results:
+                    print(f"{'·' if line.startswith('skip') else '✓'} {p.name} — {line}")
+            if a.once:
+                return 0
+            time.sleep(a.interval)
+    except KeyboardInterrupt:
+        print()
+        return 0
 
 
 def cmd_import_web(a) -> int:
@@ -216,6 +244,10 @@ def cmd_done(a) -> int:
 
 def cmd_next(a) -> int:
     eng = _resolve(a.engagement)
+    from . import timer
+    tl = timer.line(eng)
+    if tl:
+        print(tl)
     for g in gaps(eng):
         print(f"⚠️  {g}")
     sug = suggest(eng, host_ip=a.host, include_blocked=a.all)
@@ -225,7 +257,14 @@ def cmd_next(a) -> int:
         print("Web 路徑線索:")
         for where, p, text, note in wh[: a.limit]:
             print(f"  {where:<18} {p:<28} {text}  →  {note}")
-    if not sug and not wh:
+    from .topology import REUSE_NOTE, reuse_candidates
+    ru = [x for x in reuse_candidates(eng) if a.host in (None, x[2])]
+    if ru:
+        print()
+        print(f"憑證重用(已驗證的憑證還沒試過這些主機)→ {REUSE_NOTE}:")
+        for cid, user, ip, svc in ru[: a.limit]:
+            print(f"  #{cid} {user:<16} {ip:<15} {svc:<6}  結果:foothold cred-valid {cid} {ip} {svc} [--failed]")
+    if not sug and not wh and not ru:
         print("(沒有待辦建議;若剛匯入掃描結果卻沒建議,檢查 scope。)")
         return 0
     if not sug:
@@ -260,6 +299,10 @@ def cmd_status(a) -> int:
         print(f"domain     : {eng.domain}")
     print(f"hosts      : {len(eng.hosts)}  services: {ns}")
     print(f"creds      : {len(eng.creds)}  findings: {len(eng.findings)}  flags: {len(eng.flags)}")
+    from . import timer
+    tl = timer.line(eng)
+    if tl:
+        print(f"timer      : {tl}")
     return 0
 
 
@@ -280,8 +323,15 @@ def cmd_cred_valid(a) -> int:
     where = f"{a.host}:{a.service.lower()}"
     if a.remove:
         cred.valid_on = [v for v in cred.valid_on if v != where]
+        cred.invalid_on = [v for v in cred.invalid_on if v != where]
         msg = f"✓ 移除 #{cred.id} @ {where}"
+    elif a.failed:
+        if where not in cred.invalid_on:
+            cred.invalid_on.append(where)
+        cred.valid_on = [v for v in cred.valid_on if v != where]
+        msg = f"✓ 記錄 #{cred.id} {cred.user} 在 {where} 無效"
     else:
+        cred.invalid_on = [v for v in cred.invalid_on if v != where]
         if where not in cred.valid_on:
             cred.valid_on.append(where)
             eng.log(f"憑證 #{cred.id} {cred.user} 可用於 {where}", kind="milestone")
@@ -302,17 +352,11 @@ def notes_root(explicit: str | None = None) -> Path | None:
 
 def cmd_notes(a) -> int:
     """Check that every note Foothold points to exists in the user's Pentest-Note."""
-    from . import kb
     root = notes_root(a.root)
     if root is None:
         return _err("找不到 Pentest-Note;用 --root 或設 FOOTHOLD_NOTES。")
-    refs = dict((rel, owner) for owner, rel in kb.all_notes())
-    for _, text, rel in web.PATH_HINTS:
-        refs.setdefault(rel, "web: " + text.split(":")[0])
-    from .observe import NOTES as OBS_NOTES
-    for rel in OBS_NOTES:
-        refs.setdefault(rel, "observe")
-    pairs = sorted(((o, r) for r, o in refs.items()), key=lambda x: x[1])
+    from .links import all_note_refs
+    pairs = all_note_refs()
     missing = 0
     for owner, rel in pairs:
         ok = (root / rel).is_file()
@@ -389,6 +433,101 @@ def cmd_observe(a) -> int:
     return 0
 
 
+def cmd_pivot(a) -> int:
+    from . import topology
+    eng = _resolve(a.engagement)
+    if a.action == "add":
+        if not a.host or not a.network:
+            return _err("用法:foothold pivot add <host> <CIDR> [--via 方式]")
+        try:
+            p = topology.add_pivot(eng, a.host, a.network, a.via or "")
+        except ValueError as e:
+            return _err(str(e))
+        eng.log(f"樞紐 {p['host']} → {p['network']}" + (f"({p['via']})" if p["via"] else ""), kind="milestone")
+        save(eng)
+        print(f"✓ 樞紐 {p['host']} → {p['network']}")
+        return 0
+    if a.action == "rm":
+        if not topology.remove_pivot(eng, a.host or "", a.network or ""):
+            return _err("沒有這筆樞紐")
+        save(eng)
+        print("✓ 已移除")
+        return 0
+    segs = topology.segments(eng)
+    if not segs:
+        print("(scope 沒有網段)")
+        return 0
+    for sg in segs:
+        print(f"{sg.network:<20} {len(sg.hosts):>2} 台  {sg.reach}")
+        for ip in sg.hosts:
+            h = eng.host(ip)
+            names = f" ({', '.join(h.hostnames)})" if h.hostnames else ""
+            print(f"    {ip}{names}")
+    return 0
+
+
+def cmd_writeup(a) -> int:
+    from . import writeup
+    eng = _resolve(a.engagement)
+    text = writeup.render(eng, reveal=a.reveal)
+    if a.out:
+        out = Path(a.out)
+        if out.exists() and not a.force:
+            return _err(f"{out} 已存在;怕覆蓋你寫好的內容,加 --force 才覆寫")
+        out.write_text(text, encoding="utf-8")
+        print(f"✓ writeup 骨架寫入 {out}(<!-- TODO --> 處待補)")
+    else:
+        print(text)
+    return 0
+
+
+def cmd_undo(a) -> int:
+    from .store import history, undo
+    name = a.engagement or get_current()
+    if not name:
+        return _err("沒有選定的 engagement。")
+    if a.list:
+        snaps = history(name)
+        if not snaps:
+            print("(沒有歷史版本)")
+        for sp in reversed(snaps):
+            print(sp.stem)
+        return 0
+    try:
+        used = undo(name)
+    except (FileNotFoundError, ValueError) as e:
+        return _err(str(e))
+    print(f"✓ 已還原到 {used.stem} 之前的狀態(剩 {len(history(name))} 個歷史版本)")
+    return 0
+
+
+def cmd_timer(a) -> int:
+    from . import timer
+    eng = _resolve(a.engagement)
+    if a.action == "start":
+        try:
+            timer.start(eng, a.hours)
+        except ValueError as e:
+            return _err(str(e))
+        eng.log(f"計時開始:{a.hours:g} 小時", kind="milestone")
+        save(eng)
+    elif a.action == "stop":
+        timer.stop(eng)
+        eng.log("計時停止")
+        save(eng)
+        print("✓ 計時已停止")
+        return 0
+    print(timer.line(eng) or "(沒有計時;`foothold timer start --hours 24`)")
+    return 0
+
+
+def cmd_completion(a) -> int:
+    from . import completion
+    parser = build_parser()
+    print(completion.bash(parser) if a.shell == "bash" else completion.zsh(parser))
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -425,7 +564,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--attacker-ip", dest="attacker_ip"); sp.set_defaults(func=cmd_new)
 
     sp = sub.add_parser("use", help="切換目前 engagement"); sp.add_argument("name"); sp.set_defaults(func=cmd_use)
-    sub.add_parser("list", help="列出 engagements").set_defaults(func=cmd_list)
+    sp = sub.add_parser("list", help="列出 engagements"); sp.add_argument("--plain", action="store_true", help="只印名稱(給補全用)")
+    sp.set_defaults(func=cmd_list)
 
     sp = sub.add_parser("scope", help="管理 scope")
     sp.add_argument("action", choices=["add", "rm"]); sp.add_argument("value", nargs="+"); sp.set_defaults(func=cmd_scope)
@@ -433,7 +573,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("set", help="設定 domain/attacker_ip/platform")
     sp.add_argument("field"); sp.add_argument("value"); sp.set_defaults(func=cmd_set)
 
-    sp = sub.add_parser("import", help="匯入 nmap XML/greppable 結果"); sp.add_argument("file"); sp.set_defaults(func=cmd_import)
+    sp = sub.add_parser("import", help="匯入工具輸出(自動辨識 nmap / feroxbuster / gobuster / ffuf / NetExec)")
+    sp.add_argument("file"); sp.add_argument("--url", help="gobuster 需要:掃描的 base URL"); sp.set_defaults(func=cmd_import)
+
+    sp = sub.add_parser("watch", help="監看資料夾,新檔自動匯入(只讀檔,不執行工具)")
+    sp.add_argument("dir"); sp.add_argument("--interval", type=float, default=5.0)
+    sp.add_argument("--once", action="store_true", help="掃一次就結束"); sp.set_defaults(func=cmd_watch)
 
     sp = sub.add_parser("import-web", help="匯入 feroxbuster / gobuster dir / ffuf JSON 結果")
     sp.add_argument("file"); sp.add_argument("--url", help="gobuster 需要:掃描的 base URL"); sp.set_defaults(func=cmd_import_web)
@@ -467,7 +612,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("cred-valid", help="記錄某組憑證在 host:service 上驗證可用")
     sp.add_argument("id", type=int); sp.add_argument("host"); sp.add_argument("service")
-    sp.add_argument("--remove", action="store_true"); sp.set_defaults(func=cmd_cred_valid)
+    g = sp.add_mutually_exclusive_group()
+    g.add_argument("--remove", action="store_true", help="移除此主機服務的紀錄")
+    g.add_argument("--failed", action="store_true", help="試過但無效(不再出現在重用建議)")
+    sp.set_defaults(func=cmd_cred_valid)
 
     sp = sub.add_parser("report", help="產生 Markdown 報告")
     sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true", help="顯示明文密碼/雜湊")
@@ -475,6 +623,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("notes", help="檢查建議指向的 Pentest-Note 筆記是否都存在(exit 0/4)")
     sp.add_argument("--root"); sp.add_argument("-v", "--verbose", action="store_true"); sp.set_defaults(func=cmd_notes)
+
+    sp = sub.add_parser("pivot", help="網段與樞紐:list / add <host> <CIDR> [--via] / rm <host> <CIDR>")
+    sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "rm"])
+    sp.add_argument("host", nargs="?"); sp.add_argument("network", nargs="?"); sp.add_argument("--via")
+    sp.set_defaults(func=cmd_pivot)
 
     sp = sub.add_parser("observe", help="從已存的掃描輸出找可報告的設定問題與情報(只提議,接受才寫入)")
     g = sp.add_mutually_exclusive_group()
@@ -484,6 +637,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("export", help="匯出成 Obsidian 資料夾(README、hosts/、creds、timeline)")
     sp.add_argument("out", help="輸出目錄,例如 ../Pentest-Note/Engagements")
     sp.add_argument("--reveal", action="store_true"); sp.set_defaults(func=cmd_export)
+
+    sp = sub.add_parser("writeup", help="依 HTB-Academy writeup 版型產生骨架(答案表、偵察、步驟、攻擊鏈、防禦)")
+    sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true"); sp.add_argument("--force", action="store_true")
+    sp.set_defaults(func=cmd_writeup)
+
+    sp = sub.add_parser("undo", help="還原上一次存檔前的狀態(自動保留最近 20 版)")
+    sp.add_argument("--list", action="store_true", help="列出歷史版本"); sp.set_defaults(func=cmd_undo)
+
+    sp = sub.add_parser("timer", help="考試模式計時:start --hours N / stop / (無參數)顯示剩餘")
+    sp.add_argument("action", nargs="?", default="show", choices=["show", "start", "stop"])
+    sp.add_argument("--hours", type=float, default=24.0); sp.set_defaults(func=cmd_timer)
+
+    sp = sub.add_parser("completion", help="輸出 shell 補全腳本:eval \"$(foothold completion zsh)\"")
+    sp.add_argument("shell", choices=["bash", "zsh"]); sp.set_defaults(func=cmd_completion)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p

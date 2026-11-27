@@ -64,6 +64,10 @@ def render(eng: Engagement, stream=None) -> str:
              + (f"   domain {eng.domain}" if eng.domain else ""))
     L.append(f"creds {len(eng.creds)}   findings {len(eng.findings)}   flags {len(eng.flags)}"
              + (f"  ({', '.join(eng.flags)})" if eng.flags else ""))
+    from . import timer
+    tl = timer.line(eng)
+    if tl:
+        L.append(c("33", tl) if "⚠️" in tl or "時間到" in tl else tl)
     L.append("")
     if not eng.hosts:
         L.append("(沒有主機,先 import 掃描結果)")
@@ -85,6 +89,14 @@ def render(eng: Engagement, stream=None) -> str:
             label = pb.title if pb else (s.name or "?")
             frac = f"{d}/{t}" if t else " - "
             L.append(f"    {s.key:<10} {label:<14} {bar} {frac:>4}  {c('2', s.label())}")
+        L.append("")
+
+    from .topology import segments
+    segs = segments(eng)
+    if len(segs) > 1 or eng.pivots:
+        L.append(c("1", "網段"))
+        for sg in segs:
+            L.append(f"    {sg.network:<20} {len(sg.hosts):>2} 台  {sg.reach}")
         L.append("")
 
     matrix = access_matrix(eng)
