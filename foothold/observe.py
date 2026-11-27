@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .nuclei import results as _nuclei
 from .nxc import shares as _shares
 from .store import Engagement
 
@@ -123,6 +124,14 @@ def observe(eng: Engagement) -> list[Observation]:
                     title="SMB 匿名可讀 share", severity="medium",
                     detail=f"{s.key}:null session / guest 可讀 " + "、".join(anon) + "(來源:NetExec --shares)",
                     note="03-Services/SMB.md",
+                ))
+            for sev, tid, name, url in _nuclei(s):
+                if sev == "info":
+                    continue
+                out.append(Observation(
+                    key=f"{h.ip}|{s.key}|nuclei|{tid}", kind="finding", host=h.ip,
+                    title=name, severity=sev,
+                    detail=f"{s.key}:Nuclei {tid} 命中 {url}(需人工確認)", note="02-Web/README.md",
                 ))
             if "Anonymous FTP login allowed" in sc.get("ftp-anon", ""):
                 out.append(Observation(
