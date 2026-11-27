@@ -553,8 +553,8 @@ def scan_dir(eng: Engagement, folder: Path) -> list[tuple[Path, str]]:
         except OSError as e:
             out.append((p, f"skip: {e}"))
             continue
-        if eng.ingested.get(str(p.resolve())) == fp:
-            continue
+        if eng.ingested.get(str(p.resolve())) in (fp, "fail:" + fp):
+            continue  # already imported, or failed and unchanged since
         try:
             if p.suffix.lower() == ".zip":
                 out.append((p, ingest_file(eng, p)))
@@ -567,6 +567,7 @@ def scan_dir(eng: Engagement, folder: Path) -> list[tuple[Path, str]]:
             out.append((p, ingest_text(eng, text, p.name)))
             eng.ingested[str(p.resolve())] = fp
         except (ValueError, SyntaxError) as e:  # XML ParseError is a SyntaxError
-            # e.g. gobuster without base URL, or file still being written: retry next time
+            # e.g. gobuster without base URL, or file still being written: retry once it changes
+            eng.ingested[str(p.resolve())] = "fail:" + fp
             out.append((p, f"skip: {e}"))
     return out

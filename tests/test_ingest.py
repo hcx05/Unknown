@@ -41,10 +41,10 @@ def test_watch_once_is_idempotent(home, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "✓ scan.xml" in out and "notes.txt" not in out and "· partial.xml" in out
     assert len(load("W").hosts) == 1
-    # second pass: scan.xml unchanged -> silent; partial still retried
+    # second pass: nothing changed -> silent (the failed partial is not re-reported until it changes)
     main(["watch", str(d), "--once"])
     out = capsys.readouterr().out
-    assert "scan.xml" not in out and "partial.xml" in out
+    assert "scan.xml" not in out and "partial.xml" not in out
     # finishing the partial file gets it imported
     (d / "partial.xml").write_text(NMAP_XML.replace("10.10.10.5", "10.10.10.7"), encoding="utf-8")
     main(["watch", str(d), "--once"])
