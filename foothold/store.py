@@ -17,6 +17,11 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
 
+def short_time(iso: str) -> str:
+    """'2026-11-28T02:10:33+08:00' -> '2026-11-28 02:10' (display only)."""
+    return iso[:16].replace("T", " ") if len(iso) >= 16 else iso
+
+
 def home() -> Path:
     """Root folder holding all engagements (FOOTHOLD_HOME or ./engagements)."""
     return Path(os.environ.get("FOOTHOLD_HOME", "engagements")).expanduser()

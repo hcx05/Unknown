@@ -58,7 +58,7 @@ python -m foothold status
 | `flag <label> <value>` / `note <text…>` | 記 flag / 時間線筆記 |
 | `done <host> <service> <topic>` | 把某檢查項標記完成(不再出現在建議) |
 | `next [--host --all --limit]` | 下一步建議(`--all` 連鎖住的也列) |
-| `report [--out --reveal]` | 產生 Markdown 報告 |
+| `report [--out --reveal --format md\|html]` | 產生 Markdown 或單檔離線 HTML 報告(`--out x.html` 自動選 HTML) |
 | `status` | 摘要 |
 | `board` | 一頁總覽:主機 × 服務進度條 + 憑證可用矩陣 |
 | `cred-valid <id> <host> <service> [--remove]` | 記錄憑證在哪台哪個服務驗證可用(限 scope 內) |

@@ -254,7 +254,12 @@ def cmd_notes(a) -> int:
 
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
-    text = report.render(eng, reveal=a.reveal)
+    fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
+    if fmt == "html":
+        from . import html_report
+        text = html_report.render(eng, reveal=a.reveal)
+    else:
+        text = report.render(eng, reveal=a.reveal)
     if a.out:
         Path(a.out).write_text(text, encoding="utf-8")
         print(f"✓ 報告寫入 {a.out}")
@@ -319,7 +324,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--remove", action="store_true"); sp.set_defaults(func=cmd_cred_valid)
 
     sp = sub.add_parser("report", help="產生 Markdown 報告")
-    sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true", help="顯示明文密碼/雜湊"); sp.set_defaults(func=cmd_report)
+    sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true", help="顯示明文密碼/雜湊")
+    sp.add_argument("--format", choices=["md", "html"], help="預設 md;--out 結尾是 .html 時自動用 html"); sp.set_defaults(func=cmd_report)
 
     sp = sub.add_parser("notes", help="檢查建議指向的 Pentest-Note 筆記是否都存在(exit 0/4)")
     sp.add_argument("--root"); sp.add_argument("-v", "--verbose", action="store_true"); sp.set_defaults(func=cmd_notes)

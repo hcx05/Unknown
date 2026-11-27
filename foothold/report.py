@@ -8,7 +8,7 @@ shared; pass reveal=True for the operator's private copy.
 from __future__ import annotations
 
 from .advisor import gaps, suggest
-from .store import Engagement
+from .store import Engagement, short_time
 
 SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 SEV_BADGE = {
@@ -131,7 +131,7 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
         L.append("## 時間線")
         L.append("")
         for ev in eng.timeline[-40:]:
-            L.append(f"- `{ev.at}` [{ev.kind}] {ev.text}")
+            L.append(f"- `{short_time(ev.at)}` [{ev.kind}] {ev.text}")
         L.append("")
 
     return "\n".join(L).rstrip() + "\n"
