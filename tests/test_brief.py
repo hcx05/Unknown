@@ -29,3 +29,19 @@ def test_brief_cli(tmp_path, monkeypatch, capsys):
     capsys.readouterr()
     assert main(["brief"]) == 0
     assert capsys.readouterr().out.startswith("# Foothold brief:b")
+
+
+def test_brief_snapshot_json_masks_and_parses():
+    import json
+
+    from foothold import brief, store
+    from foothold.store import Credential
+    eng = store.Engagement(name="j", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.host("10.0.0.5", create=True)
+    eng.add_cred(Credential(user="a", secret="Fict-Secret-123", kind="password", valid_on=["10.0.0.5:smb"]))
+    eng.add_cred(Credential(user="b", secret="Fict-Secret-123", kind="password", valid_on=["10.0.0.6:smb"]))
+    snap = brief.snapshot(eng)
+    blob = json.dumps(snap, ensure_ascii=False)
+    assert "Fict-Secret-123" not in blob
+    assert json.loads(blob)["reuse"]["shared_secrets"][0]["count"] == 2
+    assert snap["hosts"][0]["ip"] == "10.0.0.5"

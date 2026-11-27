@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `brief --json`:輸出結構化現況(主機、遮蔽後憑證、重用、觀察、下一步),給 Claude skill 或其他程式解析;秘密一樣遮蔽。
 - writeup 偵測到密碼重用時,學習重點會點出橫向破口,防禦段自動補上「各主機不同本機管理員密碼(LAPS)」。
 - `next` 的 Kerberoast/AS-REP 步驟顯示已取得雜湊的加密類型分佈(RC4 易破 / AES 較慢)。
 - `creds` 對 Kerberos roast 雜湊標出加密類型與破解難度(RC4 易破、AES 較慢),幫你決定先打哪個。

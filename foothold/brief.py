@@ -15,6 +15,49 @@ def _short(s: str, n: int = 20) -> str:
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
+def snapshot(eng: Engagement, steps: int = 8) -> dict:
+    """Machine-readable engagement state for the Claude skill. Secrets are
+    masked; no raw tool output or cleartext secret ever appears. This is data,
+    not instructions."""
+    from .advisor import gaps, suggest
+    from .analysis import multi_host_creds, shared_secrets
+    from .nxc import policy_line
+    from .observe import observe
+    from .users import TAGS
+
+    owned = {v.split(":")[0] for c in eng.creds for v in c.valid_on}
+    return {
+        "name": eng.name, "scope": list(eng.scope), "domain": eng.domain,
+        "platform": eng.platform,
+        "hosts": [{
+            "ip": h.ip, "hostnames": list(h.hostnames), "os": h.os or "",
+            "owned": h.ip in owned,
+            "services": [{"port": s.port, "proto": s.proto, "name": s.name or "",
+                          "product": s.product or ""} for s in sorted(h.services, key=lambda x: (x.proto, x.port))],
+            "priv_clues": sum(1 for x in h.local if f"{h.ip}|local|{x['key']}" not in eng.done),
+        } for h in sorted(eng.hosts, key=lambda x: x.ip)],
+        "creds": [{"id": c.id, "user": c.user, "domain": c.domain, "kind": c.kind,
+                   "secret_masked": mask(c.secret) if c.secret else "", "source": c.source or "",
+                   "valid_on": list(c.valid_on)} for c in eng.creds],
+        "users": {"total": len(eng.users),
+                  "tags": {t: sum(1 for u in eng.users if t in u.get("tags", [])) for t in TAGS
+                           if any(t in u.get("tags", []) for u in eng.users)}},
+        "policy": policy_line(eng.policy) if eng.policy else "",
+        "questions": {"total": len(eng.questions),
+                      "answered": sum(1 for q in eng.questions if eng.flags.get(q)),
+                      "open": [q for q in eng.questions if not eng.flags.get(q)]},
+        "reuse": {"shared_secrets": [{"kind": g["kind"], "count": g["count"], "users": g["users"]}
+                                     for g in shared_secrets(eng)],
+                  "multi_host": [{"id": m["id"], "who": m["who"], "hosts": m["hosts"]}
+                                 for m in multi_host_creds(eng)]},
+        "observations": [{"host": o.host, "title": o.title, "severity": o.severity or o.kind}
+                         for o in observe(eng)],
+        "gaps": gaps(eng),
+        "next": [{"host": s.host, "service": s.service, "text": s.text, "note": s.note}
+                 for s in suggest(eng)[:steps]],
+    }
+
+
 def render(eng: Engagement, steps: int = 8) -> str:
     from . import timer
     from .advisor import suggest

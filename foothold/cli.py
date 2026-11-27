@@ -430,8 +430,14 @@ def cmd_next(a) -> int:
 
 
 def cmd_brief(a) -> int:
+    eng = _resolve(a.engagement)
+    if getattr(a, "json", False):
+        import json
+        from .brief import snapshot
+        print(json.dumps(snapshot(eng, steps=a.steps), ensure_ascii=False, indent=2))
+        return 0
     from .brief import render
-    print(render(_resolve(a.engagement), steps=a.steps), end="")
+    print(render(eng, steps=a.steps), end="")
     return 0
 
 
@@ -1294,7 +1300,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("status", help="摘要").set_defaults(func=cmd_status)
     sp = sub.add_parser("brief", help="給 Claude 讀的精簡現況(Markdown,秘密遮蔽)")
-    sp.add_argument("--steps", type=int, default=8, help="列出幾條下一步"); sp.set_defaults(func=cmd_brief)
+    sp.add_argument("--steps", type=int, default=8, help="列出幾條下一步")
+    sp.add_argument("--json", action="store_true", help="輸出結構化 JSON(秘密仍遮蔽)"); sp.set_defaults(func=cmd_brief)
     sp = sub.add_parser("board", help="一頁總覽:主機 × 服務進度 + 憑證可用矩陣")
     sp.add_argument("--live", action="store_true", help="定時重繪(放 tmux 側欄)")
     sp.add_argument("--interval", type=float, default=3.0)
