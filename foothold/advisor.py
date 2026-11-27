@@ -199,7 +199,7 @@ def gaps(eng: Engagement) -> list[str]:
     pending = uncracked(eng)
     if pending:
         g.append(f"{len(pending)} 個帳號的 NetNTLM / Kerberos 雜湊還沒破解({', '.join(pending[:3])}{'…' if len(pending) > 3 else ''}):"
-                 f"離線破解後把 potfile `import` 回來(見 {CRACK_NOTE})。")
+                 f"`foothold creds --uncracked --export <資料夾>` 取出雜湊檔,離線破解後把 potfile `import` 回來(見 {CRACK_NOTE})。")
     from .topology import gaps as topo_gaps
     g.extend(topo_gaps(eng))
     from .observe import observe
