@@ -45,7 +45,8 @@ def parse(text: str) -> dict:
     if isinstance(u, dict):
         for entry in u.values():
             if isinstance(entry, dict) and isinstance(entry.get("username"), str):
-                out["users"].append(entry["username"])
+                desc = entry.get("description") if isinstance(entry.get("description"), str) else ""
+                out["users"].append((entry["username"], ["desc-pw"] if users.desc_has_password(desc) else []))
     s = data.get("shares")
     if isinstance(s, dict):
         for name, info in s.items():

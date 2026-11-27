@@ -43,3 +43,9 @@ def test_garbage_json_is_value_error():
     import pytest
     with pytest.raises(ValueError):
         e4l.parse("[1, 2]")
+
+
+def test_description_password_tag():
+    text = E4L.replace('"acb": "0x00000210"}', '"acb": "0x00000210", "description": "Password: Fict1onal"}')
+    parsed = e4l.parse(text)
+    assert parsed["users"] == [("jjones", ["desc-pw"])]

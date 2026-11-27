@@ -115,6 +115,8 @@ def parse_bloodhound(text: str) -> list[tuple[str, list[str]]]:
             tags.append("disabled")
         if props.get("admincount") is True:
             tags.append("admincount")
+        if isinstance(props.get("description"), str) and desc_has_password(props["description"]):
+            tags.append("desc-pw")
         out.append((name, tags))
     return out
 

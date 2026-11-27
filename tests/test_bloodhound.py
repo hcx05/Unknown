@@ -26,3 +26,13 @@ def test_computers_enrich_known_hosts(home, capsys):
     assert "[unconstrained-delegation]" in capsys.readouterr().out
     main(["show", "10.0.0.5"])
     assert "標記:unconstrained-delegation" in capsys.readouterr().out
+
+
+def test_bloodhound_description_password():
+    import json
+
+    from foothold import users
+    doc = {"meta": {"type": "users"}, "data": [
+        {"Properties": {"samaccountname": "svc_web", "description": "pw: Fict1onal", "enabled": True}},
+        {"Properties": {"samaccountname": "jjones", "description": "Sales", "enabled": True}}]}
+    assert dict(users.parse_bloodhound(json.dumps(doc))) == {"svc_web": ["desc-pw"], "jjones": []}
