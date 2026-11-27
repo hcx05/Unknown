@@ -96,16 +96,16 @@ def domain_hint(kind: str | None, text: str) -> str:
 
 
 def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = None) -> str:
-    line = _ingest(eng, text, name, base_url)
+    kind = detect(text)
+    line = _ingest(eng, text, name, base_url, kind)
     if not eng.domain:
-        dom = domain_hint(detect(text), text)
+        dom = domain_hint(kind, text)
         if dom:
             line += f" ｜ 網域看起來是 {dom}:foothold set domain {dom}"
     return line
 
 
-def _ingest(eng: Engagement, text: str, name: str, base_url: str | None = None) -> str:
-    kind = detect(text)
+def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: str | None) -> str:
     if kind == "nmap":
         if text.lstrip().startswith("<"):
             hosts = nmap.parse_xml(text)
