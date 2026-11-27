@@ -135,7 +135,7 @@ NetExec 的輸出直接 `import`:成功登入會自動變成憑證並標記可�
 foothold local 10.10.10.5 enum.txt          # 或:cat enum.txt | foothold local 10.10.10.5 -
 ```
 
-認得:`id` 的群組(docker、lxd、disk、adm、sudo)、`/etc/crontab` 與 pspy 輸出(tar 萬用字元、root 跑的非系統腳本)、`ls -l` 看到的可寫 /etc/passwd、可讀 /etc/shadow、可寫 systemd 單元、`ps` 裡 root 的 tmux socket、`echo $PATH` 含 `.`、`sudo -l` 可執行項目與 `env_keep LD_PRELOAD`、`getcap` 的危險 capability、SUID 清單裡的非預設檔、`/etc/exports` 的 `no_root_squash`、`whoami /priv` 的特權(SeImpersonate、SeBackup…)、`whoami /groups` 的內建群組(Server Operators、DnsAdmins…)、`cmdkey /list` 的已存憑證、HKLM 與 HKCU 都開的 AlwaysInstallElevated、`wmic service get name,pathname`/`sc qc`/WinPEAS 標出的未加引號服務路徑。`uname -a`、`sudo -V`、`snap version` 的版本(提示對照已知漏洞)。存檔的 LinPEAS / WinPEAS 報告也可以直接丟進來(色碼會去掉,認得同樣的事實,LinPEAS 的 `ls -l` 式 SUID 清單只算 root 擁有的非預設檔)。每條都指向你 `05-Privilege-Escalation/` 的筆記;`next` 會列出,做完 `foothold done <IP> local '<key>'`。
+認得:`id` 的群組(docker、lxd、disk、adm、sudo)、`/etc/crontab` 與 pspy 輸出(tar 萬用字元、root 跑的非系統腳本)、`ls -l` 看到的可寫 /etc/passwd、可讀 /etc/shadow、可寫 systemd 單元、`ps` 裡 root 的 tmux socket、`echo $PATH` 含 `.`、`sudo -l` 可執行項目與 `env_keep LD_PRELOAD`、`getcap` 的危險 capability、SUID 清單裡的非預設檔、`/etc/exports` 的 `no_root_squash`、grep 式的密碼命中(`/var/www/html/wp-config.php:…DB_PASSWORD…`,只記路徑不記值)、`whoami /priv` 的特權(SeImpersonate、SeBackup…)、`whoami /groups` 的內建群組(Server Operators、DnsAdmins…)、`cmdkey /list` 的已存憑證、HKLM 與 HKCU 都開的 AlwaysInstallElevated、`wmic service get name,pathname`/`sc qc`/WinPEAS 標出的未加引號服務路徑。`uname -a`、`sudo -V`、`snap version` 的版本(提示對照已知漏洞)。存檔的 LinPEAS / WinPEAS 報告也可以直接丟進來(色碼會去掉,認得同樣的事實,LinPEAS 的 `ls -l` 式 SUID 清單只算 root 擁有的非預設檔)。每條都指向你 `05-Privilege-Escalation/` 的筆記;`next` 會列出,做完 `foothold done <IP> local '<key>'`。
 
 ## 5. 多網段
 
