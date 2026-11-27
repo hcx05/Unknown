@@ -22,3 +22,20 @@ def test_msf_logins():
     line = ingest.ingest_text(eng, OUT, "msf.txt")
     assert line == "metasploit login:新憑證 3 ｜ 可用標記 3 ｜ 略過 scope 外 1"
     assert eng.creds[0].valid_on == ["10.0.0.5:smb"]
+
+
+HYDRA = (
+    "Hydra v9.5 (c) 2023 by van Hauser/THC & David Maciejak\n"
+    "[DATA] attacking ssh://10.0.0.6:22/\n"
+    "[22][ssh] host: 10.0.0.6   login: harry   password: Fict4!\n"
+    "[80][http-post-form] host: 10.0.0.8   login: admin   password: Fict5\n"
+    "1 of 1 target successfully completed, 2 valid passwords found\n"
+)
+
+
+def test_hydra():
+    eng = store.Engagement(name="h", scope=["10.0.0.0/24"])
+    assert ingest.detect(HYDRA) == "hydra"
+    assert ingest.ingest_text(eng, HYDRA, "hydra.txt") == "hydra:新憑證 2 ｜ 可用標記 2"
+    assert {tuple(c.valid_on) for c in eng.creds} == {("10.0.0.6:ssh",), ("10.0.0.8:http",)}
+    assert eng.creds[0].source == "hydra"

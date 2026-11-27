@@ -47,6 +47,26 @@ def looks_like(text: str) -> bool:
     return "[+]" in text and bool(parse(text))
 
 
+# Hydra: "[22][ssh] host: 10.0.0.5   login: user   password: pass"
+_HYDRA = re.compile(r"^\[(\d{1,5})\]\[([a-z0-9-]{1,30})\]\s+host:\s+(\d{1,3}(?:\.\d{1,3}){3})\s+login:\s+(\S{1,128})\s+password:\s?(.{0,300})$")
+HYDRA_SERVICE = {"smb": "smb", "smbnt": "smb", "ssh": "ssh", "ftp": "ftp", "rdp": "rdp", "mysql": "mysql",
+                 "mssql": "mssql", "telnet": "telnet", "pop3": "pop3", "imap": "imap", "smtp": "smtp", "vnc": "vnc",
+                 "winrm": "winrm", "http-get": "http", "http-post-form": "http", "https-post-form": "http",
+                 "http-get-form": "http", "https-get": "http", "postgres": "postgres"}
+
+
+def parse_hydra(text: str) -> list[dict]:
+    out = []
+    for raw in text.splitlines():
+        m = _HYDRA.match(_ANSI.sub("", raw).strip())
+        if not m or not _USER.match(m.group(4)):
+            continue
+        port = int(m.group(1))
+        out.append({"ip": m.group(3), "port": port, "user": m.group(4), "domain": "", "secret": m.group(5), "source": "hydra",
+                    "service": HYDRA_SERVICE.get(m.group(2), PORT_SERVICE.get(port, m.group(2)))})
+    return out
+
+
 def merge(eng: Engagement, rows: list[dict]) -> dict:
     st = {"new": 0, "valid_marks": 0, "skipped_scope": 0}
     for r in rows:
@@ -59,7 +79,7 @@ def merge(eng: Engagement, rows: list[dict]) -> dict:
             continue
         before = len(eng.creds)
         c = eng.add_cred(Credential(user=r["user"], secret=r["secret"], kind="password", domain=r["domain"],
-                                    source=f"metasploit {r['service']}_login"))
+                                    source=r.get("source") or f"metasploit {r['service']}_login"))
         st["new"] += len(eng.creds) - before
         where = f"{r['ip']}:{r['service']}"
         if where not in c.valid_on:
