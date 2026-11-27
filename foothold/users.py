@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 
-from .nxc import _ANSI, _ROW
+from .nxc import _ANSI, _LINE, _ROW
 from .store import Engagement
 
 USER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._$-]{0,63}$")
@@ -58,6 +58,33 @@ def parse_kerbrute_logins(text: str) -> dict:
 def parse_nxc(text: str) -> list[tuple[str, str]]:
     """[(ip, user)] from `nxc smb … --users` (old and new table layouts)."""
     return [(ip, user) for ip, user, _ in parse_nxc_tagged(text)]
+
+
+# `nxc smb … --loggedon-users` / `--sessions`: rows carry DOMAIN\user, sometimes
+# followed by "logon_server:" / "Users:". Machine accounts (trailing $) are dropped.
+_LOGGEDON_MARK = re.compile(r"(?i)enumerated (?:loggedon users|sessions|logged on users)")
+_LOGGEDON_ROW = re.compile(r"^(?:(?P<dom>[A-Za-z0-9.-]{1,64})\\)?(?P<user>[A-Za-z0-9][A-Za-z0-9._-]{0,63})(?:\s+(?:logon_server|Users|Logon Time|Session):.*)?$")
+
+
+def parse_nxc_loggedon(text: str) -> list[tuple[str, str]]:
+    """[(ip, user)] from --loggedon-users / --sessions; names only, no host\\$ accounts."""
+    out, active = [], set()
+    for raw in text.splitlines():
+        line = _ANSI.sub("", raw).strip()
+        lm = _LINE.match(line)  # a "[mark] msg" status line
+        if lm:
+            if _LOGGEDON_MARK.search(lm["msg"]):
+                active.add(lm["ip"])
+            else:
+                active.discard(lm["ip"])  # any other status line ends the section
+            continue
+        m = _ROW.match(line)
+        if not m or m["ip"] not in active:
+            continue
+        rm = _LOGGEDON_ROW.match(m["msg"].strip())
+        if rm and not rm["user"].endswith("$"):
+            out.append((m["ip"], rm["user"]))
+    return out
 
 
 def parse_nxc_tagged(text: str) -> list[tuple[str, str, list[str]]]:

@@ -207,6 +207,8 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         st = nxc.merge(eng, nxc.parse(text))
         st["users"], _ = users.merge_nxc(eng, users.parse_nxc_tagged(text))
         st["users"] += users.merge(eng, users.parse_ridbrute(text), "netexec --rid-brute")
+        logged = [u for ip, u in users.parse_nxc_loggedon(text) if eng.in_scope(ip)]
+        st["users"] += users.merge(eng, logged, "netexec --loggedon-users")
         pol = nxc.parse_policy(text)
         if pol:
             eng.policy.update(pol)

@@ -317,3 +317,36 @@ def test_kerbrute_spray_logins():
     assert (c.user, c.domain, c.valid_on) == ("sbrown", "lab.htb", ["10.0.0.10:kerberos"])
     assert [u["user"] for u in eng.users] == ["sbrown"]
     assert "foothold set domain lab.htb" in line
+
+
+LOGGEDON = """
+SMB  10.0.0.5  445  DC01  [*] Windows Server 2019 (name:DC01) (domain:lab.htb)
+SMB  10.0.0.5  445  DC01  [+] lab.htb\\admin (Pwn3d!)
+SMB  10.0.0.5  445  DC01  [+] Enumerated loggedon users
+SMB  10.0.0.5  445  DC01  LAB\\alice           logon_server: DC01
+SMB  10.0.0.5  445  DC01  LAB\\bob
+SMB  10.0.0.5  445  DC01  LAB\\DC01$           logon_server: DC01
+SMB  10.0.0.5  445  DC01  [*] Enumerated sessions
+SMB  10.0.0.5  445  DC01  carol
+SMB  10.0.0.5  445  DC01  [-] Something else
+SMB  10.0.0.5  445  DC01  noise should be ignored here
+"""
+
+
+def test_parse_nxc_loggedon():
+    from foothold import users
+    rows = users.parse_nxc_loggedon(LOGGEDON)
+    assert ("10.0.0.5", "alice") in rows
+    assert ("10.0.0.5", "bob") in rows
+    assert ("10.0.0.5", "carol") in rows
+    assert all(not u.endswith("$") for _, u in rows)
+    assert all(u != "noise" for _, u in rows)
+
+
+def test_ingest_loggedon_adds_users():
+    from foothold import ingest, store
+    eng = store.Engagement(name="l", scope=["10.0.0.0/24"])
+    ingest.ingest_text(eng, LOGGEDON, "nxc.log")
+    names = {u["user"].lower() for u in eng.users}
+    assert {"alice", "bob", "carol"} <= names
+    assert "dc01" not in names
