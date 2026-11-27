@@ -22,7 +22,7 @@ Foothold 是本機、離線、不執行任何指令的進度看板。它記錄�
 ```bash
 foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
 foothold question import q.txt         # HTB Academy:貼上題目區 → Q1、Q2…;答案用 flag Q1 <答案>
-foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxbuster / gobuster(--url) / ffuf JSON / NetExec(含 --shares --users --pass-pol)
+foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxbuster / gobuster(--url) / ffuf JSON / NetExec(含 --shares --users --pass-pol --loggedon-users --sessions)
                                        # / kerbrute(userenum、passwordspray) / BloodHound users·computers(.json 或 zip) / enum4linux-ng -oJ / smbmap / smbclient -L(--url smb://IP) / rpcclient / ldapsearch LDIF
                                        # / onesixtyone / snmpwalk(--url snmp://IP) / ssh-audit / showmount -e / dig axfr / smtp-user-enum / net user / net accounts / lookupsid·--rid-brute / GetADUsers / ldapdomaindump users.json / ffuf·gobuster vhost / gobuster dns / dnsenum
                                        # / Responder / Nuclei -jsonl / secretsdump / mimikatz / Kerberoast·AS-REP·IPMI 雜湊 / hashcat potfile
@@ -62,6 +62,8 @@ foothold notes                         # 檢查建議指向的筆記都存在
 - 使用者貼本機列舉輸出(id、sudo -l、getcap、SUID 清單、whoami /priv、cmdkey /list、wmic service、pspy,或 LinPEAS/WinPEAS 存檔)→ 存檔後 `local <IP> <檔>`,解釋每條線索並帶出筆記路徑;不要自己補利用步驟,讓使用者讀筆記。
 - 要離線破解 → `foothold creds --uncracked --export <資料夾>` 依類型輸出雜湊檔;模式與指令看使用者的筆記。
 - 破解完 → 請使用者把 hashcat potfile 存檔後 `import`;Foothold 會把密碼對回帳號,Responder、Kerberoast、AS-REP 雜湊也會自動結案(`creds --uncracked` 看剩下哪些)。不要代為破解。
+- `brief`/`board` 若出現「密碼重用」區塊(多個帳號共用同一密碼/雜湊,或一組憑證在多台有效),提示使用者往橫向移動走(Local-Admin-Password-Reuse 筆記);秘密仍遮蔽,不要解遮。
+- 匯入 secretsdump 會分辨來源:NTDS/DCSync(整個網域庫,記為網域淪陷里程碑)、本機 SAM、一般;`creds` 的 source 欄看得到。密碼噴灑步驟會依鎖定政策算安全頻率,照著提醒使用者別鎖帳號。
 - `observe` 提議「帳號描述欄疑似含密碼」或「SNMP 輸出洩漏疑似帳密」時,內容 Foothold 不存;請使用者回原始輸出確認,不要猜密碼。
 - 寫 writeup 前 → 建議先 `cmds import`,讓指令區塊用使用者真的打過的指令,而不是你編的。
 - 問能不能打某目標 → `check`。
