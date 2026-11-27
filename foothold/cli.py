@@ -470,6 +470,26 @@ def cmd_writeup(a) -> int:
     return 0
 
 
+def cmd_undo(a) -> int:
+    from .store import history, undo
+    name = a.engagement or get_current()
+    if not name:
+        return _err("沒有選定的 engagement。")
+    if a.list:
+        snaps = history(name)
+        if not snaps:
+            print("(沒有歷史版本)")
+        for sp in reversed(snaps):
+            print(sp.stem)
+        return 0
+    try:
+        used = undo(name)
+    except (FileNotFoundError, ValueError) as e:
+        return _err(str(e))
+    print(f"✓ 已還原到 {used.stem} 之前的狀態(剩 {len(history(name))} 個歷史版本)")
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -582,6 +602,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("writeup", help="依 HTB-Academy writeup 版型產生骨架(答案表、偵察、步驟、攻擊鏈、防禦)")
     sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true"); sp.add_argument("--force", action="store_true")
     sp.set_defaults(func=cmd_writeup)
+
+    sp = sub.add_parser("undo", help="還原上一次存檔前的狀態(自動保留最近 20 版)")
+    sp.add_argument("--list", action="store_true", help="列出歷史版本"); sp.set_defaults(func=cmd_undo)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p

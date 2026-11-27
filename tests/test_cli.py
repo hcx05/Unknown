@@ -152,3 +152,16 @@ def test_markdown_report_resists_hostile_banner(home, tmp_path, capsys):
     assert len(re.findall(r"(?<!\\)\|", row)) == 4  # 3 cells -> 4 unescaped pipes
     assert "\n# Heading" not in md
     assert "<img" not in md
+
+
+def test_undo_cli(home, tmp_path, capsys):
+    run(["new", "U", "--scope", "10.10.10.0/24"], capsys)
+    scan = tmp_path / "scan.xml"
+    scan.write_text(NMAP_XML, encoding="utf-8")
+    run(["import", str(scan)], capsys)
+    assert len(store.load("U").hosts) == 1
+    code, out, _ = run(["undo"], capsys)
+    assert code == 0 and "已還原" in out
+    assert store.load("U").hosts == []
+    _, out, _ = run(["undo", "--list"], capsys)
+    assert "沒有歷史版本" in out

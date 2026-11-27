@@ -74,3 +74,30 @@ def test_home_resolution(tmp_path, monkeypatch):
     assert store.home() == Path("engagements")
     monkeypatch.setenv("FOOTHOLD_HOME", str(tmp_path / "explicit"))
     assert store.home() == tmp_path / "explicit"
+
+
+def test_backup_and_undo(home):
+    eng = Engagement(name="u", scope=["10.0.0.0/24"])
+    store.save(eng)
+    assert store.history("u") == []          # first save: nothing to back up
+    store.save(eng)
+    assert store.history("u") == []          # unchanged: no snapshot
+    eng.domain = "a.local"; store.save(eng)
+    eng.domain = "b.local"; store.save(eng)
+    assert len(store.history("u")) == 2
+    store.undo("u")
+    assert store.load("u").domain == "a.local"
+    store.undo("u")
+    assert store.load("u").domain == ""
+    import pytest
+    with pytest.raises(FileNotFoundError):
+        store.undo("u")
+
+
+def test_history_is_capped(home, monkeypatch):
+    monkeypatch.setattr(store, "HISTORY_KEEP", 3)
+    eng = Engagement(name="cap")
+    for i in range(8):
+        eng.domain = f"d{i}.local"
+        store.save(eng)
+    assert len(store.history("cap")) == 3

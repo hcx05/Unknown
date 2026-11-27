@@ -233,11 +233,55 @@ def path_for(name: str, root: Path | None = None) -> Path:
     return (root or home()) / slugify(name) / "engagement.json"
 
 
+HISTORY_KEEP = 20
+
+
+def history_dir(name: str, root: Path | None = None) -> Path:
+    return path_for(name, root).parent / ".history"
+
+
+def _backup(p: Path) -> None:
+    """Copy the current file into .history/ before it is replaced; keep the last N."""
+    if not p.exists():
+        return
+    hd = p.parent / ".history"
+    hd.mkdir(exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    (hd / f"{stamp}.json").write_bytes(p.read_bytes())
+    snaps = sorted(hd.glob("*.json"))
+    for old in snaps[:-HISTORY_KEEP]:
+        old.unlink()
+
+
+def history(name: str, root: Path | None = None) -> list[Path]:
+    hd = history_dir(name, root)
+    return sorted(hd.glob("*.json")) if hd.exists() else []
+
+
+def undo(name: str, root: Path | None = None) -> Path:
+    """Restore the newest snapshot (it is consumed, so repeated undo walks back)."""
+    snaps = history(name, root)
+    if not snaps:
+        raise FileNotFoundError("沒有可還原的歷史版本")
+    latest = snaps[-1]
+    target = path_for(name, root)
+    json.loads(latest.read_text(encoding="utf-8"))  # refuse to restore a corrupt snapshot
+    tmp = target.with_suffix(".json.tmp")
+    tmp.write_bytes(latest.read_bytes())
+    tmp.replace(target)
+    latest.unlink()
+    return latest
+
+
 def save(eng: Engagement, root: Path | None = None) -> Path:
     p = path_for(eng.name, root)
     p.parent.mkdir(parents=True, exist_ok=True)
+    new_text = json.dumps(asdict(eng), ensure_ascii=False, indent=2) + "\n"
+    if p.exists() and p.read_text(encoding="utf-8") == new_text:
+        return p  # unchanged: no snapshot, no rewrite
+    _backup(p)
     tmp = p.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(asdict(eng), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.write_text(new_text, encoding="utf-8")
     tmp.replace(p)
     return p
 
