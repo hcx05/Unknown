@@ -201,3 +201,23 @@ def test_nxc_rid_brute():
     eng = store.Engagement(name="r", scope=["10.0.0.0/24"])
     assert ingest.detect(NXC_RID) == "nxc"
     assert "新帳號 2" in ingest.ingest_text(eng, NXC_RID, "rid.txt")
+
+
+GETADUSERS = (
+    "Impacket v0.12.0 - Copyright Fortra, LLC and its affiliated companies\n\n"
+    "[*] Querying 10.0.0.10 for information about domain.\n"
+    "Name                  Email                           PasswordLastSet      LastLogon           \n"
+    "--------------------  ------------------------------  -------------------  -------------------\n"
+    "Administrator                                         2026-10-01 10:00:00.000000  2026-11-27 09:00:00.000000\n"
+    "krbtgt                                                2026-10-01 10:05:00.000000  <never>\n"
+    "jdoe                  jdoe@lab.htb                    2026-10-02 08:00:00.000000  <never>\n"
+    "\n"
+    "[*] done\n"
+)
+
+
+def test_getadusers():
+    eng = store.Engagement(name="g", scope=["10.0.0.0/24"])
+    assert ingest.detect(GETADUSERS) == "getadusers"
+    assert ingest.ingest_text(eng, GETADUSERS, "u.txt") == "GetADUsers:3 個帳號 ｜ 新帳號 3(foothold users)"
+    assert [u["user"] for u in eng.users] == ["Administrator", "krbtgt", "jdoe"]

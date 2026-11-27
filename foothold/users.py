@@ -126,6 +126,29 @@ def parse_ridbrute(text: str) -> list[str]:
     return out
 
 
+def parse_getadusers(text: str) -> list[str]:
+    """impacket GetADUsers table: header `Name  Email  PasswordLastSet  LastLogon`,
+    a dashes row, then one account per line (first column)."""
+    out, inside = [], False
+    for raw in text.splitlines():
+        line = _ANSI.sub("", raw).rstrip()
+        if re.match(r"^Name\s+Email\s+PasswordLastSet\s+LastLogon\b", line):
+            inside = False
+            continue
+        if re.match(r"^-{4,}(\s+-{4,}){2,}\s*$", line):
+            inside = True
+            continue
+        if not inside:
+            continue
+        if not line.strip():
+            inside = False
+            continue
+        name = line.split()[0]
+        if valid(name) and not name.endswith("$") and name not in out:
+            out.append(name)
+    return out
+
+
 def parse_rpcclient(text: str) -> list[tuple[str, list[str]]]:
     """[(user, tags)] from rpcclient `enumdomusers` and `querydispinfo` output."""
     out: dict[str, list[str]] = {}

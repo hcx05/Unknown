@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | wpscan | nuclei | enum4linux-ng | bloodhound | hashdump | potfile | roast |
-  responder | ldif | smbmap | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | lookupsid | kerbrute | nxc | whatweb | web | None
+  responder | ldif | smbmap | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -72,6 +72,8 @@ def detect(text: str) -> str | None:
             return "rpcclient"
     if "VALID USERNAME:" in text and users.parse_kerbrute(text):
         return "kerbrute"
+    if "PasswordLastSet" in text and users.parse_getadusers(text):
+        return "getadusers"
     if "SidTypeUser" in text and users.parse_ridbrute(text) and not nxc.parse(text):
         return "lookupsid"
     if nxc.parse(text) or users.parse_nxc(text):
@@ -384,6 +386,11 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         eng.log(f"匯入 {name}(rpcclient):+{n} 帳號", kind="cmd")
         pw = [u for u, t in rows if "desc-pw" in t]
         return f"rpcclient:帳號 {len(rows)}(新 {n})" + (f" ｜ ⚠️ 描述疑似含密碼 {', '.join(pw[:5])}" if pw else "")
+    if kind == "getadusers":
+        names = users.parse_getadusers(text)
+        n = users.merge(eng, names, "GetADUsers")
+        eng.log(f"匯入 {name}(GetADUsers):+{n} 帳號", kind="cmd")
+        return f"GetADUsers:{len(names)} 個帳號 ｜ 新帳號 {n}(foothold users)"
     if kind == "lookupsid":
         names = users.parse_ridbrute(text)
         n = users.merge(eng, names, "lookupsid")
@@ -396,7 +403,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、showmount -e、dig axfr、gobuster dns、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、showmount -e、dig axfr、gobuster dns、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:
