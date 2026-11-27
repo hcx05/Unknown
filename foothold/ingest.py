@@ -44,6 +44,8 @@ def detect(text: str) -> str | None:
         return "ldif"
     if smbmap.looks_like(text):
         return "smbmap"
+    if "User accounts for" in text and users.parse_netuser(text):
+        return "netuser"
     if "rid:[0x" in text or "Account:" in text and "Desc:" in text:
         if users.parse_rpcclient(text):
             return "rpcclient"
@@ -207,6 +209,11 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         counts = {t: sum(1 for _, tags in rows if t in tags and "disabled" not in tags) for t in ("asrep", "spn", "desc-pw")}
         extra = "".join(f" ｜ {label} {counts[t]}" for t, label in (("asrep", "不需預驗證"), ("spn", "有 SPN"), ("desc-pw", "⚠️ 描述疑似含密碼")) if counts[t])
         return f"ldap:帳號 {len(rows)}(新 {n})" + extra
+    if kind == "netuser":
+        rows = users.parse_netuser(text)
+        n = users.merge(eng, rows, "net user")
+        eng.log(f"匯入 {name}(net user):+{n} 帳號", kind="cmd")
+        return f"net user:帳號 {len(rows)}(新 {n})"
     if kind == "rpcclient":
         rows = users.parse_rpcclient(text)
         n = users.merge(eng, rows, "rpcclient")
@@ -220,7 +227,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

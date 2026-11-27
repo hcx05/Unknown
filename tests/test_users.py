@@ -129,3 +129,23 @@ def test_bloodhound_zip(home, tmp_path, capsys):
     assert not (tmp_path.parent / "evil_users.json").exists()
     bad = tmp_path / "bad.zip"; bad.write_bytes(b"PK\x03\x04garbage")
     assert main(["import", str(bad)]) != 0
+
+
+NETUSER = """The request will be processed at a domain controller for domain LAB.LOCAL.
+
+
+User accounts for \\\\DC01
+
+-------------------------------------------------------------------------------
+Administrator            guest                    htb-student
+krbtgt                   mmorgan
+The command completed successfully.
+
+"""
+
+
+def test_net_user_domain():
+    from foothold import ingest, store
+    assert users.parse_netuser(NETUSER) == ["Administrator", "guest", "htb-student", "krbtgt", "mmorgan"]
+    eng = store.Engagement(name="nu", scope=["10.0.0.0/24"])
+    assert ingest.ingest_text(eng, NETUSER, "netuser.txt") == "net user:帳號 5(新 5)"

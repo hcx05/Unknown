@@ -70,6 +70,29 @@ def parse_nxc_tagged(text: str) -> list[tuple[str, str, list[str]]]:
     return out
 
 
+def parse_netuser(text: str) -> list[str]:
+    """Account names from Windows `net user` / `net user /domain` (columns after the dashed line)."""
+    out: list[str] = []
+    inside = False
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        if line.startswith("User accounts for"):
+            inside = False
+            continue
+        if re.fullmatch(r"-{20,}", line.strip()):
+            inside = True
+            continue
+        if not inside:
+            continue
+        if line.startswith("The command completed") or not line.strip():
+            inside = False
+            continue
+        for name in re.split(r"\s{2,}", line.strip()):
+            if valid(name) and name not in out:
+                out.append(name)
+    return out
+
+
 def parse_rpcclient(text: str) -> list[tuple[str, list[str]]]:
     """[(user, tags)] from rpcclient `enumdomusers` and `querydispinfo` output."""
     out: dict[str, list[str]] = {}
