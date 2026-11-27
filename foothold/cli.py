@@ -873,6 +873,9 @@ def cmd_show(a) -> int:
         for sid, out in s.scripts.items():
             if sid == "nxc-shares":
                 continue
+            if sid == "snmp-communities":
+                from .snmp import shown
+                out = ", ".join(shown(c, getattr(a, "reveal", False)) for c in out.split(",") if c)
             body = out if a.scripts else (out.splitlines()[0][:90] if out else "")
             print(f"      [{sid}] {body}")
         live = [p for p in s.paths if p.get("status") != 404]

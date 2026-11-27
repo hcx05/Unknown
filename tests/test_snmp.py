@@ -18,4 +18,4 @@ def test_onesixtyone():
     svc = eng.host("10.0.0.4").service(161, "udp")
     assert snmp.communities(svc) == ["public", "backup"]
     obs = [o for o in observe.observe(eng) if o.title == "SNMP community 字串可被猜中"]
-    assert obs and "backup" in obs[0].detail
+    assert obs and "public" in obs[0].detail and "backup" not in obs[0].detail

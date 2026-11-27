@@ -148,11 +148,12 @@ def observe(eng: Engagement) -> list[Observation]:
     for h in eng.hosts:
         for s in h.services:
             sc = s.scripts or {}
+            from .snmp import shown as snmp_shown
             comms = [c for c in (sc.get("snmp-communities") or "").split(",") if c]
             if comms:
                 out.append(Observation(
                     key=f"{h.ip}|snmp-community", kind="finding", host=h.ip, title="SNMP community 字串可被猜中", severity="medium",
-                    detail=f"{s.key}:onesixtyone 以 community {'、'.join(comms[:5])} 取得回應", note="03-Services/SNMP.md",
+                    detail=f"{s.key}:onesixtyone 以 community {'、'.join(snmp_shown(c) for c in comms[:5])} 取得回應(非預設字串已遮蔽)", note="03-Services/SNMP.md",
                 ))
             if s.proto == "tcp" and (s.port == 23 or s.name == "telnet"):
                 out.append(Observation(

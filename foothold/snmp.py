@@ -37,6 +37,15 @@ def looks_like(text: str) -> bool:
     return bool(hits) and len(hits) * 2 >= len(lines)
 
 
+DEFAULTS = {"public", "private", "manager", "cisco", "community", "snmp", "admin"}
+
+
+def shown(community: str, reveal: bool = False) -> str:
+    """Well-known defaults are printed as-is; anything else is a secret."""
+    from .report import mask
+    return community if reveal or community.lower() in DEFAULTS else mask(community)
+
+
 def communities(svc: Service) -> list[str]:
     return [x for x in (svc.scripts or {}).get("snmp-communities", "").split(",") if x]
 
