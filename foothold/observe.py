@@ -70,6 +70,7 @@ SIMPLE_RULES: tuple[tuple[str, str, str, str, str], ...] = (
     ("mysql-empty-password", r"(?i)has empty password", "MySQL 帳號空密碼", "high", "03-Services/MySQL.md"),
     ("ms-sql-empty-password", r"(?i)login success", "MSSQL 帳號空密碼", "high", "03-Services/MSSQL.md"),
     ("smtp-open-relay", r"(?i)server is an open relay", "SMTP 開放轉寄", "high", "03-Services/SMTP.md"),
+    ("ipmi-hashes", r"\S", "IPMI 2.0 RAKP 雜湊可被取得", "high", "03-Services/IPMI.md"),
     ("ipmi-cipher-zero", r"(?i)state:\s*vulnerable", "IPMI 接受 cipher 0(認證繞過)", "high", "03-Services/IPMI.md"),
     ("dns-zone-transfer", r"(?i)\b(SOA|NS|A)\b", "DNS 允許 zone transfer", "medium", "03-Services/DNS.md"),
 )

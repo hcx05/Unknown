@@ -33,6 +33,7 @@ REMEDIATION = {
     "MySQL 帳號空密碼": "替所有帳號設定強密碼,移除匿名帳號,root 只允許本機登入。",
     "MSSQL 帳號空密碼": "替 sa 與所有 SQL 登入設定強密碼,不需要時停用 sa 與混合驗證。",
     "SMTP 開放轉寄": "只允許已認證使用者或內部網段轉寄(relay restrictions)。",
+    "IPMI 2.0 RAKP 雜湊可被取得": "這是 IPMI 2.0 協定設計問題:BMC 只放在隔離管理網段並以 ACL 限制來源,所有 BMC 帳號改用長且隨機的密碼。",
     "IPMI 接受 cipher 0(認證繞過)": "停用 cipher suite 0,更新 BMC 韌體,BMC 只放在隔離的管理網段。",
     "DNS 允許 zone transfer": "AXFR 只允許指定的次要 DNS 伺服器(allow-transfer)。",
     "SNMP community 字串可被猜中": "改用 SNMPv3(認證+加密);v1/v2c 不可避免時改成長且隨機的 community,並以 ACL 限制來源。",

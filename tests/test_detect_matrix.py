@@ -3,7 +3,7 @@
 import pytest
 
 from foothold import demo, ingest
-from tests import test_dns, test_e4l, test_hashdump, test_ldif, test_nfs, test_nuclei, test_potfile, test_responder, test_roast, test_rpcclient, test_smbmap, test_snmp, test_users
+from tests import test_dns, test_e4l, test_hashdump, test_ipmi, test_ldif, test_nfs, test_nuclei, test_potfile, test_responder, test_roast, test_rpcclient, test_smbmap, test_snmp, test_users
 from tests.conftest import NMAP_GREP, NMAP_XML
 
 CASES = [
@@ -13,7 +13,7 @@ CASES = [
     ("nuclei", test_nuclei.JSONL), ("hashdump", test_hashdump.DUMP), ("potfile", test_potfile.POT),
     ("responder", test_responder.H3 + "\n"), ("roast", test_roast.GETUSERSPNS), ("roast", test_roast.SPN_TABLE),
     ("roast", test_roast.ASREP + "\n"), ("ldif", test_ldif.LDIF), ("smbmap", test_smbmap.OLD), ("smbmap", test_smbmap.NEW),
-    ("netuser", test_users.NETUSER), ("smtp-user-enum", test_users.SMTP_ENUM), ("onesixtyone", test_snmp.OUT), ("showmount", test_nfs.OUT), ("axfr", test_dns.AXFR), ("rpcclient", test_rpcclient.ENUM + test_rpcclient.DISP),
+    ("netuser", test_users.NETUSER), ("smtp-user-enum", test_users.SMTP_ENUM), ("onesixtyone", test_snmp.OUT), ("showmount", test_nfs.OUT), ("axfr", test_dns.AXFR), ("ipmi", test_ipmi.MSF), ("rpcclient", test_rpcclient.ENUM + test_rpcclient.DISP),
 ]
 
 

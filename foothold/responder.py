@@ -75,7 +75,7 @@ def merge(eng: Engagement, rows: list[dict]) -> dict:
     return st
 
 
-CRACKABLE = ("netntlm", "krb5")  # captured challenge/ticket hashes: useless until cracked
+CRACKABLE = ("netntlm", "krb5", "ipmi")  # captured challenge/ticket hashes: useless until cracked
 
 
 def uncracked(eng: Engagement) -> list[str]:
