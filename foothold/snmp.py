@@ -99,8 +99,8 @@ def parse_walk(text: str) -> dict:
 
 
 def looks_like_walk(text: str) -> bool:
-    lines = [ln for ln in text.splitlines() if ln.strip()]
-    p = parse_walk(text)
+    lines = [ln for ln in text.splitlines()[:500] if ln.strip()]  # a sample is enough to decide
+    p = parse_walk("\n".join(lines))
     return p["rows"] >= 3 and p["rows"] * 2 >= len(lines) and (p["sysdescr"] or "= STRING:" in text)
 
 

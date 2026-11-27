@@ -65,7 +65,7 @@ def parse(text: str) -> list[dict]:
 
 
 def looks_like(text: str) -> bool:
-    rows = parse(text)
+    rows = parse("\n".join(text.splitlines()[:300]))  # a sample is enough to decide
     return bool(rows) and any(t for r in rows for t in r["tech"])
 
 
