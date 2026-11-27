@@ -63,3 +63,10 @@ def test_spray_budget_in_suggestion():
     sug = advisor.suggest(eng)
     spray = [s for s in sug if s.topic_id == "krb-spray"]
     assert spray and "最多試 4 次" in spray[0].text
+
+
+def test_domain_owned_gap_after_ntds():
+    from foothold import advisor, store
+    eng = store.Engagement(name="d", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.log("匯出整個網域雜湊庫(NTDS/DCSync):50 筆帳號雜湊", kind="milestone")
+    assert any("網域雜湊庫已拿下" in x for x in advisor.gaps(eng))

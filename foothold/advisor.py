@@ -229,6 +229,9 @@ MILESTONE_NOTES = {
 def _milestone_gaps(eng: Engagement) -> list[str]:
     from .analysis import multi_host_creds, shared_secrets
     out: list[str] = []
+    if any(ev.kind == "milestone" and "NTDS/DCSync" in ev.text for ev in eng.timeline):
+        out.append("網域雜湊庫已拿下:蒐集階段大致完成,接著用 `foothold flag` 記 flag、`foothold writeup` 產報告骨架,"
+                   "需要橫向到特定主機再 pass-the-hash(見憑證可用矩陣)。")
     if shared_secrets(eng) or multi_host_creds(eng):
         out.append("偵測到密碼重用:同一組密碼/雜湊常可橫向到更多主機,用 `foothold board` 看重用表,"
                     f"把成功的服務 `cred-valid` 標起來(見 {MILESTONE_NOTES['reuse']})。")
