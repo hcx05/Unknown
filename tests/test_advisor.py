@@ -49,3 +49,17 @@ def test_milestone_reuse_and_bloodhound_gaps():
     assert any("BloodHound" in x for x in advisor.gaps(eng2))
     eng2.users.append({"user": "adm", "tags": ["admincount"]})
     assert not any("BloodHound" in x for x in advisor.gaps(eng2))
+
+
+def test_spray_budget_in_suggestion():
+    from foothold import advisor, store
+    from foothold.store import Host, Service
+    eng = store.Engagement(name="s", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.users.append({"user": "alice"})
+    eng.policy.update({"lockout_threshold": 5, "lockout_reset": "30 minutes"})
+    h = Host(ip="10.0.0.5")
+    h.services.append(Service(port=88, name="kerberos"))
+    eng.hosts.append(h)
+    sug = advisor.suggest(eng)
+    spray = [s for s in sug if s.topic_id == "krb-spray"]
+    assert spray and "最多試 4 次" in spray[0].text

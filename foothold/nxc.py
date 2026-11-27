@@ -166,6 +166,23 @@ def policy_line(policy: dict) -> str:
     return "、".join(parts)
 
 
+def spray_budget(policy: dict) -> str:
+    """A safe spraying rate derived from the lockout policy, or "" if unknown.
+
+    Stays one attempt below the threshold per observation window; with no
+    lockout, says so. Educational guidance only — Foothold never sprays.
+    """
+    if "lockout_threshold" not in policy:
+        return ""
+    th = policy["lockout_threshold"]
+    if th == 0:
+        return "無鎖定門檻:技術上可連續嘗試,仍建議放慢以免觸發告警"
+    safe = max(1, th - 1)
+    window = policy.get("lockout_reset") or policy.get("lockout_duration")
+    per = f"每 {window}" if window else "每個觀察視窗"
+    return f"守住門檻:{per}對每個帳號最多試 {safe} 次(門檻 {th}),之間留緩衝"
+
+
 def _split_cred(msg: str) -> tuple[str, str, str, bool] | None:
     """'corp.local\\user:secret (Pwn3d!)' -> (domain, user, secret, admin)."""
     admin = "(Pwn3d!)" in msg

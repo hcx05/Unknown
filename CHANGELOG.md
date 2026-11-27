@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `next` 的密碼噴灑步驟會依鎖定政策算出安全頻率(門檻減一、每觀察視窗),避免鎖帳號;無鎖定時明說。只提示,不執行。
 - 匯入 NTDS/DCSync 網域雜湊庫時記為里程碑(網域淪陷),writeup 攻擊鏈與 board 最近事件會顯示。
 - hash dump 匯入會分辨來源:NTDS/DCSync 網域庫(`secretsdump-ntds`)、本機 SAM(`secretsdump-sam`)、一般(`secretsdump`),記在憑證的 source 欄並顯示於匯入摘要。
 - `next` 的里程碑提示:偵測到密碼重用→提示橫向(Local-Admin-Password-Reuse 筆記);有可用網域帳密但帳號還沒被圖收集標記→提示跑 BloodHound 收集。
