@@ -1,6 +1,7 @@
 """Local privilege-escalation clues from enumeration output the operator
 already captured on a host (`id`, `sudo -l`, `getcap -r /`, a SUID file list,
-`whoami /priv`, `whoami /groups`, /etc/exports).
+`whoami /priv`, `whoami /groups`, /etc/exports), including the same facts
+inside a saved LinPEAS / WinPEAS report (colour codes are stripped).
 
 Foothold only recognises facts and points at the matching Pentest-Note page;
 it carries no exploitation steps. Input is untrusted text: values are
@@ -66,6 +67,10 @@ _ID_GROUPS = re.compile(r"groups=(\S+)")
 _SUDO_ENTRY = re.compile(r"^\s+(\([^)]{1,60}\)\s*(?:[A-Z_]+:\s*)*\S.{0,160})$")
 _CAP_LINE = re.compile(r"^(/\S+)\s*(?:=\s*|\s+)([a-z_,]+[+=][a-z+=,]*)\s*$")
 _PRIV_LINE = re.compile(r"^(Se[A-Za-z]{2,40}Privilege)\s+.*?\s(Enabled|Disabled)\s*$")
+# WinPEAS: "SeImpersonatePrivilege: SE_PRIVILEGE_ENABLED_BY_DEFAULT, SE_PRIVILEGE_ENABLED"
+_PEAS_PRIV = re.compile(r"^(Se[A-Za-z]{2,40}Privilege):\s*(SE_PRIVILEGE_[A-Z_, ]{0,200}|DISABLED)\s*$")
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
+_PEAS_NOTE = re.compile(r"\s+--->.*$")
 
 
 def _linux(text: str, out: dict[str, Clue]) -> None:
@@ -126,9 +131,12 @@ def _linux_files(text: str, lines: list[str], out: dict[str, Clue]) -> None:
             if _PATH.match(target) and not target.startswith(("/usr/", "/bin/", "/sbin/", "/lib")):
                 k = f"cron:{target}"
                 out.setdefault(k, Clue(k, f"root cron 執行 {target}(確認是否可寫)", LINUX + "Cron-Jobs.md"))
-        m = _LS.match(s)
+        m = _LS.match(_PEAS_NOTE.sub("", s))
         if m:
-            perms, path = m.group(1), m.group(4)
+            perms, owner, path = m.group(1), m.group(2), m.group(4)
+            base = path.rsplit("/", 1)[-1]
+            if perms[0] == "-" and perms[3] in "sS" and owner == "root" and _PATH.match(path) and base not in DEFAULT_SUID:
+                out.setdefault(f"suid:{path}", Clue(f"suid:{path}", f"非預設 SUID:{path}", LINUX + "SUID-Binaries.md"))
             if path == "/etc/shadow" and perms[7] == "r":
                 out.setdefault("file:shadow-readable", Clue("file:shadow-readable", "/etc/shadow 任何人可讀", LINUX + "Shadow-File-Cracking.md"))
             if path in ("/etc/passwd", "/etc/shadow") and perms[8] == "w":
@@ -157,6 +165,12 @@ def _windows(text: str, out: dict[str, Clue]) -> None:
         if m and m.group(1) in WINDOWS_PRIVS:
             k = f"priv:{m.group(1)}"
             out.setdefault(k, Clue(k, f"{m.group(1)}({m.group(2)})", WINDOWS + "User-Privileges.md"))
+            continue
+        m = _PEAS_PRIV.match(line.strip())
+        if m and m.group(1) in WINDOWS_PRIVS:
+            state = "Enabled" if "ENABLED" in m.group(2) else "Disabled"
+            k = f"priv:{m.group(1)}"
+            out.setdefault(k, Clue(k, f"{m.group(1)}({state})", WINDOWS + "User-Privileges.md"))
     for g in WINDOWS_GROUPS:
         if re.search(r"(?:^|\\|\s)" + re.escape(g) + r"\s{2,}", text, re.M | re.I) or re.search(r"BUILTIN\\" + re.escape(g) + r"\b", text, re.I):
             k = f"wgroup:{g}"
@@ -164,6 +178,7 @@ def _windows(text: str, out: dict[str, Clue]) -> None:
 
 
 def parse(text: str) -> list[Clue]:
+    text = _ANSI.sub("", text)
     out: dict[str, Clue] = {}
     _linux(text, out)
     _windows(text, out)

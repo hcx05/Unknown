@@ -59,6 +59,9 @@
 - [x] 網域層級觀察:不需預驗證、無鎖定、密碼過短、無限制委派。(2026-11-28)
 - [x] Nuclei JSONL:結果掛服務,`observe` 提議 finding。(2026-11-28)
 - [x] 報告摘要。(2026-11-28)
+- [x] secretsdump / NetExec `--sam`/`--ntds` 雜湊匯入。(2026-11-28)
+- [x] `creds`:憑證列表(遮蔽、`--uncracked`)。(2026-11-28)
+- [x] `local` 讀 LinPEAS / WinPEAS 存檔報告。(2026-11-28)
 
 ## 待辦(依價值排序)
 

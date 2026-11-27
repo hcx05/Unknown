@@ -145,3 +145,42 @@ def test_passwd_lines_are_not_path():
     passwd = "root:x:0:0:root:/root:/bin/bash\nhtb:x:1000:1000::/home/htb:/bin/bash\n"
     assert not any(c.key == "path:dot" for c in local.parse(passwd))
     assert any(c.key == "path:dot" for c in local.parse("PATH=/usr/bin::/bin\n"))
+
+
+LINPEAS = (
+    "\x1b[1;34m╔══════════╣ \x1b[1;32mUsers Information\x1b[0m\n"
+    "uid=1000(lab) gid=1000(lab) groups=1000(lab),\x1b[1;31m999(docker)\x1b[0m\n"
+    "\x1b[1;34m╔══════════╣ \x1b[1;32mSUID - Check easy privesc\x1b[0m\n"
+    "-rwsr-xr-x 1 root root 63K Mar 23  2023 /usr/bin/passwd\n"
+    "-rwsr-xr-x 1 root root 31K Feb 21  2022 /usr/bin/pkexec  --->  Linux4.10_to_5.1.17(CVE-2019-13272)\n"
+    "-rwsr-xr-x 1 root root 1.2M Jan  1  2024 \x1b[1;31m/opt/tools/backup\x1b[0m\n"
+    "-rwsr-xr-x 1 lab lab 10K Jan  1  2024 /home/lab/mine\n"
+    "\x1b[1;34m╔══════════╣ \x1b[1;32mCapabilities\x1b[0m\n"
+    "/usr/bin/python3.8 = cap_setuid+ep\n"
+)
+
+WINPEAS = (
+    "\x1b[36m  [+] Current Token privileges\x1b[0m\n"
+    "    SeChangeNotifyPrivilege: SE_PRIVILEGE_ENABLED_BY_DEFAULT, SE_PRIVILEGE_ENABLED\n"
+    "    SeImpersonatePrivilege: SE_PRIVILEGE_ENABLED_BY_DEFAULT, SE_PRIVILEGE_ENABLED\n"
+    "    SeBackupPrivilege: DISABLED\n"
+    "    Current groups: Domain Users, Everyone, Builtin\\Remote Management Users, Users\n"
+)
+
+
+def test_linpeas_report():
+    keys = {c.key: c for c in local.parse(LINPEAS)}
+    assert "group:docker" in keys
+    assert "suid:/opt/tools/backup" in keys
+    assert "suid:/usr/bin/passwd" not in keys and "suid:/usr/bin/pkexec" not in keys
+    assert "suid:/home/lab/mine" not in keys  # not root-owned
+    assert "cap:/usr/bin/python3.8" in keys
+    assert not any("\x1b" in c.text for c in keys.values())
+
+
+def test_winpeas_report():
+    keys = {c.key: c for c in local.parse(WINPEAS)}
+    assert keys["priv:SeImpersonatePrivilege"].text.endswith("(Enabled)")
+    assert keys["priv:SeBackupPrivilege"].text.endswith("(Disabled)")
+    assert "priv:SeChangeNotifyPrivilege" not in keys
+    assert "wgroup:Remote Management Users" in keys
