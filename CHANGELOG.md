@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 密碼政策也從 `net accounts` 與舊版 enum4linux 輸出讀取(`board`/`next` 的噴灑提醒會用到)。
 - `import` 認得 dnsenum:A 紀錄名稱掛到已知的 scope 內主機。
 - 偵測 WhatWeb、snmpwalk 只看前幾百行,大檔匯入更快。
 
