@@ -1,7 +1,7 @@
 """One entry point for every supported tool output, plus folder watching.
 
 detect() looks at the content (not the filename) and returns one of:
-  nmap | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | hashdump | potfile | roast |
+  nmap | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | mimikatz | hashdump | potfile | roast |
   responder | ldif | smbmap | smbclient | odat | msf-login | hydra | ipmi | dnsenum | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | ssh-audit | smtp-user-enum | netuser | rpcclient | net-accounts | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from . import bloodhound, dns, e4l, hashdump, ipmi, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, sshaudit, users, web, whatweb, wpscan
+from . import bloodhound, dns, e4l, hashdump, ipmi, mimikatz, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, sshaudit, users, web, whatweb, wpscan
 from .store import Credential, Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -39,6 +39,8 @@ def detect(text: str) -> str | None:
         return "bloodhound"
     if users.looks_like_ldapdomaindump(text):
         return "ldapdomaindump"
+    if ("* Username" in text or "Hash NTLM:" in text) and mimikatz.looks_like(text):
+        return "mimikatz"
     if hashdump.looks_like(text) and not nxc.parse(text):
         return "hashdump"
     if potfile.looks_like(text):
@@ -406,6 +408,13 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if st["unknown"]:
             line += f" ｜ 找不到主機 {', '.join(st['unknown'])}(先匯入 nmap)"
         return line
+    if kind == "mimikatz":
+        rows = mimikatz.parse(text)
+        st = mimikatz.merge(eng, rows)
+        eng.log(f"匯入 {name}(mimikatz):+{st['passwords']} 密碼、+{st['hashes']} NT 雜湊", kind="cmd")
+        users_ = sorted({r["user"] for r in rows})
+        return (f"mimikatz:新憑證 {st['new']}(密碼 {st['passwords']}、NT 雜湊 {st['hashes']})"
+                f" ｜ 帳號 {', '.join(users_[:5])}{'…' if len(users_) > 5 else ''}(來源主機不在輸出裡,驗證後用 cred-valid 標記)")
     if kind == "ssh-audit":
         p = sshaudit.parse(text)
         ip = smbmap.target_from(base_url) or smbmap.target_from_name(name)
@@ -514,7 +523,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、net accounts、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、mimikatz、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、net accounts、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

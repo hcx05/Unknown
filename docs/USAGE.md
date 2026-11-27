@@ -42,7 +42,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 
 也可以 `foothold import -` 從 stdin 讀(例:`xclip -o | foothold import - --name snmpwalk_10.0.0.5`)。
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum / passwordspray / bruteuser、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum / passwordspray / bruteuser、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、mimikatz(logonpasswords / lsadump::sam)、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
 
 ### 認得哪些輸出
 
@@ -65,6 +65,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | smbmap | 主控台輸出存檔(新舊版皆可) | share 與權限(guest/匿名/已認證),`-R` 的檔案清單略過 |
 | Responder | 主控台或 `logs/*NTLMv2*.txt` | 每個帳號一筆 NetNTLM 雜湊 |
 | secretsdump / hashdump | 主控台輸出存檔 | 帳號的 LM:NT 雜湊(略過機器帳號、空密碼) |
+| mimikatz | `sekurlsa::logonpasswords`、`lsadump::sam` 輸出存檔 | 帳號的 NT 雜湊與明文密碼(略過機器帳號、`(null)`、空雜湊;輸出沒有主機,不標記可用) |
 | GetUserSPNs / GetNPUsers / NetExec `--kerberoasting` `--asreproast` | 雜湊檔或主控台輸出 | 每個帳號一筆 Kerberoast / AS-REP 雜湊(待破解);只有帳號表時標 spn / asrep |
 | Metasploit `scanner/*/…_login` | 主控台輸出存檔 | 成功登入的帳密,標記在哪台哪個服務可用(失敗的略過) |
 | ldapdomaindump `domain_users.json` | 原檔 | 帳號與 asrep/spn/disabled/admincount/desc-pw 標記(描述內容不存) |
