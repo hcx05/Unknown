@@ -70,6 +70,21 @@ def parse_nxc_tagged(text: str) -> list[tuple[str, str, list[str]]]:
     return out
 
 
+_SMTP_ENUM = re.compile(r"^(\d{1,3}(?:\.\d{1,3}){3}):\s+(\S{1,64})\s+exists\s*$")
+
+
+def parse_smtp_enum(text: str) -> list[tuple[str, str]]:
+    """[(ip, user)] from smtp-user-enum ("10.0.0.1: robin exists"); addresses become the local part."""
+    out = []
+    for raw in text.splitlines():
+        m = _SMTP_ENUM.match(_ANSI.sub("", raw).strip())
+        if m:
+            name = m.group(2).split("@", 1)[0]
+            if valid(name) and (m.group(1), name) not in out:
+                out.append((m.group(1), name))
+    return out
+
+
 def parse_netuser(text: str) -> list[str]:
     """Account names from Windows `net user` / `net user /domain` (columns after the dashed line)."""
     out: list[str] = []

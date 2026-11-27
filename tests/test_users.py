@@ -149,3 +149,22 @@ def test_net_user_domain():
     assert users.parse_netuser(NETUSER) == ["Administrator", "guest", "htb-student", "krbtgt", "mmorgan"]
     eng = store.Engagement(name="nu", scope=["10.0.0.0/24"])
     assert ingest.ingest_text(eng, NETUSER, "netuser.txt") == "net user:帳號 5(新 5)"
+
+
+SMTP_ENUM = """Starting smtp-user-enum v1.2 ( http://pentestmonkey.net/tools/smtp-user-enum )
+ ----------------------------------------------------------
+######## Scan started at Fri Nov 27 10:00:00 2026 #########
+10.0.0.5: robin exists
+10.0.0.5: root exists
+10.9.9.9: other exists
+######## Scan completed at Fri Nov 27 10:00:10 2026 #########
+3 results.
+"""
+
+
+def test_smtp_user_enum():
+    from foothold import ingest, store
+    assert users.parse_smtp_enum(SMTP_ENUM)[:2] == [("10.0.0.5", "robin"), ("10.0.0.5", "root")]
+    eng = store.Engagement(name="se", scope=["10.0.0.0/24"])
+    assert ingest.detect(SMTP_ENUM) == "smtp-user-enum"
+    assert ingest.ingest_text(eng, SMTP_ENUM, "smtp.txt") == "smtp-user-enum:帳號 2(新 2) ｜ 略過 scope 外 1"

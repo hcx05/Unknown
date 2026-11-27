@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | nuclei | enum4linux-ng | bloodhound | hashdump | potfile | roast |
-  responder | ldif | smbmap | axfr | showmount | onesixtyone | netuser | rpcclient | kerbrute | nxc | web | None
+  responder | ldif | smbmap | axfr | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | kerbrute | nxc | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -53,6 +53,8 @@ def detect(text: str) -> str | None:
         return "showmount"
     if snmp.looks_like(text):
         return "onesixtyone"
+    if " exists" in text and users.parse_smtp_enum(text):
+        return "smtp-user-enum"
     if "User accounts for" in text and users.parse_netuser(text):
         return "netuser"
     if "rid:[0x" in text or "Account:" in text and "Desc:" in text:
@@ -291,6 +293,15 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if st["unknown"]:
             line += f" ｜ 找不到主機 {', '.join(st['unknown'])}(先匯入 nmap)"
         return line
+    if kind == "smtp-user-enum":
+        rows = users.parse_smtp_enum(text)
+        inside = [u for ip, u in rows if eng.in_scope(ip)]
+        n = users.merge(eng, inside, "smtp-user-enum")
+        eng.log(f"匯入 {name}(smtp-user-enum):+{n} 帳號", kind="cmd")
+        line = f"smtp-user-enum:帳號 {len(inside)}(新 {n})"
+        if len(inside) < len(rows):
+            line += f" ｜ 略過 scope 外 {len(rows) - len(inside)}"
+        return line
     if kind == "netuser":
         rows = users.parse_netuser(text)
         n = users.merge(eng, rows, "net user")
@@ -309,7 +320,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、showmount -e、dig axfr)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、showmount -e、dig axfr、smtp-user-enum)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:
