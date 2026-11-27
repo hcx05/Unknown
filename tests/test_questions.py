@@ -106,3 +106,16 @@ def test_question_focus_new_services():
                                                 "Q3 Find the IPMI hash", "Q4 Telnet banner"])
     focus = advisor.question_focus(eng)
     assert {"mail", "rsync", "ipmi", "telnet"} <= set(focus)
+
+
+def test_question_import_target_hint(home, tmp_path, capsys):
+    from foothold.cli import main
+    main(["new", "QT", "--scope", "10.129.42.0/24"])
+    f = tmp_path / "q.txt"
+    f.write_text("Target(s): 10.129.42.195 (ACADEMY-LAB)\n+ 1 What is the flag?\n")
+    capsys.readouterr()
+    main(["question", "import", str(f)])
+    assert "scope add" not in capsys.readouterr().out
+    f.write_text("Target(s): 10.129.99.9 (ACADEMY-LAB)\n+ 1 Another?\n")
+    main(["question", "import", str(f)])
+    assert "foothold scope add 10.129.99.9" in capsys.readouterr().out

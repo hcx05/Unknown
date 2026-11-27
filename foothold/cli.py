@@ -1100,6 +1100,14 @@ def cmd_question(a) -> int:
         print(f"✓ 匯入 {len(added)} 題;共 {len(eng.questions)} 題(作答:foothold flag Q<n> <答案>)")
         for q in added:
             print(f"  · {q}")
+        targets = sorted(set(re.findall(r"(?im)^\s*Target\(s\):[^\n]*?\b(\d{1,3}(?:\.\d{1,3}){3})\b", text)))
+        for ip in targets:
+            try:
+                ipaddress.ip_address(ip)
+            except ValueError:
+                continue
+            if not eng.in_scope(ip):
+                print(f"ℹ️ 題目區的 Target 是 {ip},不在 scope;確認是你被授權的靶機後:foothold scope add {ip}")
         return 0
     if a.action == "rm":
         a.labels = [_question_label(eng, x) for x in a.labels]
