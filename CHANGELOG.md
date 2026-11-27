@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `foothold creds`:列出憑證(預設遮蔽,`--reveal` 顯示),`--kind` 篩選,`--uncracked` 只列還沒有對應明文的雜湊。
 - `import` 認得 secretsdump / hashdump 行(`user:rid:lm:nt:::`):記為雜湊憑證(略過機器帳號與空密碼),之後 potfile 會對回;potfile 不再把 LM:NT 配對誤當破解結果。NetExec `--sam`/`--ntds` 輸出的雜湊也一起收(同檔的登入結果照常處理)。
 
 ## 0.5.0 — 2026-11-28
