@@ -73,6 +73,7 @@
 - [x] `question import`:貼上 HTB Academy 題目頁一次登錄全部題目,目標 IP 不在 scope 時提示。(2026-11-28)
 - [x] ffuf / gobuster vhost 結果。(2026-11-28)
 - [x] `next` 的 vhost 步驟顯示已知名稱。(2026-11-28)
+- [x] RID 列舉帳號匯入。(2026-11-28)
 - [x] WhatWeb 指紋匯入。(2026-11-28)
 - [x] WPScan 匯入(版本、外掛、帳號、有效登入)。(2026-11-28)
 - [x] gobuster dns 子網域匯入(只掛到已知主機,不擴 scope)。(2026-11-28)
