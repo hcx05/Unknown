@@ -1,0 +1,129 @@
+"""Single-file, offline HTML report.
+
+Every value that came from a target (banners, hostnames, script output, notes)
+is untrusted and goes through html.escape. No external scripts, fonts or
+stylesheets: the file opens with no network access.
+"""
+
+from __future__ import annotations
+
+from html import escape
+
+from .advisor import gaps, suggest
+from .board import access_matrix, progress
+from .report import SEV_ORDER, mask
+from .store import Engagement, short_time
+
+CSS = """
+:root{--bg:#f7f7f9;--fg:#1d1d22;--muted:#6b6b76;--card:#fff;--line:#e3e3ea;--accent:#0b7a75;
+--crit:#7b2cbf;--high:#c0392b;--med:#d35400;--low:#b7950b;--info:#7f8c8d}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#e6e6ea;--muted:#9a9aa6;--card:#171a21;
+--line:#272b35;--accent:#3dd6c6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
+font:15px/1.55 system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+h1{margin:0 0 4px;font-size:26px}h2{margin:32px 0 10px;font-size:18px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.meta{color:var(--muted);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:18px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:22px}.kpi span{color:var(--muted);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px}code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.bar{display:inline-block;width:70px;height:8px;background:var(--line);border-radius:4px;overflow:hidden;vertical-align:middle}
+.bar i{display:block;height:100%;background:var(--accent)}
+.sev{font-weight:600}.sev.critical{color:var(--crit)}.sev.high{color:var(--high)}.sev.medium{color:var(--med)}
+.sev.low{color:var(--low)}.sev.info{color:var(--info)}
+.warn{color:var(--med)}.owned{color:var(--accent);font-weight:700}
+ul{padding-left:20px}li{margin:3px 0}
+"""
+
+
+def _e(s) -> str:
+    return escape(str(s or ""), quote=True)
+
+
+def render(eng: Engagement, reveal: bool = False) -> str:
+    owned = {v.split(":")[0] for c in eng.creds for v in c.valid_on}
+    ns = sum(len(h.services) for h in eng.hosts)
+    meta = []
+    if eng.platform:
+        meta.append(f"平台 {_e(eng.platform)}")
+    meta.append("Scope " + (", ".join(f"<code>{_e(s)}</code>" for s in eng.scope) or "(空)"))
+    if eng.domain:
+        meta.append(f"網域 <code>{_e(eng.domain)}</code>")
+
+    H: list[str] = []
+    H.append("<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'>")
+    H.append("<meta name='viewport' content='width=device-width,initial-scale=1'>")
+    H.append("<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; style-src 'unsafe-inline'\">")
+    H.append(f"<title>{_e(eng.name)} — Foothold</title><style>{CSS}</style></head><body><main>")
+    H.append(f"<h1>{_e(eng.name)}</h1><div class='meta'>{' ｜ '.join(meta)}</div>")
+    H.append("<div class='kpis'>")
+    for n, label in ((len(eng.hosts), "主機"), (ns, "開放服務"), (len(eng.creds), "憑證"),
+                     (len(eng.findings), "Findings"), (len(eng.flags), "Flags")):
+        H.append(f"<div class='kpi'><b>{n}</b><span>{label}</span></div>")
+    H.append("</div>")
+
+    if eng.hosts:
+        H.append("<h2>主機與服務</h2>")
+        for h in sorted(eng.hosts, key=lambda x: x.ip):
+            tag = " <span class='owned'>◆ 已有可用憑證</span>" if h.ip in owned else ""
+            names = f" <span class='meta'>{_e(', '.join(h.hostnames))}</span>" if h.hostnames else ""
+            os_ = f" <span class='meta'>— {_e(h.os)}</span>" if h.os else ""
+            H.append(f"<div class='card'><b><code>{_e(h.ip)}</code></b>{names}{os_}{tag}")
+            if h.services:
+                H.append("<table><tr><th>Port</th><th>服務</th><th>版本</th><th>進度</th></tr>")
+                for s in sorted(h.services, key=lambda x: (x.proto, x.port)):
+                    d, t = progress(eng, h.ip, s)
+                    pct = int(100 * d / t) if t else 0
+                    bar = f"<span class='bar'><i style='width:{pct}%'></i></span> {d}/{t}" if t else "—"
+                    H.append(f"<tr><td><code>{_e(s.key)}</code></td><td>{_e(s.name or '?')}</td>"
+                             f"<td>{_e(' '.join(x for x in (s.product, s.version, s.extra) if x))}</td><td>{bar}</td></tr>")
+                H.append("</table>")
+            H.append("</div>")
+
+    if eng.findings:
+        H.append("<h2>Findings</h2><div class='card'><table><tr><th>嚴重度</th><th>標題</th><th>主機</th><th>說明</th></tr>")
+        for f in sorted(eng.findings, key=lambda x: SEV_ORDER.get(x.severity, 9)):
+            sev = f.severity if f.severity in SEV_ORDER else "info"
+            H.append(f"<tr><td class='sev {sev}'>{_e(f.severity)}</td><td>{_e(f.title)}</td>"
+                     f"<td><code>{_e(f.host or '-')}</code></td><td>{_e(f.detail)}</td></tr>")
+        H.append("</table></div>")
+
+    if eng.creds:
+        H.append("<h2>憑證</h2><div class='card'><table><tr><th>#</th><th>使用者</th><th>類型</th><th>內容</th><th>可用於</th></tr>")
+        for c in eng.creds:
+            who = f"{c.domain}\\{c.user}" if c.domain else c.user
+            secret = c.secret if reveal else mask(c.secret)
+            where = ", ".join(f"<code>{_e(w)}</code>" for w in sorted(c.valid_on)) or "—"
+            H.append(f"<tr><td>{c.id}</td><td><code>{_e(who)}</code></td><td>{_e(c.kind)}</td>"
+                     f"<td><code>{_e(secret)}</code></td><td>{where}</td></tr>")
+        H.append("</table></div>")
+        if not reveal:
+            H.append("<p class='meta'>密碼、雜湊與 flag 已遮蔽。</p>")
+
+    if eng.flags:
+        H.append("<h2>Flags</h2><div class='card'><ul>")
+        for label, val in eng.flags.items():
+            H.append(f"<li><b>{_e(label)}</b>:<code>{_e(val if reveal else mask(val))}</code></li>")
+        H.append("</ul></div>")
+
+    sug, g = suggest(eng)[:10], gaps(eng)
+    if sug or g:
+        H.append("<h2>下一步</h2><div class='card'><ul>")
+        for x in g:
+            H.append(f"<li class='warn'>⚠ {_e(x)}</li>")
+        for s in sug:
+            note = f" → <code>{_e(s.note)}</code>" if s.note else ""
+            H.append(f"<li><code>{_e(s.host)}</code> <b>{_e(s.service)}</b>:{_e(s.text)}{note}</li>")
+        H.append("</ul></div>")
+
+    if eng.timeline:
+        H.append("<h2>時間線</h2><div class='card'><ul>")
+        for ev in eng.timeline[-60:]:
+            H.append(f"<li><span class='meta'>{_e(short_time(ev.at))} [{_e(ev.kind)}]</span> {_e(ev.text)}</li>")
+        H.append("</ul></div>")
+
+    H.append("<p class='meta'>Foothold 產生 · 本檔不含任何外部資源</p></main></body></html>")
+    return "\n".join(H) + "\n"

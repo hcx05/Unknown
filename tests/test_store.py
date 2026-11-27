@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from foothold import store
 from foothold.store import Credential, Engagement, Finding
 
@@ -60,3 +62,15 @@ def test_hostname_in_scope_via_known_host():
     h = eng.host("10.10.10.5", create=True)
     h.hostnames.append("dc01.corp.local")
     assert eng.in_scope("dc01.corp.local")
+
+
+def test_home_resolution(tmp_path, monkeypatch):
+    monkeypatch.delenv("FOOTHOLD_HOME", raising=False)
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
+    monkeypatch.chdir(tmp_path)
+    assert store.home() == tmp_path / "xdg" / "foothold"
+    (tmp_path / "engagements" / "a").mkdir(parents=True)
+    (tmp_path / "engagements" / "a" / "engagement.json").write_text("{}")
+    assert store.home() == Path("engagements")
+    monkeypatch.setenv("FOOTHOLD_HOME", str(tmp_path / "explicit"))
+    assert store.home() == tmp_path / "explicit"

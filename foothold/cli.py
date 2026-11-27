@@ -414,7 +414,9 @@ def cmd_check(a) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from . import __version__
     p = argparse.ArgumentParser(prog=PROG, description="滲透測試進度戰情板(本機、無網路、不執行指令)")
+    p.add_argument("-V", "--version", action="version", version=f"{PROG} {__version__}")
     p.add_argument("-e", "--engagement", help="指定 engagement(預設用目前選定的)")
     sub = p.add_subparsers(dest="cmd", required=True)
 

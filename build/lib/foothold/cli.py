@@ -1,0 +1,503 @@
+"""Foothold CLI — a progress board for a single pentest engagement.
+
+No network, no command execution: Foothold records what you found, checks scope,
+and tells you what to look at next (pointing into your own Pentest-Note). You run
+the tools yourself.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import board, nmap, nxc, report, web
+from .advisor import gaps, suggest
+from .store import (
+    Credential,
+    Engagement,
+    Finding,
+    get_current,
+    list_names,
+    load,
+    save,
+    set_current,
+)
+
+PROG = "foothold"
+
+
+def _err(msg: str) -> int:
+    print(f"{PROG}: {msg}", file=sys.stderr)
+    return 1
+
+
+def _resolve(name: str | None) -> Engagement:
+    name = name or get_current()
+    if not name:
+        raise SystemExit(_err("沒有選定的 engagement。先 `foothold new <name>` 或 `foothold use <name>`。"))
+    return load(name)
+
+
+# ---------------- commands ----------------
+
+def cmd_new(a) -> int:
+    name = a.name
+    if name in list_names():
+        return _err(f"engagement {name!r} 已存在。")
+    eng = Engagement(name=name, platform=a.platform or "", domain=a.domain or "", attacker_ip=a.attacker_ip or "")
+    if a.scope:
+        eng.scope = list(a.scope)
+    eng.log("engagement 建立", kind="milestone")
+    p = save(eng)
+    set_current(name)
+    print(f"✓ 建立 {name} → {p}")
+    if not eng.scope:
+        print("  提醒:還沒設 scope,先 `foothold scope add <CIDR>`。")
+    return 0
+
+
+def cmd_use(a) -> int:
+    if a.name not in list_names():
+        return _err(f"找不到 engagement {a.name!r}。現有:{', '.join(list_names()) or '(無)'}")
+    set_current(a.name)
+    print(f"✓ 目前 engagement:{a.name}")
+    return 0
+
+
+def cmd_list(a) -> int:
+    cur = get_current()
+    names = list_names()
+    if not names:
+        print("(還沒有任何 engagement)")
+        return 0
+    for n in names:
+        print(f"{'*' if n == cur else ' '} {n}")
+    return 0
+
+
+def cmd_scope(a) -> int:
+    eng = _resolve(a.engagement)
+    if a.action == "add":
+        for entry in a.value:
+            if entry not in eng.scope:
+                eng.scope.append(entry)
+        eng.log(f"scope += {', '.join(a.value)}")
+    elif a.action == "rm":
+        eng.scope = [s for s in eng.scope if s not in a.value]
+    save(eng)
+    print("Scope:", ", ".join(eng.scope) or "(空)")
+    return 0
+
+
+def cmd_set(a) -> int:
+    eng = _resolve(a.engagement)
+    field = a.field
+    if field not in ("domain", "attacker_ip", "platform"):
+        return _err(f"未知欄位 {field!r};可設 domain / attacker_ip / platform。")
+    setattr(eng, field, a.value)
+    eng.log(f"set {field} = {a.value}")
+    save(eng)
+    print(f"✓ {field} = {a.value}")
+    return 0
+
+
+def cmd_import(a) -> int:
+    eng = _resolve(a.engagement)
+    path = Path(a.file)
+    if not path.exists():
+        return _err(f"找不到檔案 {path}")
+    try:
+        hosts = nmap.parse_file(path)
+    except Exception as e:  # noqa: BLE001 - surface parse errors to the user
+        return _err(f"解析失敗:{e}")
+    stats = nmap.merge(eng, hosts)
+    eng.log(f"匯入 {path.name}:+{stats['hosts_new']} 主機 / +{stats['services_new']} 服務", kind="cmd")
+    save(eng)
+    print(f"✓ 匯入 {path.name}")
+    print(f"  新主機 {stats['hosts_new']} ｜ 新服務 {stats['services_new']} ｜ 更新 {stats['services_updated']}")
+    if stats["out_of_scope"]:
+        print(f"  ⚠️ 略過 scope 外主機:{', '.join(stats['out_of_scope'])}")
+    return 0
+
+
+def cmd_import_web(a) -> int:
+    eng = _resolve(a.engagement)
+    path = Path(a.file)
+    if not path.exists():
+        return _err(f"找不到檔案 {path}")
+    try:
+        fmt, hits = web.parse(path.read_text(encoding="utf-8", errors="replace"), base=a.url)
+    except ValueError as e:
+        return _err(str(e))
+    stats = web.merge(eng, hits)
+    eng.log(f"匯入 {path.name}({fmt}):+{stats['added']} 路徑", kind="cmd")
+    save(eng)
+    print(f"✓ 匯入 {path.name}({fmt}):新增 {stats['added']} 條路徑")
+    if stats["skipped_scope"]:
+        print(f"  ⚠️ 略過 scope 外 {stats['skipped_scope']} 條")
+    if stats["unknown_host"]:
+        print(f"  ⚠️ 找不到對應主機/服務:{', '.join(stats['unknown_host'])}(先 import nmap,或把 hostname 記到主機上)")
+    return 0
+
+
+def cmd_import_nxc(a) -> int:
+    eng = _resolve(a.engagement)
+    path = Path(a.file)
+    if not path.exists():
+        return _err(f"找不到檔案 {path}")
+    rows = nxc.parse(path.read_text(encoding="utf-8", errors="replace"))
+    if not rows:
+        return _err("沒有可辨識的 NetExec/CrackMapExec 行")
+    st = nxc.merge(eng, rows)
+    eng.log(f"匯入 {path.name}(netexec):+{st['creds_new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
+    for who in st["admin"]:
+        eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")
+    save(eng)
+    print(f"✓ 匯入 {path.name}:{len(rows)} 行")
+    print(f"  新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 主機/網域/簽章資訊 {st['facts']}")
+    for who in st["admin"]:
+        print(f"  ★ 管理員權限:{who}")
+    if st["out_of_scope"]:
+        print(f"  ⚠️ 略過 scope 外:{', '.join(st['out_of_scope'])}")
+    return 0
+
+
+def cmd_cred(a) -> int:
+    eng = _resolve(a.engagement)
+    c = eng.add_cred(Credential(
+        user=a.user, secret=a.secret or "", kind=a.kind,
+        domain=a.domain or eng.domain or "", source=a.source or "manual",
+    ))
+    who = f"{c.domain}\\{c.user}" if c.domain else c.user
+    eng.log(f"憑證 #{c.id} {who} ({c.kind})", kind="milestone")
+    save(eng)
+    print(f"✓ 憑證 #{c.id}:{c.user} ({c.kind})")
+    return 0
+
+
+def cmd_finding(a) -> int:
+    eng = _resolve(a.engagement)
+    f = eng.add_finding(Finding(
+        title=a.title, host=a.host or "", severity=a.severity, detail=a.detail or "",
+    ))
+    eng.log(f"finding #{f.id} [{f.severity}] {f.title}", kind="milestone")
+    save(eng)
+    print(f"✓ finding #{f.id} [{f.severity}] {f.title}")
+    return 0
+
+
+def cmd_flag(a) -> int:
+    eng = _resolve(a.engagement)
+    eng.flags[a.label] = a.value
+    eng.log(f"flag {a.label}", kind="flag")
+    save(eng)
+    print(f"✓ flag {a.label} = {a.value}")
+    return 0
+
+
+def cmd_note(a) -> int:
+    eng = _resolve(a.engagement)
+    eng.log(" ".join(a.text), kind="note")
+    save(eng)
+    print("✓ 已記錄")
+    return 0
+
+
+def cmd_done(a) -> int:
+    eng = _resolve(a.engagement)
+    from .store import now_iso
+    key = f"{a.host}|{a.service}|{a.topic}"
+    eng.done[key] = now_iso()
+    save(eng)
+    print(f"✓ 標記完成:{key}")
+    return 0
+
+
+def cmd_next(a) -> int:
+    eng = _resolve(a.engagement)
+    for g in gaps(eng):
+        print(f"⚠️  {g}")
+    sug = suggest(eng, host_ip=a.host, include_blocked=a.all)
+    wh = [x for x in web.hints(eng) if a.host in (None, x[0].split(":")[0])]
+    if wh:
+        print()
+        print("Web 路徑線索:")
+        for where, p, text, note in wh[: a.limit]:
+            print(f"  {where:<18} {p:<28} {text}  →  {note}")
+    if not sug and not wh:
+        print("(沒有待辦建議;若剛匯入掃描結果卻沒建議,檢查 scope。)")
+        return 0
+    if not sug:
+        return 0
+    print()
+    if a.flat:
+        for s in sug[: a.limit]:
+            print(s.line())
+        return 0
+    from .advisor import PHASE_LABEL, grouped
+    for host, phases in grouped(sug[: a.limit]):
+        h = eng.host(host)
+        names = f"  ({', '.join(h.hostnames)})" if h and h.hostnames else ""
+        print(f"■ {host}{names}")
+        for phase, items in phases:
+            print(f"  ▸ {PHASE_LABEL.get(phase, phase)}")
+            for s in items:
+                port = s.service.split()[0]
+                title = s.service[len(port) + 1:]
+                note = f"  →  {s.note}" if s.note else ""
+                print(f"     {title:<11} {s.text}{note}")
+                print(f"     {'':<11} └ done: {host} {port} {s.topic_id}")
+    return 0
+
+
+def cmd_status(a) -> int:
+    eng = _resolve(a.engagement)
+    ns = sum(len(h.services) for h in eng.hosts)
+    print(f"engagement : {eng.name}")
+    print(f"scope      : {', '.join(eng.scope) or '(空)'}")
+    if eng.domain:
+        print(f"domain     : {eng.domain}")
+    print(f"hosts      : {len(eng.hosts)}  services: {ns}")
+    print(f"creds      : {len(eng.creds)}  findings: {len(eng.findings)}  flags: {len(eng.flags)}")
+    return 0
+
+
+def cmd_board(a) -> int:
+    eng = _resolve(a.engagement)
+    sys.stdout.write(board.render(eng, sys.stdout))
+    return 0
+
+
+def cmd_cred_valid(a) -> int:
+    """Record that credential #id works on host:service (scope-checked)."""
+    eng = _resolve(a.engagement)
+    cred = next((c for c in eng.creds if c.id == a.id), None)
+    if cred is None:
+        return _err(f"沒有憑證 #{a.id}")
+    if not eng.in_scope(a.host):
+        return _err(f"{a.host} 不在 scope 內,不記錄。")
+    where = f"{a.host}:{a.service.lower()}"
+    if a.remove:
+        cred.valid_on = [v for v in cred.valid_on if v != where]
+        msg = f"✓ 移除 #{cred.id} @ {where}"
+    else:
+        if where not in cred.valid_on:
+            cred.valid_on.append(where)
+            eng.log(f"憑證 #{cred.id} {cred.user} 可用於 {where}", kind="milestone")
+        msg = f"✓ 憑證 #{cred.id} {cred.user} 可用於 {where}"
+    save(eng)
+    print(msg)
+    return 0
+
+
+def notes_root(explicit: str | None = None) -> Path | None:
+    """Locate the Pentest-Note repo: --root, $FOOTHOLD_NOTES, or a sibling ../Pentest-Note."""
+    import os
+    for cand in (explicit, os.environ.get("FOOTHOLD_NOTES"), "../Pentest-Note", "Pentest-Note"):
+        if cand and Path(cand).expanduser().is_dir():
+            return Path(cand).expanduser().resolve()
+    return None
+
+
+def cmd_notes(a) -> int:
+    """Check that every note Foothold points to exists in the user's Pentest-Note."""
+    from . import kb
+    root = notes_root(a.root)
+    if root is None:
+        return _err("找不到 Pentest-Note;用 --root 或設 FOOTHOLD_NOTES。")
+    refs = dict((rel, owner) for owner, rel in kb.all_notes())
+    for _, text, rel in web.PATH_HINTS:
+        refs.setdefault(rel, "web: " + text.split(":")[0])
+    from .observe import NOTES as OBS_NOTES
+    for rel in OBS_NOTES:
+        refs.setdefault(rel, "observe")
+    pairs = sorted(((o, r) for r, o in refs.items()), key=lambda x: x[1])
+    missing = 0
+    for owner, rel in pairs:
+        ok = (root / rel).is_file()
+        missing += not ok
+        if a.verbose or not ok:
+            print(f"{'✓' if ok else '✗ 缺'}  {rel}  ({owner})")
+    total = len(pairs)
+    print(f"{root}:{total - missing}/{total} 篇筆記存在")
+    return 0 if missing == 0 else 4
+
+
+def cmd_export(a) -> int:
+    from . import obsidian
+    eng = _resolve(a.engagement)
+    files = obsidian.export(eng, a.out, reveal=a.reveal)
+    print(f"✓ 匯出 {len(files)} 個檔案到 {Path(a.out) / files[0].parent.name if files else a.out}")
+    if not a.reveal:
+        print("  密碼/flag 已遮蔽;放進 Pentest-Note vault 內,[[...]] 連結會直接連到你的筆記。")
+    return 0
+
+
+def cmd_observe(a) -> int:
+    from .observe import observe
+    from .store import now_iso
+    eng = _resolve(a.engagement)
+    obs = observe(eng)
+
+    def pick(sel: str):
+        if sel == "all":
+            return obs
+        if sel.isdigit() and 1 <= int(sel) <= len(obs):
+            return [obs[int(sel) - 1]]
+        hit = [o for o in obs if o.key == sel]
+        if not hit:
+            raise SystemExit(_err(f"找不到觀察 {sel!r}(用 `foothold observe` 看編號)"))
+        return hit
+
+    if a.accept:
+        chosen = pick(a.accept)
+        for o in chosen:
+            if o.kind == "finding":
+                f = eng.add_finding(Finding(title=o.title, host=o.host, severity=o.severity, detail=o.detail))
+                eng.log(f"finding #{f.id} [{f.severity}] {f.title}(observe)", kind="milestone")
+                print(f"✓ finding #{f.id} {o.title}")
+            elif o.action and o.action[0] == "hostname":
+                h = eng.host(o.host)
+                if h and o.action[1] not in h.hostnames:
+                    h.hostnames.append(o.action[1])
+                    eng.log(f"{o.host} 主機名 += {o.action[1]}(observe)")
+                print(f"✓ {o.host} 主機名 += {o.action[1]}")
+            elif o.action and o.action[0] == "domain":
+                eng.domain = o.action[1]
+                eng.log(f"set domain = {o.action[1]}(observe)")
+                print(f"✓ domain = {o.action[1]}")
+        save(eng)
+        return 0
+    if a.dismiss:
+        for o in pick(a.dismiss):
+            eng.dismissed[o.key] = now_iso()
+            print(f"✓ 不再提示:{o.title}")
+        save(eng)
+        return 0
+    if not obs:
+        print("(沒有新的觀察;匯入含 -sC 腳本輸出的 nmap XML 會有更多線索)")
+        return 0
+    for i, o in enumerate(obs, 1):
+        tag = f"[{o.severity}]" if o.kind == "finding" else "[intel]"
+        note = f"  →  {o.note}" if o.note else ""
+        print(f"{i:>2}. {tag:<9} {o.host:<15} {o.title}{note}")
+        if o.detail:
+            print(f"    {'':<9} {o.detail}")
+    print()
+    print("接受:foothold observe --accept <編號|all>   忽略:foothold observe --dismiss <編號>")
+    return 0
+
+
+def cmd_report(a) -> int:
+    eng = _resolve(a.engagement)
+    fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
+    if fmt == "html":
+        from . import html_report
+        text = html_report.render(eng, reveal=a.reveal)
+    else:
+        text = report.render(eng, reveal=a.reveal)
+    if a.out:
+        Path(a.out).write_text(text, encoding="utf-8")
+        print(f"✓ 報告寫入 {a.out}")
+    else:
+        print(text)
+    return 0
+
+
+def cmd_check(a) -> int:
+    """Scope gate: is a target authorised? Exit 0 = yes, 3 = no."""
+    eng = _resolve(a.engagement)
+    ok = eng.in_scope(a.target)
+    print(f"{a.target}: {'IN SCOPE ✓' if ok else 'OUT OF SCOPE ✗'}")
+    return 0 if ok else 3
+
+
+def build_parser() -> argparse.ArgumentParser:
+    from . import __version__
+    p = argparse.ArgumentParser(prog=PROG, description="滲透測試進度戰情板(本機、無網路、不執行指令)")
+    p.add_argument("-V", "--version", action="version", version=f"{PROG} {__version__}")
+    p.add_argument("-e", "--engagement", help="指定 engagement(預設用目前選定的)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sp = sub.add_parser("new", help="建立 engagement"); sp.add_argument("name")
+    sp.add_argument("--scope", nargs="*"); sp.add_argument("--platform"); sp.add_argument("--domain")
+    sp.add_argument("--attacker-ip", dest="attacker_ip"); sp.set_defaults(func=cmd_new)
+
+    sp = sub.add_parser("use", help="切換目前 engagement"); sp.add_argument("name"); sp.set_defaults(func=cmd_use)
+    sub.add_parser("list", help="列出 engagements").set_defaults(func=cmd_list)
+
+    sp = sub.add_parser("scope", help="管理 scope")
+    sp.add_argument("action", choices=["add", "rm"]); sp.add_argument("value", nargs="+"); sp.set_defaults(func=cmd_scope)
+
+    sp = sub.add_parser("set", help="設定 domain/attacker_ip/platform")
+    sp.add_argument("field"); sp.add_argument("value"); sp.set_defaults(func=cmd_set)
+
+    sp = sub.add_parser("import", help="匯入 nmap XML/greppable 結果"); sp.add_argument("file"); sp.set_defaults(func=cmd_import)
+
+    sp = sub.add_parser("import-web", help="匯入 feroxbuster / gobuster dir / ffuf JSON 結果")
+    sp.add_argument("file"); sp.add_argument("--url", help="gobuster 需要:掃描的 base URL"); sp.set_defaults(func=cmd_import_web)
+
+    sp = sub.add_parser("import-nxc", help="匯入 NetExec/CrackMapExec 輸出(成功登入→憑證與可用標記)")
+    sp.add_argument("file"); sp.set_defaults(func=cmd_import_nxc)
+
+    sp = sub.add_parser("cred", help="記錄憑證")
+    sp.add_argument("user"); sp.add_argument("secret", nargs="?", default="")
+    sp.add_argument("--kind", default="password", choices=["password", "hash", "ticket", "key", "token"])
+    sp.add_argument("--domain"); sp.add_argument("--source"); sp.set_defaults(func=cmd_cred)
+
+    sp = sub.add_parser("finding", help="記錄 finding")
+    sp.add_argument("title"); sp.add_argument("--host"); sp.add_argument("--detail")
+    sp.add_argument("--severity", default="info", choices=["info", "low", "medium", "high", "critical"])
+    sp.set_defaults(func=cmd_finding)
+
+    sp = sub.add_parser("flag", help="記錄 flag"); sp.add_argument("label"); sp.add_argument("value"); sp.set_defaults(func=cmd_flag)
+    sp = sub.add_parser("note", help="加一條時間線筆記"); sp.add_argument("text", nargs="+"); sp.set_defaults(func=cmd_note)
+
+    sp = sub.add_parser("done", help="標記某主機某服務的檢查項完成")
+    sp.add_argument("host"); sp.add_argument("service"); sp.add_argument("topic"); sp.set_defaults(func=cmd_done)
+
+    sp = sub.add_parser("next", help="下一步建議")
+    sp.add_argument("--host"); sp.add_argument("--limit", type=int, default=12)
+    sp.add_argument("--all", action="store_true", help="連同尚未解鎖(缺憑證/網域)的也列")
+    sp.add_argument("--flat", action="store_true", help="不分組,依分數逐條列"); sp.set_defaults(func=cmd_next)
+
+    sub.add_parser("status", help="摘要").set_defaults(func=cmd_status)
+    sub.add_parser("board", help="一頁總覽:主機 × 服務進度 + 憑證可用矩陣").set_defaults(func=cmd_board)
+
+    sp = sub.add_parser("cred-valid", help="記錄某組憑證在 host:service 上驗證可用")
+    sp.add_argument("id", type=int); sp.add_argument("host"); sp.add_argument("service")
+    sp.add_argument("--remove", action="store_true"); sp.set_defaults(func=cmd_cred_valid)
+
+    sp = sub.add_parser("report", help="產生 Markdown 報告")
+    sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true", help="顯示明文密碼/雜湊")
+    sp.add_argument("--format", choices=["md", "html"], help="預設 md;--out 結尾是 .html 時自動用 html"); sp.set_defaults(func=cmd_report)
+
+    sp = sub.add_parser("notes", help="檢查建議指向的 Pentest-Note 筆記是否都存在(exit 0/4)")
+    sp.add_argument("--root"); sp.add_argument("-v", "--verbose", action="store_true"); sp.set_defaults(func=cmd_notes)
+
+    sp = sub.add_parser("observe", help="從已存的掃描輸出找可報告的設定問題與情報(只提議,接受才寫入)")
+    g = sp.add_mutually_exclusive_group()
+    g.add_argument("--accept", metavar="N|key|all"); g.add_argument("--dismiss", metavar="N|key|all")
+    sp.set_defaults(func=cmd_observe)
+
+    sp = sub.add_parser("export", help="匯出成 Obsidian 資料夾(README、hosts/、creds、timeline)")
+    sp.add_argument("out", help="輸出目錄,例如 ../Pentest-Note/Engagements")
+    sp.add_argument("--reveal", action="store_true"); sp.set_defaults(func=cmd_export)
+
+    sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except SystemExit as e:
+        return int(e.code or 0)
+    except FileNotFoundError as e:
+        return _err(str(e))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -17,31 +17,31 @@
 
 ## 安裝
 
-只用標準函式庫,Python 3.10+,免安裝第三方套件。
+只用標準函式庫,Python 3.10+,沒有第三方相依。
 
 ```bash
 git clone https://github.com/hcx05/Unknown.git foothold
-cd foothold
-python -m pytest -q        # 可選,跑測試
+pipx install ./foothold          # 之後直接打 `foothold`
+# 或不安裝:cd foothold && foothold …
 ```
 
-引擎會把 engagement 存在 `./engagements/`(可用環境變數 `FOOTHOLD_HOME` 改)。
+資料存放位置依序:`$FOOTHOLD_HOME` → 目前目錄已存在的 `./engagements` → `~/.local/share/foothold`。engagement 檔可能含明文憑證,**不要 commit 進公開 repo**(本 repo 的 `.gitignore` 已排除 `engagements/`)。
 
 ## 快速上手
 
 ```bash
-python -m foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
+foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
 nmap -sCV -oX scan.xml 10.10.10.5     # 你自己跑
-python -m foothold import scan.xml
-python -m foothold next                # 下一步建議 + 缺口提醒
+foothold import scan.xml
+foothold next                # 下一步建議 + 缺口提醒
 
-python -m foothold set domain inlanefreight.local
-python -m foothold cred svc_sql 'Pass123' --kind password
-python -m foothold finding "SMB anonymous read" --severity medium --host 10.10.10.5
-python -m foothold flag user 'HTB{...}'
+foothold set domain inlanefreight.local
+foothold cred svc_sql 'Pass123' --kind password
+foothold finding "SMB anonymous read" --severity medium --host 10.10.10.5
+foothold flag user 'HTB{...}'
 
-python -m foothold report --out report.md   # 密碼/flag 預設遮蔽
-python -m foothold status
+foothold report --out report.md   # 密碼/flag 預設遮蔽
+foothold status
 ```
 
 ## 指令

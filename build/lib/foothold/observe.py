@@ -1,0 +1,101 @@
+"""Deterministic observations over data already stored (mostly nmap NSE output).
+
+Two kinds:
+  finding - a reportable misconfiguration (proposed, never auto-added)
+  intel   - a fact worth recording (hostname from a TLS cert, AD domain name)
+
+Script output is untrusted text: we only pattern-match it, and extracted values
+(hostnames, domains) are validated before they are offered back to the user.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from .store import Engagement
+
+NOTES = (
+    "07-Active-Directory/Credential-Attacks/NTLM/Relay-Attacks/NTLM-Relay-Attack-Intro.md",
+    "03-Services/FTP.md",
+    "02-Web/Vulnerabilities/Git-Exposure.md",
+)
+
+_HOST_RE = re.compile(r"^(?=.{1,253}$)(?!-)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+$")
+
+
+@dataclass
+class Observation:
+    key: str           # stable id, used to accept/dismiss
+    kind: str          # finding | intel
+    host: str
+    title: str
+    detail: str = ""
+    severity: str = "info"
+    note: str = ""
+    action: tuple = ()  # for intel: ("hostname", value) / ("domain", value)
+
+
+def _valid_hostname(s: str) -> bool:
+    return bool(_HOST_RE.match(s)) and not s.startswith("*")
+
+
+def observe(eng: Engagement) -> list[Observation]:
+    out: list[Observation] = []
+    for h in eng.hosts:
+        for s in h.services:
+            sc = s.scripts or {}
+            sm = sc.get("smb2-security-mode", "") + sc.get("smb-security-mode", "") + sc.get("nxc-smb", "")
+            if re.search(r"not required|message_signing:\s*disabled|signing:\s*false", sm, re.I):
+                out.append(Observation(
+                    key=f"{h.ip}|smb-signing", kind="finding", host=h.ip,
+                    title="SMB 簽章未強制", severity="medium",
+                    detail=f"{s.key}:message signing 未設為 required(來源:{'NetExec' if 'nxc-smb' in sc else 'nmap smb2-security-mode'})",
+                    note="07-Active-Directory/Credential-Attacks/NTLM/Relay-Attacks/NTLM-Relay-Attack-Intro.md",
+                ))
+            if "Anonymous FTP login allowed" in sc.get("ftp-anon", ""):
+                out.append(Observation(
+                    key=f"{h.ip}|{s.key}|ftp-anon", kind="finding", host=h.ip,
+                    title="FTP 允許匿名登入", severity="medium",
+                    detail=f"{s.key}:nmap ftp-anon 回報可匿名登入", note="03-Services/FTP.md",
+                ))
+            if sc.get("http-git"):
+                out.append(Observation(
+                    key=f"{h.ip}|{s.key}|http-git", kind="finding", host=h.ip,
+                    title="網站暴露 .git 目錄", severity="high",
+                    detail=f"{s.key}:nmap http-git 偵測到版本庫",
+                    note="02-Web/Vulnerabilities/Git-Exposure.md",
+                ))
+            # intel: names from TLS certificates
+            cert = sc.get("ssl-cert", "")
+            names = set(re.findall(r"commonName=([^\s/,]+)", cert))
+            names |= set(re.findall(r"DNS:([^\s,]+)", cert))
+            for n in sorted(names):
+                n = n.strip().rstrip(".").lower()
+                if _valid_hostname(n) and n not in (x.lower() for x in h.hostnames):
+                    out.append(Observation(
+                        key=f"{h.ip}|hostname|{n}", kind="intel", host=h.ip,
+                        title=f"TLS 憑證列出主機名 {n}", detail=f"{s.key} ssl-cert",
+                        action=("hostname", n),
+                    ))
+            # intel: AD domain from smb-os-discovery / rdp-ntlm-info
+            for script in ("smb-os-discovery", "rdp-ntlm-info"):
+                txt = sc.get(script, "")
+                m = re.search(r"(?:Domain name|DNS_Domain_Name):\s*([A-Za-z0-9.-]+)", txt)
+                if m:
+                    dom = m.group(1).strip().rstrip(".").lower()
+                    if _valid_hostname(dom) and dom != (eng.domain or "").lower():
+                        out.append(Observation(
+                            key=f"domain|{dom}", kind="intel", host=h.ip,
+                            title=f"偵測到 AD 網域 {dom}", detail=f"{s.key} {script}",
+                            action=("domain", dom),
+                        ))
+    # de-duplicate by key, keep first
+    seen, uniq = set(), []
+    for o in out:
+        if o.key not in seen and o.key not in eng.dismissed:
+            seen.add(o.key)
+            uniq.append(o)
+    # findings already recorded with the same title on the same host are not re-proposed
+    have = {(f.host, f.title) for f in eng.findings}
+    return [o for o in uniq if not (o.kind == "finding" and (o.host, o.title) in have)]

@@ -23,8 +23,19 @@ def short_time(iso: str) -> str:
 
 
 def home() -> Path:
-    """Root folder holding all engagements (FOOTHOLD_HOME or ./engagements)."""
-    return Path(os.environ.get("FOOTHOLD_HOME", "engagements")).expanduser()
+    """Root folder holding all engagements.
+
+    Order: $FOOTHOLD_HOME, then ./engagements if it already exists (repo-local
+    use), else $XDG_DATA_HOME/foothold (default ~/.local/share/foothold).
+    """
+    env = os.environ.get("FOOTHOLD_HOME")
+    if env:
+        return Path(env).expanduser()
+    local = Path("engagements")
+    if (local / ".current").exists() or any(local.glob("*/engagement.json")):
+        return local
+    xdg = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return Path(xdg).expanduser() / "foothold"
 
 
 _SLUG_RE = re.compile(r"[^a-z0-9._-]+")

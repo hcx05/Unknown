@@ -1,0 +1,2 @@
+[console_scripts]
+foothold = foothold.cli:main
