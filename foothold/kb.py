@@ -83,7 +83,9 @@ PLAYBOOKS: tuple[Playbook, ...] = (
         "kerberos", "Kerberos", (88,), ("kerberos-sec", "kerberos"), "07-Active-Directory/README.md",
         (
             Topic("krb-users", "使用者列舉", needs=("domain",), note="07-Active-Directory/Enumeration/Initial-Enumeration.md"),
-            Topic("krb-asrep", "AS-REP Roasting(免認證)", needs=("domain",), note="07-Active-Directory/Credential-Attacks/Kerberos/Kerberos-Attacks.md"),
+            Topic("krb-policy", "確認密碼政策與鎖定門檻(噴灑前必做)", needs=("domain",), note="07-Active-Directory/Credential-Attacks/Default-Password-Policy.md"),
+            Topic("krb-spray", "依使用者名單低頻率密碼噴灑(守住鎖定門檻)", needs=("domain", "users"), note="07-Active-Directory/Credential-Attacks/Password-Spraying-Linux.md"),
+            Topic("krb-asrep", "AS-REP Roasting(免認證,需使用者名單)", needs=("domain", "users"), note="07-Active-Directory/Credential-Attacks/Kerberos/Kerberos-Attacks.md"),
             Topic("krb-roast", "Kerberoasting", needs=("creds", "domain"), phase="auth", note="07-Active-Directory/Credential-Attacks/Kerberos/Roasting/Kerberoasting-from-Linux.md"),
         ),
     ),

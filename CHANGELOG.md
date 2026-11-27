@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Kerberos 檢查項新增「密碼政策」與「依名單噴灑」;AS-REP 與噴灑需要使用者名單(`users` 或任一憑證)才出現,缺名單時 `next` 會提醒。
 - `import` 認得 hashcat potfile / `--show` 輸出(NT、Kerberoast、AS-REP、NetNTLMv2):破解結果變成該帳號的密碼憑證,NT 雜湊對回已存的雜湊憑證,記里程碑。
 
 ## 0.4.0 — 2026-11-28

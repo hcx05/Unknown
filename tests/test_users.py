@@ -59,3 +59,19 @@ def test_users_add_rm_and_validation(home, capsys):
     out = capsys.readouterr().out
     assert "alice" in out and "bob" not in out and "carol" in out and "cred" in out
     assert [n for n, _ in users.all_names(store.load("U2"))] == ["alice", "carol"]
+
+
+def test_user_list_unlocks_asrep_and_spray(home):
+    from foothold import advisor
+    from foothold.store import Service
+    main(["new", "U3", "--scope", "10.0.0.0/24"])
+    eng = store.load("U3")
+    eng.domain = "lab.local"
+    eng.host("10.0.0.5", create=True).services.append(Service(port=88, name="kerberos-sec"))
+    ids = {s.topic_id for s in advisor.suggest(eng)}
+    assert "krb-policy" in ids and "krb-asrep" not in ids and "krb-spray" not in ids
+    assert any("使用者名單" in g for g in advisor.gaps(eng))
+    users.merge(eng, ["jjones"], "manual")
+    ids = {s.topic_id for s in advisor.suggest(eng)}
+    assert {"krb-asrep", "krb-spray"} <= ids
+    assert not any("使用者名單" in g for g in advisor.gaps(eng))

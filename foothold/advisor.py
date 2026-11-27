@@ -35,6 +35,8 @@ def _have(eng: Engagement) -> set[str]:
         have.add("creds")
     if eng.domain:
         have.add("domain")
+    if eng.users or eng.creds:
+        have.add("users")
     return have
 
 
@@ -137,6 +139,8 @@ def gaps(eng: Engagement) -> list[str]:
     ad_ports = {88, 389, 636}
     if any(s.port in ad_ports for h in eng.hosts for s in h.services) and not eng.domain:
         g.append("偵測到 AD 相關服務但未設定網域:用 `foothold set domain <name>` 以解鎖 AD 檢查。")
+    if eng.domain and not eng.users and not eng.creds and any(s.port == 88 for h in eng.hosts for s in h.services):
+        g.append("還沒有使用者名單:匯入 kerbrute / NetExec `--users` 輸出或 `foothold users add …`,以解鎖 AS-REP 與噴灑檢查。")
     from .topology import gaps as topo_gaps
     g.extend(topo_gaps(eng))
     from .observe import observe
