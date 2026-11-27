@@ -114,3 +114,20 @@ def test_ffuf_vhost_fuzzing():
     # ordinary path fuzzing is unaffected
     paths = {"commandline": "ffuf -u http://10.0.0.1/FUZZ", "results": [{"status": 200, "length": 5, "url": "http://10.0.0.1/admin", "host": "10.0.0.1"}]}
     assert web.parse_ffuf_vhosts(json.dumps(paths)) == []
+
+
+def test_gobuster_vhost():
+    import pytest
+
+    from foothold import ingest, nmap, store
+    text = ("===============================================================\n"
+            "Found: blog.academy.htb Status: 200 [Size: 7183]\n"
+            "Found: dev.academy.htb:80 Status: 403 [Size: 280]\n")
+    eng = store.Engagement(name="g", scope=["10.0.0.0/24"])
+    nmap.merge(eng, nmap.parse_normal("Nmap scan report for 10.0.0.1\nPORT STATE SERVICE\n80/tcp open http\n"))
+    assert ingest.detect(text) == "web"
+    with pytest.raises(ValueError, match="--url"):
+        ingest.ingest_text(eng, text, "vhost.txt")
+    line = ingest.ingest_text(eng, text, "vhost.txt", base_url="http://10.0.0.1")
+    assert line.startswith("gobuster vhost:新主機名 2")
+    assert {"blog.academy.htb", "dev.academy.htb"} <= set(eng.host("10.0.0.1").hostnames)

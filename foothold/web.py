@@ -95,6 +95,26 @@ def parse_ffuf_vhosts(text: str) -> list[tuple[str, int, str]]:
     return out
 
 
+_GOBUSTER_VHOST = re.compile(r"^Found:\s+([A-Za-z0-9.-]{1,253}?)(?::\d{1,5})?\s+Status:\s*(\d{3})")
+
+
+def parse_gobuster_vhosts(text: str, base: str | None) -> list[tuple[str, int, str]]:
+    """`gobuster vhost` lines ("Found: admin.example.htb Status: 200 [Size: 0]");
+    the target comes from --url because gobuster does not print it per line."""
+    names = []
+    for raw in text.splitlines():
+        m = _GOBUSTER_VHOST.match(raw.strip())
+        if m and _VHOST_RE.match(m.group(1).lower()) and m.group(1).lower() not in names:
+            names.append(m.group(1).lower())
+    if not names:
+        return []
+    if not base:
+        raise ValueError("gobuster vhost 輸出沒有目標資訊,請加 --url http://<IP>:<port>")
+    u = urlsplit(base)
+    target, port = u.hostname or "", u.port or (443 if u.scheme == "https" else 80)
+    return [(target, port, n) for n in names]
+
+
 def merge_vhosts(eng: Engagement, rows: list[tuple[str, int, str]]) -> dict:
     st = {"added": 0, "skipped_scope": 0, "unknown_host": set(), "names": []}
     for target, _port, vhost in rows:

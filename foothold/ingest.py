@@ -64,7 +64,7 @@ def detect(text: str) -> str | None:
             return None
     if web.parse_ferox(text):
         return "web"
-    if any(web._GOBUSTER.match(l.strip()) for l in text.splitlines()[:200]):
+    if any(web._GOBUSTER.match(l.strip()) or web._GOBUSTER_VHOST.match(l.strip()) for l in text.splitlines()[:200]):
         return "web"
     return None
 
@@ -119,10 +119,13 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if st["out_of_scope"]:
             line += f" ｜ 略過 scope 外 {len(st['out_of_scope'])}"
         return line
-    if kind == "web" and web.parse_ffuf_vhosts(text):
-        st = web.merge_vhosts(eng, web.parse_ffuf_vhosts(text))
-        eng.log(f"匯入 {name}(ffuf vhost):+{st['added']} 主機名", kind="cmd")
-        line = f"ffuf vhost:新主機名 {st['added']}" + (f"({', '.join(st['names'][:5])})" if st["names"] else "")
+    vh, tool = (web.parse_ffuf_vhosts(text), "ffuf") if kind == "web" and text.lstrip().startswith("{") else ([], "")
+    if kind == "web" and not vh and any(web._GOBUSTER_VHOST.match(l.strip()) for l in text.splitlines()[:200]):
+        vh, tool = web.parse_gobuster_vhosts(text, base_url), "gobuster"
+    if vh:
+        st = web.merge_vhosts(eng, vh)
+        eng.log(f"匯入 {name}({tool} vhost):+{st['added']} 主機名", kind="cmd")
+        line = f"{tool} vhost:新主機名 {st['added']}" + (f"({', '.join(st['names'][:5])})" if st["names"] else "")
         if st["added"]:
             line += "(foothold hosts 產生 /etc/hosts 行)"
         if st["skipped_scope"]:
