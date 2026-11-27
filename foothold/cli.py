@@ -206,9 +206,26 @@ def cmd_next(a) -> int:
     if not sug and not wh:
         print("(沒有待辦建議;若剛匯入掃描結果卻沒建議,檢查 scope。)")
         return 0
+    if not sug:
+        return 0
     print()
-    for s in sug[: a.limit]:
-        print(s.line())
+    if a.flat:
+        for s in sug[: a.limit]:
+            print(s.line())
+        return 0
+    from .advisor import PHASE_LABEL, grouped
+    for host, phases in grouped(sug[: a.limit]):
+        h = eng.host(host)
+        names = f"  ({', '.join(h.hostnames)})" if h and h.hostnames else ""
+        print(f"■ {host}{names}")
+        for phase, items in phases:
+            print(f"  ▸ {PHASE_LABEL.get(phase, phase)}")
+            for s in items:
+                port = s.service.split()[0]
+                title = s.service[len(port) + 1:]
+                note = f"  →  {s.note}" if s.note else ""
+                print(f"     {title:<11} {s.text}{note}")
+                print(f"     {'':<11} └ done: {host} {port} {s.topic_id}")
     return 0
 
 
@@ -347,7 +364,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("next", help="下一步建議")
     sp.add_argument("--host"); sp.add_argument("--limit", type=int, default=12)
-    sp.add_argument("--all", action="store_true", help="連同尚未解鎖(缺憑證/網域)的也列"); sp.set_defaults(func=cmd_next)
+    sp.add_argument("--all", action="store_true", help="連同尚未解鎖(缺憑證/網域)的也列")
+    sp.add_argument("--flat", action="store_true", help="不分組,依分數逐條列"); sp.set_defaults(func=cmd_next)
 
     sub.add_parser("status", help="摘要").set_defaults(func=cmd_status)
     sub.add_parser("board", help="一頁總覽:主機 × 服務進度 + 憑證可用矩陣").set_defaults(func=cmd_board)

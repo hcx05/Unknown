@@ -93,3 +93,22 @@ def gaps(eng: Engagement) -> list[str]:
     if open_total and not eng.findings:
         g.append("尚無任何 finding:確認列舉結果有被記錄下來。")
     return g
+
+
+PHASE_LABEL = {"enum": "列舉(免認證)", "auth": "帶憑證"}
+
+
+def grouped(sugs: list[Suggestion]) -> list[tuple[str, list[tuple[str, list[Suggestion]]]]]:
+    """[(host, [(phase, [suggestion…])…])…] keeping the score order of hosts."""
+    order: list[str] = []
+    by: dict[str, dict[str, list[Suggestion]]] = {}
+    for s in sugs:
+        if s.host not in by:
+            order.append(s.host)
+            by[s.host] = {}
+        by[s.host].setdefault(s.phase, []).append(s)
+    out = []
+    for h in order:
+        phases = sorted(by[h].items(), key=lambda kv: 0 if kv[0] == "enum" else 1)
+        out.append((h, phases))
+    return out

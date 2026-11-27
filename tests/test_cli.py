@@ -118,3 +118,23 @@ def test_notes_check(home, tmp_path, capsys):
     last.write_text("# x\n", encoding="utf-8")
     code, out, _ = run(["notes", "--root", str(root)], capsys)
     assert code == 0
+
+
+def test_next_grouped_and_flat(home, tmp_path, capsys):
+    run(["new", "N", "--scope", "10.10.10.0/24", "--domain", "inlanefreight.local"], capsys)
+    scan = tmp_path / "scan.xml"
+    scan.write_text(NMAP_XML, encoding="utf-8")
+    run(["import", str(scan)], capsys)
+    run(["cred", "u", "p"], capsys)
+    code, out, _ = run(["next", "--limit", "50"], capsys)
+    assert code == 0
+    assert "■ 10.10.10.5" in out
+    assert "▸ 列舉(免認證)" in out and "▸ 帶憑證" in out
+    assert out.index("列舉(免認證)") < out.index("帶憑證")
+    assert "done: 10.10.10.5 445/tcp smb-shares" in out
+    # the printed done-hint is directly usable
+    run(["done", "10.10.10.5", "445/tcp", "smb-shares"], capsys)
+    _, out2, _ = run(["next", "--limit", "50"], capsys)
+    assert "smb-shares" not in out2
+    _, flat, _ = run(["next", "--flat"], capsys)
+    assert "■" not in flat and "[" in flat
