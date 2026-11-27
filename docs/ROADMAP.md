@@ -49,6 +49,7 @@
 - [x] `local`:本機列舉輸出 → 提權線索(只對應筆記,不含利用步驟),`done <IP> local <key>`。(2026-11-28)
 - [x] hashcat potfile 匯入:破解結果對回帳號(只做記錄,不破解)。(2026-11-28)
 - [x] 使用者名單解鎖 AS-REP/噴灑檢查;新增密碼政策檢查項。(2026-11-28)
+- [x] BloodHound users.json:帳號與 asrep/spn/disabled/admincount 標記,`next` 引用。(2026-11-28)
 
 ## 待辦(依價值排序)
 

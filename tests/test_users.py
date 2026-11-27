@@ -75,3 +75,41 @@ def test_user_list_unlocks_asrep_and_spray(home):
     ids = {s.topic_id for s in advisor.suggest(eng)}
     assert {"krb-asrep", "krb-spray"} <= ids
     assert not any("使用者名單" in g for g in advisor.gaps(eng))
+
+
+BH = """{"data": [
+ {"Properties": {"name": "JJONES@LAB.LOCAL", "samaccountname": "jjones", "dontreqpreauth": true, "enabled": true}},
+ {"Properties": {"name": "SVC_SQL@LAB.LOCAL", "samaccountname": "svc_sql", "hasspn": true, "enabled": true, "admincount": true}},
+ {"Properties": {"name": "OLD@LAB.LOCAL", "samaccountname": "old", "dontreqpreauth": true, "enabled": false}},
+ {"Properties": {"name": "BAD NAME@LAB.LOCAL"}},
+ {"nothing": 1}
+], "meta": {"type": "users", "count": 5, "version": 5}}"""
+
+
+def test_bloodhound_users(home, capsys):
+    from foothold import advisor
+    from foothold.store import Service
+    main(["new", "BH", "--scope", "10.0.0.0/24"])
+    eng = store.load("BH")
+    eng.domain = "lab.local"
+    eng.host("10.0.0.5", create=True).services.append(Service(port=88, name="kerberos-sec"))
+    users.merge(eng, ["jjones"], "kerbrute")                 # existing entry gets tags merged
+    assert ingest.detect(BH) == "bloodhound"
+    line = ingest.ingest_text(eng, BH, "20261128_users.json")
+    assert "帳號 3(新 2)" in line and "不需預驗證 1" in line and "有 SPN 1" in line
+    assert users.tagged(eng, "asrep") == ["jjones"]          # disabled 'old' excluded
+    eng.add_cred(__import__("foothold.store", fromlist=["Credential"]).Credential(user="x", secret="y"))
+    texts = {s.topic_id: s.text for s in advisor.suggest(eng)}
+    assert "jjones" in texts["krb-asrep"] and "svc_sql" in texts["krb-roast"]
+    store.save(eng)
+    capsys.readouterr()
+    main(["users", "--tag", "spn", "--plain"])
+    assert capsys.readouterr().out.split() == ["svc_sql"]
+    main(["users"])
+    assert "spn admincount" in capsys.readouterr().out
+
+
+def test_bloodhound_other_types_rejected(home):
+    import pytest
+    with pytest.raises(ValueError):
+        users.parse_bloodhound('{"data": [], "meta": {"type": "computers"}}')

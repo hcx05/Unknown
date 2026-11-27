@@ -112,6 +112,12 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                     if (h.ip, pb.key) not in tagged:   # tag once per host/service kind
                         tagged.add((h.ip, pb.key))
                         text += f"  〔題目:{focus[pb.key][0]}〕"
+                if t.id in ("krb-asrep", "krb-roast"):
+                    from .users import tagged as users_tagged
+                    names = users_tagged(eng, "asrep" if t.id == "krb-asrep" else "spn")
+                    if names:
+                        score += 3
+                        text += f"  (BloodHound 標記:{', '.join(names[:3])}{'…' if len(names) > 3 else ''})"
                 if t.id == "smb-shares" and svc.scripts.get("nxc-shares"):
                     n = len(svc.scripts["nxc-shares"].splitlines())
                     text += f"  (已匯入 {n} 個 share:foothold show {h.ip})"

@@ -42,7 +42,7 @@ def _cases():
 PARSERS = [
     nmap.parse_normal, nmap.parse_greppable, nxc.parse, users.parse_nxc, users.parse_kerbrute,
     shell.parse, local.parse, ingest.detect, web.parse_ferox, lambda t: web.parse(t, base="http://10.0.0.1"),
-    nmap.parse_xml,
+    nmap.parse_xml, users.parse_bloodhound,
 ]
 
 

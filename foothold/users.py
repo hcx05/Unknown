@@ -7,6 +7,7 @@ values are kept. Stored as [{"user", "source"}] on the engagement.
 
 from __future__ import annotations
 
+import json
 import re
 
 from .nxc import _ANSI, _ROW
@@ -52,15 +53,65 @@ def parse_nxc(text: str) -> list[tuple[str, str]]:
     return out
 
 
-def merge(eng: Engagement, names: list[str], source: str) -> int:
-    known = {u["user"].lower() for u in eng.users}
+TAGS = ("asrep", "spn", "disabled", "admincount")
+
+
+def parse_bloodhound(text: str) -> list[tuple[str, list[str]]]:
+    """[(sAMAccountName, tags)] from a BloodHound users.json (legacy or CE)."""
+    data = json.loads(text)
+    if not isinstance(data, dict) or not isinstance(data.get("data"), list):
+        raise ValueError("不是 BloodHound JSON")
+    meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+    if meta.get("type") not in ("users", None):
+        raise ValueError(f"BloodHound {meta.get('type')} 檔;目前只讀 users.json")
+    out = []
+    for obj in data["data"]:
+        props = obj.get("Properties") if isinstance(obj, dict) else None
+        if not isinstance(props, dict):
+            continue
+        name = props.get("samaccountname") or str(props.get("name", "")).split("@")[0]
+        if not isinstance(name, str) or not valid(name):
+            continue
+        tags = []
+        if props.get("dontreqpreauth") is True:
+            tags.append("asrep")
+        if props.get("hasspn") is True:
+            tags.append("spn")
+        if props.get("enabled") is False:
+            tags.append("disabled")
+        if props.get("admincount") is True:
+            tags.append("admincount")
+        out.append((name, tags))
+    return out
+
+
+def looks_like_bloodhound(text: str) -> bool:
+    head = text.lstrip()[:2000]
+    return head.startswith("{") and '"data"' in text[:200000] and ('"meta"' in text or '"Properties"' in head)
+
+
+def merge(eng: Engagement, names: list, source: str) -> int:
+    """names: [str] or [(str, tags)]. Tags are merged into existing entries."""
+    by = {u["user"].lower(): u for u in eng.users}
     added = 0
-    for n in names:
-        if valid(n) and n.lower() not in known:
-            eng.users.append({"user": n, "source": source})
-            known.add(n.lower())
+    for item in names:
+        n, tags = (item, []) if isinstance(item, str) else item
+        if not valid(n):
+            continue
+        cur = by.get(n.lower())
+        if cur is None:
+            cur = {"user": n, "source": source}
+            eng.users.append(cur)
+            by[n.lower()] = cur
             added += 1
+        for t in tags:
+            if t in TAGS and t not in cur.setdefault("tags", []):
+                cur["tags"].append(t)
     return added
+
+
+def tagged(eng: Engagement, tag: str) -> list[str]:
+    return [u["user"] for u in eng.users if tag in u.get("tags", []) and "disabled" not in u.get("tags", [])]
 
 
 def merge_nxc(eng: Engagement, rows: list[tuple[str, str]]) -> tuple[int, int]:

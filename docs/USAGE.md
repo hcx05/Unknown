@@ -129,7 +129,7 @@ foothold writeup --out Blog.md          # 每個步驟填入它之前打的指�
 |---|---|
 | 產生 /etc/hosts 行 | `foothold hosts --with-domain \| sudo tee -a /etc/hosts` |
 | 給 nmap 的目標清單 | `foothold targets --port 445 \| nmap -iL - …` |
-| 帳號名單 | `foothold users --plain > users.txt`(NetExec `--users`、kerbrute 輸出 `import` 後自動收集) |
+| 帳號名單 | `foothold users --plain > users.txt`(NetExec `--users`、kerbrute、BloodHound `users.json` 輸出 `import` 後自動收集;`--tag asrep`/`spn` 只列被標記的) |
 | 找某個字 | `foothold search svc_sql` |
 | 手滑了 | `foothold undo`(保留最近 20 版) |
 | 考試計時 | `foothold timer start --hours 23.75` |

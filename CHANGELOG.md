@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 BloodHound `users.json`:收帳號並標記不需預驗證(asrep)、有 SPN、停用、admincount;`next` 的 AS-REP/Kerberoast 項目列出被標記的帳號,`users --tag asrep --plain` 輸出名單。
 - writeup「學習重點」預先列出做完的提權線索與破解取得的帳號。
 - Kerberos 檢查項新增「密碼政策」與「依名單噴灑」;AS-REP 與噴灑需要使用者名單(`users` 或任一憑證)才出現,缺名單時 `next` 會提醒。
 - `import` 認得 hashcat potfile / `--show` 輸出(NT、Kerberoast、AS-REP、NetNTLMv2):破解結果變成該帳號的密碼憑證,NT 雜湊對回已存的雜湊憑證,記里程碑。
