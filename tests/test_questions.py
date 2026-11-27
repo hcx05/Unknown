@@ -65,3 +65,36 @@ def test_question_words_need_word_start():
     eng = Engagement(name="x", questions=["What amount of users exist?", "列出 SMB 共享名稱", "Which SPN?"])
     f = advisor.question_focus(eng)
     assert "nfs" not in f and "smb" in f and "kerberos" in f
+
+
+PASTE = """Questions
+Answer the question(s) below to complete this Section and earn cubes!
+
+Target(s): Click here to spawn the target system!
+
++ 1 Enumerate the server carefully and find the flag.txt file. Submit the contents of this file as the answer.
+Submit your answer here...
+Submit
+Hint
++ 1 Which version of the FTP server is running on the target system? Submit the entire banner as the answer.
+Submit your answer here...
+Submit
+"""
+
+
+def test_question_import_and_short_labels(home, tmp_path, capsys):
+    from foothold import store
+    from foothold.cli import main, parse_questions
+    assert len(parse_questions(PASTE)) == 2
+    assert parse_questions("first?\nSubmit\nsecond?\n") == ["first?", "second?"]
+    main(["new", "QI", "--scope", "10.0.0.0/24"])
+    f = tmp_path / "q.txt"
+    f.write_text(PASTE)
+    main(["question", "import", str(f)])
+    eng = store.load("QI")
+    assert len(eng.questions) == 2 and eng.questions[0].startswith("Q1 Enumerate the server") and eng.questions[0].endswith("…")
+    main(["question", "import", str(f)])  # idempotent
+    assert len(store.load("QI").questions) == 2
+    main(["flag", "q2", "vsFTPd 3.0.3"])
+    eng = store.load("QI")
+    assert eng.flags[eng.questions[1]] == "vsFTPd 3.0.3"

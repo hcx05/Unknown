@@ -273,8 +273,32 @@ def cmd_finding(a) -> int:
     return 0
 
 
+def _question_label(eng, label: str) -> str:
+    """Exact question, or the one question whose first word is `label` (e.g. "Q3")."""
+    if label in eng.questions:
+        return label
+    hits = [q for q in eng.questions if q.split(" ", 1)[0].lower() == label.lower()]
+    return hits[0] if len(hits) == 1 else label
+
+
+_HTB_Q = re.compile(r"^\+\s*\d+\s+(\S.{2,})$")
+_BOILER = re.compile(r"(?i)^(submit( your answer here\.\.\.)?|hint|questions|target\(s\):.*|answer the question\(s\).*|"
+                     r"click here to spawn.*|reset target|cheat sheet|\d+\s*cubes?)$")
+
+
+def parse_questions(text: str) -> list[str]:
+    """Question texts from a pasted HTB Academy section ("+ 1 <question>" lines),
+    otherwise one question per non-empty line."""
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    htb = [m.group(1).strip() for l in lines if (m := _HTB_Q.match(l))]
+    if htb:
+        return htb
+    return [l for l in lines if not _BOILER.match(l) and len(l) <= 500]
+
+
 def cmd_flag(a) -> int:
     eng = _resolve(a.engagement)
+    a.label = _question_label(eng, a.label)
     eng.flags[a.label] = a.value
     eng.log(f"flag {a.label}", kind="flag")
     save(eng)
@@ -1055,7 +1079,28 @@ def cmd_question(a) -> int:
         save(eng)
         print(f"✓ 新增 {len(added)} 題;共 {len(eng.questions)} 題")
         return 0
+    if a.action == "import":
+        if len(a.labels) != 1:
+            return _err("用法:foothold question import <檔案|->(貼上 HTB Academy 的題目區)")
+        from . import ingest
+        src = a.labels[0]
+        text = sys.stdin.read() if src == "-" else ingest.read_text(Path(src).expanduser())
+        found = parse_questions(text)
+        start = len(eng.questions)
+        added = []
+        for i, q in enumerate(found, start + 1):
+            short = q if len(q) <= 60 else q[:57].rstrip() + "…"
+            label = f"Q{i} {short}"
+            if not any(x.split(" ", 1)[-1] == short for x in eng.questions):
+                added.append(label)
+        eng.questions.extend(added)
+        save(eng)
+        print(f"✓ 匯入 {len(added)} 題;共 {len(eng.questions)} 題(作答:foothold flag Q<n> <答案>)")
+        for q in added:
+            print(f"  · {q}")
+        return 0
     if a.action == "rm":
+        a.labels = [_question_label(eng, x) for x in a.labels]
         eng.questions = [q for q in eng.questions if q not in a.labels]
         save(eng)
         print(f"✓ 剩 {len(eng.questions)} 題")
@@ -1271,8 +1316,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--tag", choices=["asrep", "spn", "disabled", "admincount", "desc-pw"], help="只列有此標記的帳號(BloodHound 標記;desc-pw = 描述疑似含密碼)")
     sp.set_defaults(func=cmd_users)
 
-    sp = sub.add_parser("question", help="HTB Academy 題目:add <label…> / rm <label…> / (無參數)進度;答案用 flag <label> <答案>")
-    sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "rm"])
+    sp = sub.add_parser("question", help="HTB Academy 題目:add <label…> / rm <label…> / import <檔|-> / (無參數)進度;答案用 flag <label 或 Qn> <答案>")
+    sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "rm", "import"])
     sp.add_argument("labels", nargs="*"); sp.set_defaults(func=cmd_question)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
