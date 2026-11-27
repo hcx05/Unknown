@@ -1,6 +1,6 @@
 ---
 name: foothold
-description: 經營一場授權滲透測試／靶場 engagement 的進度戰情板。用戶在做 HTB／HTB Academy／THM／OSCP 實驗或授權滲透測試,說「記一下這台開了什麼」「下一步看什麼」「整理成報告」「這個 IP 在不在 scope」「記一組憑證/一個 flag」,或貼上 nmap、feroxbuster/gobuster/ffuf、NetExec、kerbrute、BloodHound、enum4linux-ng、Responder、Nuclei、hashcat potfile、本機列舉(id、sudo -l、whoami /priv)結果要你整理時使用。本 skill 只整理狀態、把開放服務對應到使用者自己的 Pentest-Note、給下一步提示與報告;不連線、不執行掃描或攻擊指令,實際指令由使用者自己跑。
+description: 經營一場授權滲透測試／靶場 engagement 的進度戰情板。用戶在做 HTB／HTB Academy／THM／OSCP 實驗或授權滲透測試,說「記一下這台開了什麼」「下一步看什麼」「整理成報告」「這個 IP 在不在 scope」「記一組憑證/一個 flag」,或貼上 nmap、feroxbuster/gobuster/ffuf、NetExec、kerbrute、BloodHound、enum4linux-ng、Responder、Nuclei、hashcat potfile、secretsdump、Kerberoast/AS-REP 雜湊、本機列舉(id、sudo -l、whoami /priv)結果要你整理時使用。本 skill 只整理狀態、把開放服務對應到使用者自己的 Pentest-Note、給下一步提示與報告;不連線、不執行掃描或攻擊指令,實際指令由使用者自己跑。
 ---
 
 # Foothold — 滲透測試戰情板

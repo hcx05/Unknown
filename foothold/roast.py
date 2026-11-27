@@ -1,0 +1,75 @@
+"""Uncracked Kerberos roast hashes -> credentials to crack offline.
+
+Recognises hashcat-format lines anywhere in a line (so GetUserSPNs /
+GetNPUsers output files, their console output, and NetExec `--kerberoasting`
+/ `--asreproast` rows all work):
+  $krb5tgs$23$*user$REALM$spn*$<hex>$<hex>
+  $krb5tgs$17|18$user$REALM$*spn*$<hex>$<hex>
+  $krb5asrep$23$user@REALM:<hex>$<hex>
+Lines with a trailing ':plaintext' are cracked results and belong to potfile.
+One hash per account and kind is kept. Hashes are masked in output like any
+secret. Foothold never requests tickets itself.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import re
+
+from .nxc import _ANSI
+from .store import Credential, Engagement
+
+_TOKEN = re.compile(r"\$krb5(?:tgs|asrep)\$\S+")
+_TGS23 = re.compile(r"^\$krb5tgs\$23\$\*([^$*:]{1,128})\$([^$*:]{1,253})\$[^*]{0,512}\*\$[0-9a-fA-F]{16,}\$[0-9a-fA-F]{16,}$")
+_TGSAES = re.compile(r"^\$krb5tgs\$(?:17|18)\$([^$*:]{1,128})\$([^$*:]{1,253})\$\*[^*]{0,512}\*\$[0-9a-fA-F]{16,}\$[0-9a-fA-F]{16,}$")
+_ASREP = re.compile(r"^\$krb5asrep\$(?:\d+\$)?([^@:$]{1,128})@([^:$]{1,253}):[0-9a-fA-F]{16,}\$[0-9a-fA-F]{16,}$")
+_USER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._$-]{0,127}$")
+_NXC_IP = re.compile(r"^[A-Z]{2,6}\s+(\d{1,3}(?:\.\d{1,3}){3})\s+\d{1,5}\s")
+KINDS = ("krb5tgs", "krb5asrep")
+
+
+def parse(text: str) -> list[dict]:
+    """[{user, domain, hash, kind, ip}] in order of appearance."""
+    out = []
+    for raw in text.splitlines():
+        line = _ANSI.sub("", raw).strip()
+        m = _TOKEN.search(line)
+        if not m:
+            continue
+        tok = m.group(0)
+        ipm = _NXC_IP.match(line)
+        for kind, rx in (("krb5tgs", _TGS23), ("krb5tgs", _TGSAES), ("krb5asrep", _ASREP)):
+            hm = rx.match(tok)
+            if hm and _USER.match(hm.group(1)):
+                out.append({"user": hm.group(1), "domain": hm.group(2), "hash": tok, "kind": kind,
+                            "ip": ipm.group(1) if ipm else ""})
+                break
+    return out
+
+
+def looks_like(text: str) -> bool:
+    return "$krb5" in text and bool(parse(text))
+
+
+def merge(eng: Engagement, rows: list[dict]) -> dict:
+    st = {"new": 0, "dup": 0, "skipped_scope": 0, "users": []}
+    have = {(c.user.lower(), eng.canonical_domain(c.domain).lower(), c.kind) for c in eng.creds if c.kind in KINDS}
+    for r in rows:
+        if r["ip"]:
+            try:
+                ipaddress.ip_address(r["ip"])
+                if not eng.in_scope(r["ip"]):
+                    st["skipped_scope"] += 1
+                    continue
+            except ValueError:
+                pass
+        key = (r["user"].lower(), eng.canonical_domain(r["domain"]).lower(), r["kind"])
+        if key in have:
+            st["dup"] += 1
+            continue
+        have.add(key)
+        eng.add_cred(Credential(user=r["user"], secret=r["hash"], kind=r["kind"], domain=r["domain"],
+                                source="kerberoast" if r["kind"] == "krb5tgs" else "as-rep roast"))
+        st["new"] += 1
+        st["users"].append(r["user"])
+    return st

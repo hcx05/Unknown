@@ -153,7 +153,7 @@ def gaps(eng: Engagement) -> list[str]:
     from .responder import CRACK_NOTE, uncracked
     pending = uncracked(eng)
     if pending:
-        g.append(f"{len(pending)} 組攔截到的 NetNTLM 雜湊還沒破解({', '.join(pending[:3])}{'…' if len(pending) > 3 else ''}):"
+        g.append(f"{len(pending)} 個帳號的 NetNTLM / Kerberos 雜湊還沒破解({', '.join(pending[:3])}{'…' if len(pending) > 3 else ''}):"
                  f"離線破解後把 potfile `import` 回來(見 {CRACK_NOTE})。")
     from .topology import gaps as topo_gaps
     g.extend(topo_gaps(eng))

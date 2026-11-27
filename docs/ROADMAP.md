@@ -62,6 +62,7 @@
 - [x] secretsdump / NetExec `--sam`/`--ntds` 雜湊匯入。(2026-11-28)
 - [x] `creds`:憑證列表(遮蔽、`--uncracked`)。(2026-11-28)
 - [x] `local` 讀 LinPEAS / WinPEAS 存檔報告。(2026-11-28)
+- [x] Kerberoast / AS-REP 雜湊檔匯入(待破解清單)。(2026-11-28)
 
 ## 待辦(依價值排序)
 

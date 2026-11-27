@@ -1,0 +1,58 @@
+"""Kerberos roast hash import (fictional hashes, no real tickets)."""
+
+from foothold import advisor, ingest, roast, store
+from foothold.responder import uncracked
+
+H1 = "a1" * 8
+H2 = "b2" * 40
+TGS = f"$krb5tgs$23$*sqlsvc$INLANEFREIGHT.LOCAL$INLANEFREIGHT.LOCAL/sqlsvc*${H1}${H2}"
+TGS_AES = f"$krb5tgs$18$websvc$INLANEFREIGHT.LOCAL$*INLANEFREIGHT.LOCAL/websvc*${H1}${H2}"
+ASREP = f"$krb5asrep$23$jjones@INLANEFREIGHT.LOCAL:{H1}${H2}"
+
+GETUSERSPNS = (
+    "ServicePrincipalName                    Name    MemberOf  PasswordLastSet\n"
+    "--------------------------------------  ------  --------  ---------------\n"
+    "INLANEFREIGHT.LOCAL/sqlsvc              sqlsvc            2026-01-01\n\n"
+    f"{TGS}\n{TGS_AES}\n"
+)
+NXC = (
+    "LDAP        10.0.0.5        389    DC01             [*] Windows Server 2019 Build 17763 (name:DC01) (domain:inlanefreight.local)\n"
+    "LDAP        10.0.0.5        389    DC01             [+] inlanefreight.local\\bob:Fict1onal!\n"
+    f"LDAP        10.0.0.5        389    DC01             {ASREP}\n"
+    f"LDAP        10.9.9.9        389    DC09             $krb5asrep$23$other@X.LOCAL:{H1}${H2}\n"
+)
+
+
+def _eng():
+    return store.Engagement(name="r", scope=["10.0.0.0/24"], domain="inlanefreight.local")
+
+
+def test_parse_formats():
+    rows = roast.parse(GETUSERSPNS + ASREP + "\n")
+    assert [(r["user"], r["kind"]) for r in rows] == [("sqlsvc", "krb5tgs"), ("websvc", "krb5tgs"), ("jjones", "krb5asrep")]
+    assert roast.parse(TGS + ":Cracked1") == []  # cracked line belongs to potfile
+
+
+def test_import_file_and_dedup():
+    eng = _eng()
+    line = ingest.ingest_text(eng, GETUSERSPNS, "spns.txt")
+    assert line.startswith("kerberos roast:新雜湊 2")
+    assert "dup" not in line and "重複" not in ingest.ingest_text(eng, ASREP, "asrep.txt")
+    assert "重複 2" in ingest.ingest_text(eng, GETUSERSPNS, "spns.txt")
+    assert sorted(uncracked(eng)) == ["jjones", "sqlsvc", "websvc"]
+    assert any("Kerberos 雜湊還沒破解" in g for g in advisor.gaps(eng))
+
+
+def test_nxc_roast_rows_scope():
+    eng = _eng()
+    ingest.ingest_text(eng, NXC, "nxc.log")
+    kinds = {(c.user, c.kind) for c in eng.creds}
+    assert ("jjones", "krb5asrep") in kinds and ("bob", "password") in kinds
+    assert not any(c.user == "other" for c in eng.creds)
+
+
+def test_cracked_result_clears_pending():
+    eng = _eng()
+    ingest.ingest_text(eng, GETUSERSPNS, "spns.txt")
+    ingest.ingest_text(eng, TGS + ":Summer2026!\n", "pot")
+    assert "sqlsvc" not in uncracked(eng) and "websvc" in uncracked(eng)

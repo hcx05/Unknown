@@ -993,7 +993,7 @@ def cmd_creds(a) -> int:
     eng = _resolve(a.engagement)
     rows = list(eng.creds)
     if a.kind:
-        rows = [c for c in rows if c.kind == a.kind or (a.kind == "hash" and c.kind.startswith(("hash", "netntlm")))]
+        rows = [c for c in rows if c.kind == a.kind or (a.kind == "hash" and c.kind.startswith(("hash", "netntlm", "krb5")))]
     if a.uncracked:
         pending = {u.lower() for u in uncracked(eng)}
         have_pw = {(c.user.lower(), eng.canonical_domain(c.domain).lower()) for c in eng.creds if c.kind == "password"}
@@ -1139,7 +1139,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--domain"); sp.add_argument("--source"); sp.set_defaults(func=cmd_cred)
 
     sp = sub.add_parser("creds", help="列出憑證(預設遮蔽;--kind、--uncracked 篩選)")
-    sp.add_argument("--reveal", action="store_true"); sp.add_argument("--kind", choices=["password", "hash", "ticket", "key", "token", "netntlmv2", "netntlmv1"])
+    sp.add_argument("--reveal", action="store_true"); sp.add_argument("--kind", choices=["password", "hash", "ticket", "key", "token", "netntlmv2", "netntlmv1", "krb5tgs", "krb5asrep"])
     sp.add_argument("--uncracked", action="store_true", help="只列還沒有對應明文密碼的雜湊")
     sp.set_defaults(func=cmd_creds)
 

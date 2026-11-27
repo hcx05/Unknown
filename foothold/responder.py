@@ -75,8 +75,14 @@ def merge(eng: Engagement, rows: list[dict]) -> dict:
     return st
 
 
+CRACKABLE = ("netntlm", "krb5")  # captured challenge/ticket hashes: useless until cracked
+
+
 def uncracked(eng: Engagement) -> list[str]:
-    """Accounts with a captured NetNTLM hash but no password yet."""
+    """Accounts with a captured NetNTLM / Kerberos roast hash but no password yet (unique, in order)."""
     pw = {(c.user.lower(), eng.canonical_domain(c.domain).lower()) for c in eng.creds if c.kind == "password"}
-    return [c.user for c in eng.creds if c.kind.startswith("netntlm")
-            and (c.user.lower(), eng.canonical_domain(c.domain).lower()) not in pw]
+    out: list[str] = []
+    for c in eng.creds:
+        if c.kind.startswith(CRACKABLE) and (c.user.lower(), eng.canonical_domain(c.domain).lower()) not in pw and c.user not in out:
+            out.append(c.user)
+    return out

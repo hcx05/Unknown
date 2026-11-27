@@ -30,7 +30,7 @@ def test_console_and_logfile(home):
     assert ingest.detect(logfile) == "responder"
     assert "新雜湊 1" in ingest.ingest_text(eng, logfile, "SMB-NTLMv2-SSP-10.0.0.8.txt")
     assert responder.uncracked(eng) == ["jjones", "sbrown"]
-    assert any("NetNTLM 雜湊還沒破解" in g for g in advisor.gaps(eng))
+    assert any("NetNTLM / Kerberos 雜湊還沒破解" in g for g in advisor.gaps(eng))
     assert "AABBCC" not in line
 
 
