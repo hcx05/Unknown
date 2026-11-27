@@ -228,7 +228,8 @@ def observe(eng: Engagement) -> list[Observation]:
                     out.append(Observation(
                         key=f"{h.ip}|{s.key}|{title}", kind="finding", host=h.ip,
                         title=title, severity=sev,
-                        detail=f"{s.key}:匯入的 {sid} 結果符合" if sid == "wpscan" else f"{s.key}:nmap {sid} 有回應", note=note,
+                        detail=(f"{s.key}:wpscan " + "、".join([ln for ln in txt.splitlines() if re.search(rx, ln)][:3]))
+                        if sid == "wpscan" else f"{s.key}:nmap {sid} 有回應", note=note,
                     ))
             # intel: names from TLS certificates
             cert = sc.get("ssl-cert", "")

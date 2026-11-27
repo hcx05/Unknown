@@ -100,7 +100,9 @@ def test_ingest_text():
     svc = eng.host("10.0.0.20").service(80)
     assert "plugin mail-masta 1.0 [2 known vulns]" in svc.scripts["wpscan"]
     assert eng.creds[0].valid_on == ["10.0.0.20:wordpress"]
-    titles = {o.title for o in observe.observe(eng)}
+    obs = {o.title: o for o in observe.observe(eng)}
+    assert "mail-masta" in obs["WordPress 元件有已知弱點版本"].detail and "core 5.8" in obs["WordPress 元件有已知弱點版本"].detail
+    titles = set(obs)
     assert {"WordPress 上傳目錄可列表", "WordPress 元件有已知弱點版本"} <= titles
     assert {"WordPress 上傳目錄可列表", "WordPress 元件有已知弱點版本"} <= set(writeup.REMEDIATION)
     cms = [s for s in advisor.suggest(eng) if s.topic_id == "http-cms"][0]
