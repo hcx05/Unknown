@@ -858,6 +858,31 @@ def cmd_stats(a) -> int:
     return 0
 
 
+def cmd_question(a) -> int:
+    eng = _resolve(a.engagement)
+    if a.action == "add":
+        added = [q for q in a.labels if q not in eng.questions]
+        eng.questions.extend(added)
+        save(eng)
+        print(f"✓ 新增 {len(added)} 題;共 {len(eng.questions)} 題")
+        return 0
+    if a.action == "rm":
+        eng.questions = [q for q in eng.questions if q not in a.labels]
+        save(eng)
+        print(f"✓ 剩 {len(eng.questions)} 題")
+        return 0
+    if not eng.questions:
+        print("(沒有登錄題目;`foothold question add q1 q2 …`)")
+        return 0
+    from .report import mask
+    answered = sum(1 for q in eng.questions if eng.flags.get(q))
+    print(f"題目 {answered}/{len(eng.questions)}")
+    for q in eng.questions:
+        v = eng.flags.get(q)
+        print(f"  {'✓' if v else '·'} {q}" + (f"  {mask(v)}" if v else ""))
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -1028,6 +1053,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("stats", help="跨所有 engagement 的學習統計(到第一組憑證/flag/管理員的耗時、常見服務與 finding)")
     sp.add_argument("--platform", help="只看某平台,例如 HTB"); sp.set_defaults(func=cmd_stats)
+
+    sp = sub.add_parser("question", help="HTB Academy 題目:add <label…> / rm <label…> / (無參數)進度;答案用 flag <label> <答案>")
+    sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "rm"])
+    sp.add_argument("labels", nargs="*"); sp.set_defaults(func=cmd_question)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p

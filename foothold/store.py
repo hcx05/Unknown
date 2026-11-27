@@ -132,6 +132,7 @@ class Engagement:
     pivots: list = field(default_factory=list)  # [{host, network, via, added}]
     ingested: dict = field(default_factory=dict)  # watched file path -> sha256
     timer: dict = field(default_factory=dict)  # {"started", "deadline"} ISO times
+    questions: list = field(default_factory=list)  # ordered question labels; answers live in flags
     created: str = field(default_factory=now_iso)
     schema: int = SCHEMA_VERSION
 

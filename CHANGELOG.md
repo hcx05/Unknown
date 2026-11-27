@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `question`:登錄 HTB Academy 題目;`board` 顯示進度與待答,writeup 答案表依題目順序、未答標 TODO。
+- 修正 CI lint(nmap.py 未使用變數)。
+
 ## 0.3.0 — 2026-11-28
 
 新功能

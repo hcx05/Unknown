@@ -55,10 +55,13 @@ def render(eng: Engagement, reveal: bool = False) -> str:
 
     # answers
     L += ["## 答案", ""]
-    if eng.flags:
+    labels = list(eng.questions) + [k for k in eng.flags if k not in eng.questions]
+    if labels:
         L += ["| 題目 | 答案 |", "|------|------|"]
-        for label, val in eng.flags.items():
-            L.append(f"| {cell(label)} | **{code(val if reveal else mask(val))}** |")
+        for label in labels:
+            val = eng.flags.get(label)
+            ans = f"**{code(val if reveal else mask(val))}**" if val else "<!-- TODO: 未作答 -->"
+            L.append(f"| {cell(label)} | {ans} |")
     else:
         L.append("<!-- TODO: 還沒有 flag;拿到後 `foothold flag <題目> <答案>` 再重產 -->")
     L += ["", "---", ""]

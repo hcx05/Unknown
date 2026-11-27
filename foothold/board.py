@@ -64,6 +64,10 @@ def render(eng: Engagement, stream=None) -> str:
              + (f"   domain {eng.domain}" if eng.domain else ""))
     L.append(f"creds {len(eng.creds)}   findings {len(eng.findings)}   flags {len(eng.flags)}"
              + (f"  ({', '.join(eng.flags)})" if eng.flags else ""))
+    if eng.questions:
+        done_q = sum(1 for q in eng.questions if eng.flags.get(q))
+        pending = [q for q in eng.questions if not eng.flags.get(q)]
+        L.append(f"題目 {done_q}/{len(eng.questions)}" + (f"   待答:{', '.join(pending[:4])}" + ("…" if len(pending) > 4 else "") if pending else "  ✓"))
     from . import timer
     tl = timer.line(eng)
     if tl:

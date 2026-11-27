@@ -111,7 +111,6 @@ def parse_normal(text: str) -> list[Host]:
     cur: Host | None = None
     svc: Service | None = None
     script_id = ""
-    in_hostscript = False
     for raw in text.splitlines():
         line = raw.rstrip()
         m = _N_REPORT.match(line)
@@ -121,12 +120,12 @@ def parse_normal(text: str) -> list[Host]:
             if name:
                 cur.hostnames.append(name)
             hosts.append(cur)
-            svc, script_id, in_hostscript = None, "", False
+            svc, script_id = None, ""
             continue
         if cur is None:
             continue
         if line.startswith(_N_HOSTSCRIPT):
-            in_hostscript, script_id = True, ""
+            script_id = ""
             svc = next((s for s in cur.services if s.port in (445, 139)), None)
             continue
         pm = _N_PORT.match(line)
@@ -138,7 +137,7 @@ def parse_normal(text: str) -> list[Host]:
             if ver:
                 svc.product = _clip(ver)
             cur.services.append(svc)
-            script_id, in_hostscript = "", False
+            script_id = ""
             continue
         if line.startswith("|") and svc is not None:
             sm = _N_SCRIPT.match(line)
