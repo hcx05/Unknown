@@ -279,3 +279,17 @@ def test_credential_hunting_hits():
     assert set(clues) == {"cred-file:/var/www/html/wp-config.php", "cred-file:/opt/app/.env"}
     assert all("Fict" not in c.text for c in clues.values())
     assert clues["cred-file:/opt/app/.env"].note.endswith("Credential-Hunting.md")
+
+
+def test_local_cli_mentions_flag_like_strings(tmp_path, monkeypatch, capsys):
+    from foothold.cli import main
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    main(["new", "l", "--scope", "10.0.0.0/24"])
+    g = tmp_path / "s.gnmap"
+    g.write_text("Host: 10.0.0.5 ()\tPorts: 22/open/tcp//ssh//\n")
+    main(["import", str(g)])
+    f = tmp_path / "enum.txt"
+    f.write_text("uid=1001(dev) gid=1001(dev) groups=1001(dev),999(docker)\nHTB{fict_local}\n")
+    main(["local", "10.0.0.5", str(f)])
+    out = capsys.readouterr().out
+    assert "1 個像 flag 的字串" in out and "fict_local" not in out

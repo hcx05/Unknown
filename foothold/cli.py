@@ -999,7 +999,10 @@ def cmd_local(a) -> int:
         if new:
             eng.log(f"本機列舉:{len(new)} 條提權線索", kind="note", host=h.ip)
         save(eng)
-        print(f"✓ 新增 {len(new)} 條線索" + ("" if new else "(沒有辨識到新的;支援 id、sudo -l、getcap、SUID 清單、whoami /priv、whoami /groups、/etc/exports,與存檔的 LinPEAS/WinPEAS 報告)"))
+        print(f"✓ 新增 {len(new)} 條線索" + ("" if new else "(沒有辨識到新的;支援 id、sudo -l、getcap、SUID 清單、whoami /priv、whoami /groups、/etc/exports、pspy、cmdkey、wmic service,與存檔的 LinPEAS/WinPEAS 報告)"))
+        flags = {m.group(0) for m in ingest._FLAG.finditer(text)} - set(eng.flags.values())
+        if flags:
+            print(f"  輸出裡有 {len(flags)} 個像 flag 的字串(值不顯示;確認後 foothold flag <題目> <值>)")
     for x in h.local:
         mark = "✓" if f"{h.ip}|local|{x['key']}" in eng.done else "·"
         print(f"  {mark} {x['text']}  →  {x['note']}")
