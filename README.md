@@ -78,6 +78,8 @@ foothold status
 | `cred-valid <id> <host> <service> [--remove\|--failed]` | 記錄憑證在哪台哪個服務可用/無效(限 scope 內);`next` 會列出還沒試過的重用目標 |
 | `pivot [add\|rm <host> <CIDR> --via 方式]` | 網段與樞紐;只能指向 scope 內網段 |
 | `notes [--root PATH] [-v]` | 檢查建議指向的 Pentest-Note 筆記都存在(exit 0/4;自動找 `$FOOTHOLD_NOTES` 或隔壁 `../Pentest-Note`) |
+| `hosts [--with-domain]` | 印出 `/etc/hosts` 行(只印不寫):`foothold hosts \| sudo tee -a /etc/hosts` |
+| `targets [--port N\|--scope]` | 印出 scope 內主機 IP,給 `nmap -iL -` 等工具 |
 | `check <target>` | scope 閘門,exit 0=在範圍內 / 3=不在 |
 
 所有指令都吃 `-e <name>` 指定 engagement 而不改變目前選定的。

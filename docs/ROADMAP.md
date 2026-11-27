@@ -31,11 +31,17 @@
 - [x] 自動快照 + `undo`:有變動才快照、保留 20 版、可連續還原、拒絕還原損壞快照;內容沒變不重寫檔案。(2026-11-28)
 - [x] 考試模式 `timer`:截止時間、剩餘時間顯示於 board/status/next、剩一成提醒、時間到標示。(2026-11-28)
 - [x] `completion bash|zsh`:由 argparse 自動產生,補全子指令、旗標、engagement 名稱(`list --plain`)。(2026-11-28)
+- [x] `hosts`(/etc/hosts 行,驗證主機名、只印不寫)與 `targets`(scope 內 IP、可依 port 篩)。(2026-11-28)
 
 ## 待辦(依價值排序)
 
 
 
+
+- [ ] `board --live`:定時重繪,適合放 tmux 側欄(搭配 `watch`)。
+- [ ] `search <字串>`:跨主機、路徑、憑證使用者、finding、時間線搜尋。
+- [ ] `doctor`:檢查 JSON 完整性、scope 合理性、Pentest-Note 位置、歷史快照。
+- [ ] engagement 管理:`rename`、`archive`(打包成 tar.gz 並從清單移除)。
 
 ## 不做
 

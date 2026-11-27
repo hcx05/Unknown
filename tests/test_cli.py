@@ -165,3 +165,24 @@ def test_undo_cli(home, tmp_path, capsys):
     assert store.load("U").hosts == []
     _, out, _ = run(["undo", "--list"], capsys)
     assert "沒有歷史版本" in out
+
+
+def test_hosts_and_targets(home, capsys):
+    from foothold.store import Service
+    run(["new", "H", "--scope", "10.10.10.0/24", "--domain", "inlanefreight.local"], capsys)
+    eng = store.load("H")
+    a = eng.host("10.10.10.5", create=True)
+    a.hostnames += ["dc01.inlanefreight.local", "bad name;rm -rf"]
+    a.services.append(Service(port=445))
+    b = eng.host("10.10.10.20", create=True)
+    b.services.append(Service(port=80))
+    store.save(eng)
+    _, out, _ = run(["hosts", "--with-domain"], capsys)
+    assert "10.10.10.5\tdc01.inlanefreight.local inlanefreight.local" in out
+    assert "bad name" not in out and "10.10.10.20" not in out
+    _, out, _ = run(["targets"], capsys)
+    assert out.split() == ["10.10.10.5", "10.10.10.20"]
+    _, out, _ = run(["targets", "--port", "445"], capsys)
+    assert out.split() == ["10.10.10.5"]
+    _, out, _ = run(["targets", "--scope"], capsys)
+    assert out.split() == ["10.10.10.0/24"]

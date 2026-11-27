@@ -528,6 +528,45 @@ def cmd_completion(a) -> int:
     return 0
 
 
+def cmd_hosts(a) -> int:
+    """Print /etc/hosts lines for known hostnames (in-scope hosts only). Never writes /etc/hosts."""
+    import re
+    eng = _resolve(a.engagement)
+    ok = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})*$")
+    lines = []
+    for h in sorted(eng.hosts, key=lambda x: x.ip):
+        if not eng.in_scope(h.ip):
+            continue
+        names = [n for n in h.hostnames if ok.match(n)]
+        if a.with_domain and eng.domain and ok.match(eng.domain) and any(n.lower().endswith("." + eng.domain.lower()) for n in names):
+            if eng.domain not in names:
+                names.append(eng.domain)
+        if names:
+            lines.append(f"{h.ip}\t{' '.join(names)}")
+    if not lines:
+        print("# (沒有已知主機名)", file=sys.stderr)
+        return 0
+    print("# foothold: " + eng.name)
+    print("\n".join(lines))
+    return 0
+
+
+def cmd_targets(a) -> int:
+    """Print in-scope host IPs (one per line), e.g. for `nmap -iL`."""
+    eng = _resolve(a.engagement)
+    ips = [h.ip for h in eng.hosts if eng.in_scope(h.ip)]
+    if a.port:
+        ips = [h.ip for h in eng.hosts if eng.in_scope(h.ip) and h.service(a.port)]
+    if a.scope:
+        for entry in eng.scope:
+            print(entry)
+        return 0
+    import ipaddress
+    for ip in sorted(set(ips), key=ipaddress.ip_address):
+        print(ip)
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
@@ -651,6 +690,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("completion", help="輸出 shell 補全腳本:eval \"$(foothold completion zsh)\"")
     sp.add_argument("shell", choices=["bash", "zsh"]); sp.set_defaults(func=cmd_completion)
+
+    sp = sub.add_parser("hosts", help="印出 /etc/hosts 行(只印,不寫檔):foothold hosts | sudo tee -a /etc/hosts")
+    sp.add_argument("--with-domain", dest="with_domain", action="store_true", help="同時加上網域名本身")
+    sp.set_defaults(func=cmd_hosts)
+
+    sp = sub.add_parser("targets", help="印出 scope 內主機 IP(給 nmap -iL 等)")
+    sp.add_argument("--port", type=int, help="只列開了此 port 的主機")
+    sp.add_argument("--scope", action="store_true", help="改印 scope 條目"); sp.set_defaults(func=cmd_targets)
 
     sp = sub.add_parser("check", help="scope 閘門:目標在授權範圍內嗎(exit 0/3)"); sp.add_argument("target"); sp.set_defaults(func=cmd_check)
     return p
