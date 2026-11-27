@@ -71,3 +71,58 @@ def merge(eng: Engagement, rows: list[tuple[str, str]]) -> dict:
             svc.scripts["snmp-communities"] = ",".join(have + [community])
             st["added"] += 1
     return st
+
+
+# ---- snmpwalk ----
+# "iso.3.6.1.2.1.1.1.0 = STRING: "Linux host 5.4.0"" or "SNMPv2-MIB::sysDescr.0 = STRING: ..."
+_WALK = re.compile(r"^(\S{1,200})\s+=\s+([A-Za-z0-9 -]{1,30}):\s?(.{0,1000})$")
+_SYS = {"sysdescr": (".3.6.1.2.1.1.1.0", "sysDescr.0"), "sysname": (".3.6.1.2.1.1.5.0", "sysName.0"),
+        "contact": (".3.6.1.2.1.1.4.0", "sysContact.0")}
+_SECRETISH = re.compile(r"(?i)\b(pass(?:word|wd)?|pwd|secret|token|api[_-]?key)\b\s*[:=]?|\s-p\s?\S|--pass(?:word)?[= ]\S")
+_PLAIN = re.compile(r"^[\x20-\x7e]{1,120}$")
+
+
+def parse_walk(text: str) -> dict:
+    out = {"rows": 0, "sysdescr": "", "sysname": "", "contact": "", "secretish": 0}
+    for raw in text.splitlines():
+        m = _WALK.match(_ANSI.sub("", raw).strip())
+        if not m:
+            continue
+        out["rows"] += 1
+        oid, value = m.group(1), m.group(3).strip().strip('"')
+        for key, ends in _SYS.items():
+            if any(oid.endswith(e) for e in ends) and not out[key] and _PLAIN.match(value):
+                out[key] = value
+        if _SECRETISH.search(value):
+            out["secretish"] += 1
+    return out
+
+
+def looks_like_walk(text: str) -> bool:
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    p = parse_walk(text)
+    return p["rows"] >= 3 and p["rows"] * 2 >= len(lines) and (p["sysdescr"] or "= STRING:" in text)
+
+
+def merge_walk(eng: Engagement, ip: str, p: dict) -> dict:
+    st = {"skipped_scope": False, "unknown": False}
+    if not eng.in_scope(ip):
+        st["skipped_scope"] = True
+        return st
+    h = eng.host(ip)
+    if h is None:
+        st["unknown"] = True
+        return st
+    svc = h.service(161, "udp")
+    if svc is None:
+        svc = Service(port=161, proto="udp", name="snmp")
+        h.services.append(svc)
+        h.services.sort(key=lambda x: (x.proto, x.port))
+    lines = [f"{k} {p[k]}" for k in ("sysdescr", "sysname", "contact") if p[k]]
+    lines.append(f"{p['rows']} rows walked")
+    if p["secretish"]:
+        lines.append(f"{p['secretish']} values look like they carry credentials (content not stored)")
+    svc.scripts["snmpwalk"] = "\n".join(lines)
+    if p["sysname"] and re.fullmatch(r"[A-Za-z0-9.-]{1,253}", p["sysname"]) and p["sysname"].lower() not in (n.lower() for n in h.hostnames):
+        h.hostnames.append(p["sysname"].lower())
+    return st

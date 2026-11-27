@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | hashdump | potfile | roast |
-  responder | ldif | smbmap | smbclient | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
+  responder | ldif | smbmap | smbclient | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | smtp-user-enum | netuser | rpcclient | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -51,6 +51,8 @@ def detect(text: str) -> str | None:
         return "ldif"
     if smbmap.looks_like(text):
         return "smbmap"
+    if " = " in text and snmp.looks_like_walk(text):
+        return "snmpwalk"
     if "Sharename" in text and smbmap.parse_smbclient(text):
         return "smbclient"
     if msf.looks_like(text):
@@ -375,6 +377,21 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if st["unknown"]:
             line += f" ｜ 找不到主機 {', '.join(st['unknown'])}(先匯入 nmap)"
         return line
+    if kind == "snmpwalk":
+        p = snmp.parse_walk(text)
+        ip = smbmap.target_from(base_url)
+        if not ip:
+            raise ValueError("snmpwalk 輸出沒有目標資訊,請加 --url snmp://<IP>")
+        st = snmp.merge_walk(eng, ip, p)
+        if st["skipped_scope"]:
+            return f"snmpwalk:{ip} 不在 scope,未匯入"
+        if st["unknown"]:
+            return f"snmpwalk:{ip} 還沒有掃描結果(先 import nmap)"
+        eng.log(f"匯入 {name}(snmpwalk {ip}):{p['rows']} 筆", kind="cmd")
+        line = f"snmpwalk:{ip} {p['rows']} 筆" + (f" ｜ sysName {p['sysname']}" if p["sysname"] else "")
+        if p["secretish"]:
+            line += f" ｜ ⚠ {p['secretish']} 筆值看起來含帳密(內容沒存;回原檔看,observe 會提議 finding)"
+        return line
     if kind == "onesixtyone":
         st = snmp.merge(eng, snmp.parse(text))
         eng.log(f"匯入 {name}(onesixtyone):+{st['added']} community", kind="cmd")
@@ -428,7 +445,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、showmount -e、dig axfr、gobuster dns、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、Metasploit *_login / ipmi_dumphashes)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、snmpwalk(加 --url snmp://IP)、showmount -e、dig axfr、gobuster dns、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、Metasploit *_login / ipmi_dumphashes)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

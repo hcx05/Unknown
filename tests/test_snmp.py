@@ -19,3 +19,32 @@ def test_onesixtyone():
     assert snmp.communities(svc) == ["public", "backup"]
     obs = [o for o in observe.observe(eng) if o.title == "SNMP community 字串可被猜中"]
     assert obs and "public" in obs[0].detail and "backup" not in obs[0].detail
+
+
+WALK = (
+    'iso.3.6.1.2.1.1.1.0 = STRING: "Linux lab-snmp 5.4.0-90-generic #101-Ubuntu SMP x86_64"\n'
+    'iso.3.6.1.2.1.1.4.0 = STRING: "admin <admin@lab.htb>"\n'
+    'iso.3.6.1.2.1.1.5.0 = STRING: "lab-snmp"\n'
+    'iso.3.6.1.2.1.25.4.2.1.5.1100 = STRING: "-u backupuser -p Fict-snmp-1 --host db"\n'
+    'iso.3.6.1.2.1.25.4.2.1.5.1101 = STRING: "--config /etc/app.conf"\n'
+    'iso.3.6.1.2.1.25.1.1.0 = Timeticks: (123456) 0:20:34.56\n'
+)
+
+
+def test_snmpwalk():
+    import pytest
+    from foothold import ingest, observe, writeup
+    eng = store.Engagement(name="w", scope=["10.0.0.0/24"])
+    eng.hosts.append(store.Host(ip="10.0.0.50"))
+    assert ingest.detect(WALK) == "snmpwalk"
+    with pytest.raises(ValueError, match="snmp://"):
+        ingest.ingest_text(eng, WALK, "walk.txt")
+    line = ingest.ingest_text(eng, WALK, "walk.txt", base_url="snmp://10.0.0.50")
+    assert "6 筆" in line and "sysName lab-snmp" in line and "1 筆值看起來含帳密" in line
+    h = eng.host("10.0.0.50")
+    stored = h.service(161, "udp").scripts["snmpwalk"]
+    assert "Fict-snmp-1" not in stored and "sysdescr Linux lab-snmp" in stored
+    assert h.hostnames == ["lab-snmp"]
+    obs = {o.title: o for o in observe.observe(eng)}
+    assert "SNMP 輸出洩漏疑似帳密" in obs and "Fict" not in obs["SNMP 輸出洩漏疑似帳密"].detail
+    assert "SNMP 輸出洩漏疑似帳密" in writeup.REMEDIATION

@@ -72,6 +72,7 @@ SIMPLE_RULES: tuple[tuple[str, str, str, str, str], ...] = (
     ("smtp-open-relay", r"(?i)server is an open relay", "SMTP 開放轉寄", "high", "03-Services/SMTP.md"),
     ("ipmi-hashes", r"\S", "IPMI 2.0 RAKP 雜湊可被取得", "high", "03-Services/IPMI.md"),
     ("ipmi-cipher-zero", r"(?i)state:\s*vulnerable", "IPMI 接受 cipher 0(認證繞過)", "high", "03-Services/IPMI.md"),
+    ("snmpwalk", r"(?m)^\d+ values look like they carry credentials", "SNMP 輸出洩漏疑似帳密", "high", "03-Services/SNMP.md"),
     ("wpscan", r"(?m)^upload directory listing enabled$", "WordPress 上傳目錄可列表", "low", "02-Web/CMS/WordPress.md"),
     ("wpscan", r"(?m)^(plugin|theme|core) .*(\[\d+ known vulns\]|\(insecure\))", "WordPress 元件有已知弱點版本", "high", "02-Web/CMS/WordPress.md"),
     ("dns-zone-transfer", r"(?i)\b(SOA|NS|A)\b", "DNS 允許 zone transfer", "medium", "03-Services/DNS.md"),
@@ -228,8 +229,8 @@ def observe(eng: Engagement) -> list[Observation]:
                     out.append(Observation(
                         key=f"{h.ip}|{s.key}|{title}", kind="finding", host=h.ip,
                         title=title, severity=sev,
-                        detail=(f"{s.key}:wpscan " + "、".join([ln for ln in txt.splitlines() if re.search(rx, ln)][:3]))
-                        if sid == "wpscan" else f"{s.key}:nmap {sid} 有回應", note=note,
+                        detail=(f"{s.key}:{sid} " + "、".join([ln for ln in txt.splitlines() if re.search(rx, ln)][:3]))
+                        if sid in ("wpscan", "snmpwalk") else f"{s.key}:nmap {sid} 有回應", note=note,
                     ))
             # intel: names from TLS certificates
             cert = sc.get("ssl-cert", "")

@@ -19,6 +19,7 @@ from .store import Engagement, short_time
 
 # Remediation lines for findings Foothold itself can propose (see observe.py).
 REMEDIATION = {
+    "SNMP 輸出洩漏疑似帳密": "不要把帳密放在程式參數或 SNMP 可讀的欄位;改掉預設 community 並限制可查詢的 MIB 與來源。洩漏的帳密立即輪替。",
     "WordPress 上傳目錄可列表": "Web server 關閉 wp-content/uploads 的目錄列表(Options -Indexes 或 autoindex off)。",
     "WordPress 元件有已知弱點版本": "更新 WordPress 核心、外掛與主題;移除不用的外掛;定期以 WPScan 等工具檢查。",
     "SMB 簽章未強制": "所有主機強制 SMB signing(GPO:Microsoft network server: Digitally sign communications (always) = Enabled)。",

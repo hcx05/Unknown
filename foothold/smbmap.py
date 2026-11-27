@@ -110,7 +110,7 @@ def parse_smbclient(text: str) -> list[str]:
 def target_from(base: str | None) -> str:
     """`--url smb://10.0.0.5`, `//10.0.0.5` or a bare IP -> IP, else ""."""
     s = (base or "").strip()
-    s = re.sub(r"^(?:smb:)?//", "", s).split("/")[0].split(":")[0]
+    s = re.sub(r"^(?:[a-z]{2,8}:)?//", "", s).split("/")[0].split(":")[0]
     try:
         return str(ipaddress.ip_address(s))
     except ValueError:
