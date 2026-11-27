@@ -214,6 +214,17 @@ def _creds(eng: Engagement, reveal: bool) -> str:
         L += ["## 可用矩陣", ""]
         for who, where in m:
             L.append(f"- {code(who)} → {', '.join(code(w) for w in where)}")
+    from .analysis import multi_host_creds, shared_secrets
+    shared = shared_secrets(eng)
+    multi = multi_host_creds(eng)
+    if shared or multi:
+        L += ["", "## 密碼重用與橫向", ""]
+        for grp in shared:
+            L.append(f"- {grp['count']} 個帳號共用同一{grp['kind']}({code(mask(grp['secret']))}):"
+                     + "、".join(cell(u) for u in grp["users"][:10]))
+        for mc in multi:
+            L.append(f"- {code(mc['who'])} (#{mc['id']}) 在 {len(mc['hosts'])} 台有效:"
+                     + ", ".join(code(h) for h in mc["hosts"]))
     _footer(L)
     return "\n".join(L).rstrip() + "\n"
 

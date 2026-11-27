@@ -69,3 +69,15 @@ def test_timeline_page_lists_users_and_masked_commands(home, tmp_path):
     text = (tmp_path / "demo-lab" / "timeline.md").read_text()
     assert "## 帳號名稱" in text and "`sbrown`" in text
     assert "--shares" in text and "Pass123" not in text
+
+
+def test_obsidian_creds_shows_reuse_masked(tmp_path):
+    from foothold import obsidian, store
+    from foothold.store import Credential
+    eng = store.Engagement(name="reuse", scope=["10.0.0.0/24"])
+    eng.add_cred(Credential(user="a", secret="Fict-Reuse", valid_on=["10.0.0.5:smb"]))
+    eng.add_cred(Credential(user="b", secret="Fict-Reuse", valid_on=["10.0.0.6:smb"]))
+    paths = obsidian.export(eng, tmp_path)
+    creds = next(p for p in paths if p.name == "creds.md")
+    txt = creds.read_text(encoding="utf-8")
+    assert "密碼重用與橫向" in txt and "Fict-Reuse" not in txt
