@@ -56,3 +56,12 @@ def test_cracked_result_clears_pending():
     ingest.ingest_text(eng, GETUSERSPNS, "spns.txt")
     ingest.ingest_text(eng, TGS + ":Summer2026!\n", "pot")
     assert "sqlsvc" not in uncracked(eng) and "websvc" in uncracked(eng)
+
+
+def test_hashes_tag_users_and_observe():
+    from foothold import observe
+    eng = _eng()
+    ingest.ingest_text(eng, GETUSERSPNS + ASREP + "\n", "mixed.txt")
+    tags = {u["user"]: u.get("tags", []) for u in eng.users}
+    assert tags["sqlsvc"] == ["spn"] and tags["jjones"] == ["asrep"]
+    assert any(o.key == "domain|asrep" for o in observe.observe(eng))

@@ -74,7 +74,7 @@ def _directory(eng: Engagement) -> list[Observation]:
     if asrep:
         out.append(Observation(
             key="domain|asrep", kind="finding", host=dc, title="帳號不需 Kerberos 預驗證", severity="medium",
-            detail="啟用中的帳號設了 DONT_REQ_PREAUTH:" + "、".join(asrep[:10]) + ("…" if len(asrep) > 10 else "") + "(來源:BloodHound)",
+            detail="啟用中的帳號設了 DONT_REQ_PREAUTH:" + "、".join(asrep[:10]) + ("…" if len(asrep) > 10 else "") + "(來源:BloodHound 標記或拿到的 AS-REP 雜湊)",
             note=ASREP_NOTE,
         ))
     descpw = [u["user"] for u in eng.users if "desc-pw" in u.get("tags", [])]

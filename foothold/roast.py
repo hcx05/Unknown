@@ -52,6 +52,7 @@ def looks_like(text: str) -> bool:
 
 
 def merge(eng: Engagement, rows: list[dict]) -> dict:
+    from . import users
     st = {"new": 0, "dup": 0, "skipped_scope": 0, "users": []}
     have = {(c.user.lower(), eng.canonical_domain(c.domain).lower(), c.kind) for c in eng.creds if c.kind in KINDS}
     for r in rows:
@@ -63,6 +64,8 @@ def merge(eng: Engagement, rows: list[dict]) -> dict:
                     continue
             except ValueError:
                 pass
+        # a roastable hash proves the account property, so tag the user list too
+        users.merge(eng, [(r["user"], ["spn" if r["kind"] == "krb5tgs" else "asrep"])], "kerberos roast")
         key = (r["user"].lower(), eng.canonical_domain(r["domain"]).lower(), r["kind"])
         if key in have:
             st["dup"] += 1

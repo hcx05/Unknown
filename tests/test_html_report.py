@@ -55,7 +55,7 @@ def test_reports_show_shares_and_local_clues_escaped(home):
     h.local = [c.as_dict() for c in local.parse("uid=1(x) groups=998(docker)")]
     h.service(445).scripts["nxc-shares"] += "\n<script>x</script>|\tREAD\tjjones"
     md, page = report.render(eng), html_report.render(eng)
-    assert "Department" in md and "docker 群組成員" in md and "帳號 4" in md
+    assert "Department" in md and "docker 群組成員" in md and "帳號 5" in md
     assert "Department" in page and "docker 群組成員" in page
     assert "<script>x" not in page and "\\|" in md
 
