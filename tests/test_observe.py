@@ -91,3 +91,15 @@ def test_simple_rules_quiet_cases():
         Service(port=6379, name="redis", scripts={"redis-info": ""}),
     ]
     assert observe(eng) == []
+
+
+def test_git_from_content_discovery():
+    from foothold.store import Engagement, Service
+    eng = Engagement(name="g", scope=["10.0.0.0/24"])
+    s = Service(port=80, name="http")
+    s.paths = [{"path": "/.git", "status": 301, "size": 1, "vhost": ""}, {"path": "/.github", "status": 200, "size": 1, "vhost": ""}]
+    eng.host("10.0.0.5", create=True).services.append(s)
+    obs = [o for o in observe(eng) if o.title == "網站暴露 .git 目錄"]
+    assert len(obs) == 1 and "HTTP 301" in obs[0].detail
+    s.paths[0]["status"] = 403
+    assert not [o for o in observe(eng) if o.title == "網站暴露 .git 目錄"]

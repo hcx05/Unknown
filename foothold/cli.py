@@ -389,7 +389,7 @@ def cmd_status(a) -> int:
     if eng.domain:
         print(f"domain     : {eng.domain}")
     print(f"hosts      : {len(eng.hosts)}  services: {ns}")
-    print(f"creds      : {len(eng.creds)}  findings: {len(eng.findings)}  flags: {len(eng.flags)}")
+    print(f"creds      : {len(eng.creds)}  users: {len(eng.users)}  findings: {len(eng.findings)}  flags: {len(eng.flags)}")
     from . import timer
     tl = timer.line(eng)
     if tl:

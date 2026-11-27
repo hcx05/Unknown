@@ -139,6 +139,14 @@ def observe(eng: Engagement) -> list[Observation]:
                     title="FTP 允許匿名登入", severity="medium",
                     detail=f"{s.key}:nmap ftp-anon 回報可匿名登入", note="03-Services/FTP.md",
                 ))
+            git_paths = [p for p in s.paths if re.match(r"^/\.git(/|$)", p.get("path", "")) and p.get("status") in (200, 301, 302)]
+            if git_paths and not sc.get("http-git"):
+                out.append(Observation(
+                    key=f"{h.ip}|{s.key}|http-git", kind="finding", host=h.ip,
+                    title="網站暴露 .git 目錄", severity="high",
+                    detail=f"{s.key}:內容探索找到 {git_paths[0]['path']}(HTTP {git_paths[0]['status']}),需確認可下載",
+                    note="02-Web/Vulnerabilities/Git-Exposure.md",
+                ))
             if sc.get("http-git"):
                 out.append(Observation(
                     key=f"{h.ip}|{s.key}|http-git", kind="finding", host=h.ip,
