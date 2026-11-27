@@ -1315,7 +1315,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("users", help="收集到的帳號名稱:add <名稱…> / rm <名稱…> / (無參數)列出;--plain 一行一個")
     sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "rm"])
     sp.add_argument("names", nargs="*"); sp.add_argument("--plain", action="store_true")
-    sp.add_argument("--tag", choices=["asrep", "spn", "disabled", "admincount", "desc-pw"], help="只列有此標記的帳號(BloodHound 標記;desc-pw = 描述疑似含密碼)")
+    sp.add_argument("--tag", choices=["asrep", "spn", "disabled", "admincount", "desc-pw"], help="只列有此標記的帳號(BloodHound、LDAP、impacket 等;desc-pw = 描述疑似含密碼)")
     sp.set_defaults(func=cmd_users)
 
     sp = sub.add_parser("question", help="HTB Academy 題目:add <label…> / rm <label…> / import <檔|-> / (無參數)進度;答案用 flag <label 或 Qn> <答案>")

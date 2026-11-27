@@ -92,3 +92,14 @@ def test_impacket_tables():
     # with hashes the table tags users too and the hash line wins the summary
     line = ingest.ingest_text(eng, GETUSERSPNS, "spns.txt")
     assert line.startswith("kerberos roast")
+
+
+def test_next_mentions_collected_hashes():
+    eng = _eng()
+    h = store.Host(ip="10.0.0.5")
+    h.services.append(store.Service(port=88, name="kerberos-sec"))
+    eng.hosts.append(h)
+    eng.add_cred(store.Credential(user="bob", secret="Fict1onal!", domain="inlanefreight.local"))
+    ingest.ingest_text(eng, GETUSERSPNS, "spns.txt")
+    roast_tips = [s.text for s in advisor.suggest(eng, include_blocked=True) if "Kerberoasting" in s.text]
+    assert roast_tips and "已取得 2 筆雜湊" in roast_tips[0] and "已標記" not in roast_tips[0]
