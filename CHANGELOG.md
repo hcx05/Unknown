@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0 — 2026-11-28
+
+新功能
+- `import` 統一自動辨識(nmap -oX/-oG/-oN、feroxbuster、gobuster、ffuf、NetExec);`watch <dir>` 監看資料夾。
+- `pivot` 網段與樞紐、憑證重用建議、`cred-valid --failed`。
+- `writeup`:HTB-Academy 版型骨架;`stats`:跨 engagement 學習統計。
+- `show <host>`、`note --host`、`search`、`board --live`、`hosts`、`targets`。
+- `rm`、`edit-finding`、`undo`(自動快照 20 版)、`rename`、`archive`、`doctor`、`timer`、`demo`、`completion bash|zsh`。
+- `observe` 規則表擴充(SNMP、Redis、MongoDB、NFS、HTTP 方法)。
+
+修正
+- `new` 同名會覆蓋既有 engagement(資料遺失)。
+- 空 scope 時 nmap 仍匯入所有主機。
+- `use` 不接受顯示名稱;scope 格式未驗證;`done` 不驗證參數。
+- URL 非法 port 中斷 web 匯入;scope 外主機仍出建議;管線 BrokenPipe;損壞 JSON 直接 traceback。
+- NetBIOS 與 DNS 網域被當成兩組憑證。
+
+安全
+- engagement、快照、封存、`--reveal` 輸出一律 0600 / 目錄 0700;`doctor` 抓權限過寬與未被 gitignore 的 engagements。
+- Markdown/HTML 輸出跳脫目標回傳字串;封存還原拒絕路徑跳脫。
+
 ## 0.2.0 — 2026-11-28
 
 - 可安裝:`pyproject.toml`,`pipx install .` 後直接用 `foothold`;`--version`。
