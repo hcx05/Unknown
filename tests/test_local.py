@@ -1,0 +1,92 @@
+from foothold import local, store
+from foothold.cli import main
+
+LINUX = """\
+uid=1001(htb-student) gid=1001(htb-student) groups=1001(htb-student),4(adm),998(docker),24(cdrom)
+Matching Defaults entries for htb-student on target:
+    env_reset, mail_badpass, env_keep+=LD_PRELOAD
+
+User htb-student may run the following commands on target:
+    (root) NOPASSWD: /usr/bin/openssl
+    (ALL : ALL) /usr/bin/tcpdump
+$ getcap -r / 2>/dev/null
+/usr/bin/ping = cap_net_raw+ep
+/usr/bin/python3.8 = cap_setuid+ep
+/usr/bin/vim.basic cap_dac_override=eip
+/usr/bin/passwd
+/usr/bin/su
+/usr/bin/mount
+/usr/bin/sudo
+/usr/local/bin/backup_helper
+/tmp/evil;rm -rf
+/srv/share *(rw,sync,no_root_squash)
+"""
+
+WINDOWS = """\
+PRIVILEGES INFORMATION
+----------------------
+Privilege Name                Description                               State
+============================= ========================================= ========
+SeShutdownPrivilege           Shut down the system                      Disabled
+SeImpersonatePrivilege        Impersonate a client after authentication Enabled
+SeBackupPrivilege             Back up files and directories             Disabled
+
+GROUP INFORMATION
+-----------------
+Group Name                             Type             SID          Attributes
+====================================== ================ ============ ==================================================
+BUILTIN\\Server Operators               Alias            S-1-5-32-549 Mandatory group, Enabled by default
+BUILTIN\\Users                          Alias            S-1-5-32-545 Mandatory group, Enabled by default
+"""
+
+
+def test_linux_clues():
+    keys = {c.key: c for c in local.parse(LINUX)}
+    assert {"group:docker", "group:adm"} <= keys.keys() and "group:cdrom" not in keys
+    assert "sudo:(root) NOPASSWD: /usr/bin/openssl" in keys and "sudo:(ALL : ALL) /usr/bin/tcpdump" in keys
+    assert "sudo:env_keep" in keys
+    assert "cap:/usr/bin/python3.8" in keys and "cap:/usr/bin/vim.basic" in keys and "cap:/usr/bin/ping" not in keys
+    assert "suid:/usr/local/bin/backup_helper" in keys and "suid:/usr/bin/passwd" not in keys
+    assert not any("evil" in k for k in keys)                 # invalid path rejected
+    assert "nfs:no_root_squash" in keys
+    assert all(c.note.startswith("05-Privilege-Escalation/") for c in keys.values())
+
+
+def test_windows_clues():
+    keys = {c.key: c.text for c in local.parse(WINDOWS)}
+    assert keys["priv:SeImpersonatePrivilege"].endswith("(Enabled)")
+    assert "priv:SeBackupPrivilege" in keys and "priv:SeShutdownPrivilege" not in keys
+    assert "wgroup:Server Operators" in keys and not any("Users" in k for k in keys)
+
+
+def test_cli_flow(home, tmp_path, capsys):
+    main(["new", "Loc", "--scope", "10.0.0.0/24"])
+    eng = store.load("Loc"); eng.host("10.0.0.5", create=True); store.save(eng)
+    f = tmp_path / "enum.txt"; f.write_text(LINUX)
+    assert main(["local", "10.0.0.5", str(f)]) == 0
+    n = len(store.load("Loc").host("10.0.0.5").local)
+    main(["local", "10.0.0.5", str(f)])                      # idempotent
+    assert len(store.load("Loc").host("10.0.0.5").local) == n
+    assert main(["local", "10.9.9.9", str(f)]) != 0           # unknown / out of scope host
+    capsys.readouterr()
+    main(["next"])
+    out = capsys.readouterr().out
+    assert "本機提權線索" in out and "docker 群組成員" in out
+    assert main(["done", "10.0.0.5", "local", "group:docker"]) == 0
+    assert main(["done", "10.0.0.5", "local", "nope"]) != 0
+    capsys.readouterr()
+    main(["next"])
+    assert "docker 群組成員" not in capsys.readouterr().out
+    main(["show", "10.0.0.5"])
+    assert "✓ docker 群組成員" in capsys.readouterr().out
+
+
+def test_obsidian_host_page_lists_clues(home, tmp_path):
+    from foothold import obsidian
+    main(["new", "Loc2", "--scope", "10.0.0.0/24"])
+    eng = store.load("Loc2")
+    h = eng.host("10.0.0.5", create=True)
+    h.local = [c.as_dict() for c in local.parse(WINDOWS)]
+    obsidian.export(eng, tmp_path)
+    page = (tmp_path / "loc2" / "hosts" / "10.0.0.5.md").read_text()
+    assert "## 本機提權線索" in page and "Windows/User-Privileges" in page

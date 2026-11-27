@@ -48,6 +48,7 @@ foothold notes                         # 檢查建議指向的筆記都存在
 - 要報告 → `report`(md 或 html)或 `export`(Obsidian)。
 - 要寫 writeup → `foothold writeup --out <檔>` 產骨架,再依對話內容與時間線把 `<!-- TODO -->` 補成使用者的風格(繁中、先講結論、背景→偵察→步驟→攻擊鏈→學習重點→防禦);事實只用 engagement 裡有的,不要編造指令輸出;flag 保持遮蔽除非使用者要明文。
 - HTB Academy:使用者貼題目 → `question add` 逐題登錄(標籤短、保留題號);答出來就 `flag <題目> <答案>`;`next` 會把題目提到的服務排前面(標〔題目:…〕)。
+- 使用者貼本機列舉輸出(id、sudo -l、getcap、SUID 清單、whoami /priv)→ 存檔後 `local <IP> <檔>`,解釋每條線索並帶出筆記路徑;不要自己補利用步驟,讓使用者讀筆記。
 - 問能不能打某目標 → `check`。
 
 ## AI 整合

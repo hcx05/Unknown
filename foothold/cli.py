@@ -285,6 +285,15 @@ def cmd_done(a) -> int:
     h = eng.host(a.host)
     if h is None:
         return _err(f"沒有主機 {a.host}")
+    if a.service == "local":
+        keys = [x["key"] for x in h.local]
+        if a.topic not in keys:
+            return _err(f"{h.ip} 沒有本機線索 {a.topic!r};可用:{', '.join(keys) or '(無)'}")
+        key = f"{h.ip}|local|{a.topic}"
+        eng.done[key] = now_iso()
+        save(eng)
+        print(f"✓ 標記完成:{key}")
+        return 0
     svc_key = a.service if "/" in a.service else f"{a.service}/tcp"
     port, _, proto = svc_key.partition("/")
     svc = h.service(int(port), proto) if port.isdigit() else None
@@ -323,7 +332,15 @@ def cmd_next(a) -> int:
         print(f"憑證重用(已驗證的憑證還沒試過這些主機)→ {REUSE_NOTE}:")
         for cid, user, ip, svc in ru[: a.limit]:
             print(f"  #{cid} {user:<16} {ip:<15} {svc:<6}  結果:foothold cred-valid {cid} {ip} {svc} [--failed]")
-    if not sug and not wh and not ru:
+    lc = [(h.ip, x) for h in eng.hosts if a.host in (None, h.ip) for x in h.local
+          if f"{h.ip}|local|{x['key']}" not in eng.done]
+    if lc:
+        print()
+        print("本機提權線索(來自你匯入的列舉輸出):")
+        for ip, x in lc[: a.limit]:
+            print(f"  {ip:<15} {x['text']}  →  {x['note']}")
+            print(f"  {'':<15} └ done: {ip} local '{x['key']}'")
+    if not sug and not wh and not ru and not lc:
         print("(沒有待辦建議;若剛匯入掃描結果卻沒建議,檢查 scope。)")
         return 0
     if not sug:
@@ -797,6 +814,11 @@ def cmd_show(a) -> int:
         print(f"  名稱:{', '.join(h.hostnames)}")
     if h.os:
         print(f"  OS:{h.os}")
+    if h.local:
+        print("  本機提權線索:")
+        for x in h.local:
+            mark = "✓" if f"{h.ip}|local|{x['key']}" in eng.done else "·"
+            print(f"    {mark} {x['text']}  →  {x['note']}")
     for s in sorted(h.services, key=lambda x: (x.proto, x.port)):
         pb = kb.for_service(s.port, s.name)
         d, t = board.progress(eng, h.ip, s)
@@ -863,6 +885,29 @@ def cmd_stats(a) -> int:
         print("\n最常見服務:" + "、".join(f"{k}×{v}" for k, v in s["top_services"]))
     if s["top_findings"]:
         print("最常見 finding:" + "、".join(f"{k}×{v}" for k, v in s["top_findings"]))
+    return 0
+
+
+def cmd_local(a) -> int:
+    from . import ingest, local
+    eng = _resolve(a.engagement)
+    h = eng.host(a.host)
+    if h is None or not eng.in_scope(h.ip):
+        return _err(f"沒有 scope 內主機 {a.host}")
+    if a.file:
+        text = sys.stdin.read() if a.file == "-" else ingest.read_text(Path(a.file).expanduser())
+        known = {x["key"] for x in h.local}
+        new = [cl for cl in local.parse(text) if cl.key not in known]
+        h.local.extend(cl.as_dict() for cl in new)
+        if new:
+            eng.log(f"本機列舉:{len(new)} 條提權線索", kind="note", host=h.ip)
+        save(eng)
+        print(f"✓ 新增 {len(new)} 條線索" + ("" if new else "(沒有辨識到新的;支援 id、sudo -l、getcap、SUID 清單、whoami /priv、whoami /groups、/etc/exports)"))
+    for x in h.local:
+        mark = "✓" if f"{h.ip}|local|{x['key']}" in eng.done else "·"
+        print(f"  {mark} {x['text']}  →  {x['note']}")
+    if not h.local and not a.file:
+        print("(沒有線索;`foothold local <IP> enum.txt`,或 `… | foothold local <IP> -`)")
     return 0
 
 
@@ -1127,6 +1172,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("stats", help="跨所有 engagement 的學習統計(到第一組憑證/flag/管理員的耗時、常見服務與 finding)")
     sp.add_argument("--platform", help="只看某平台,例如 HTB"); sp.set_defaults(func=cmd_stats)
+
+    sp = sub.add_parser("local", help="本機提權線索:讀你存下的 id / sudo -l / getcap / SUID 清單 / whoami /priv,/groups 輸出,對應到筆記")
+    sp.add_argument("host"); sp.add_argument("file", nargs="?", help="檔案,或 - 讀 stdin")
+    sp.set_defaults(func=cmd_local)
 
     sp = sub.add_parser("cmds", help="shell 歷史:import <檔> 只收與 scope 有關且有時間戳的指令,writeup 會依步驟填入;clear 清空")
     sp.add_argument("action", nargs="?", default="list", choices=["list", "import", "clear"])

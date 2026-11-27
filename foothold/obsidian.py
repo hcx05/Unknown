@@ -147,6 +147,13 @@ def _host(eng: Engagement, h, reveal: bool) -> str:
             L.append(f"- {code(where)} {code(p)}:{text} → {wikilink(note)}")
         L.append("")
 
+    if h.local:
+        L += ["## 本機提權線索", ""]
+        for x in h.local:
+            mark = "x" if f"{h.ip}|local|{x['key']}" in eng.done else " "
+            L.append(f"- [{mark}] {cell(x['text'])} → {wikilink(x['note'])}")
+        L.append("")
+
     fs = sorted((f for f in eng.findings if f.host == h.ip), key=lambda x: SEV_ORDER.get(x.severity, 9))
     if fs:
         L += ["## Findings", ""]

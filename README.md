@@ -68,6 +68,7 @@ foothold status
 | `finding <title> [--severity --host --detail]` | 記錄 finding |
 | `flag <label> <value>` / `note <text…> [--host IP]` | 記 flag / 時間線筆記(可綁主機) |
 | `question [add/rm] <題目…>` | HTB Academy 題目登錄與進度;答案用 `flag <題目> <答案>`,`next` 會把題目提到的服務排前面 |
+| `local <host> <file\|->` | 本機提權線索:讀你存下的 `id`/`sudo -l`/`getcap`/SUID 清單/`whoami /priv`/`/groups` 輸出,對應到 05-Privilege-Escalation 筆記 |
 | `cmds [import <history>/clear] [--host IP]` | 匯入 shell 歷史(zsh/bash/fish,只收碰到 scope 目標且有時間戳的),writeup 依步驟填入指令 |
 | `users [add/rm] [名稱…] [--plain]` | 帳號名稱清單(NetExec `--users`、kerbrute 自動收集;不含密碼) |
 | `show <host>` [--scripts] | 單機詳情:服務與檢查項進度、NSE 輸出、路徑、可用憑證、finding、主機筆記(可用主機名) |

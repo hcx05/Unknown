@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `question`:登錄 HTB Academy 題目;`board` 顯示進度與待答,writeup 答案表依題目順序、未答標 TODO;Markdown/HTML 報告、Obsidian(勾選清單)、`stats` 都顯示題目進度。
+- `local <host> <file>`:從已擷取的本機列舉輸出找提權線索(群組、sudo、capability、非預設 SUID、no_root_squash、Windows 特權與內建群組),指向 05-Privilege-Escalation 筆記;`next`/`show`/Obsidian 都會列出。
 - `cmds import ~/.zsh_history`:只收碰到 scope 目標的指令;`writeup` 依步驟自動填入指令區塊(已知密碼遮蔽)。
 - `users`:匯入 NetExec `--users` 與 kerbrute 的帳號名稱,`users --plain` 輸出清單。
 - `next` 依未答題目的關鍵字把相關服務排前面。

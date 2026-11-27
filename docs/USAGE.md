@@ -77,6 +77,16 @@ foothold note "WinRM 進得去但沒權限讀 C:\\Users\\Administrator"
 
 NetExec 的輸出直接 `import`:成功登入會自動變成憑證並標記可用位置,`Pwn3d!` 記為管理員里程碑;`--shares` 的表格也會讀:每個 share 記在登入的帳號(或匿名)名下,`show <IP>` 看得到。
 
+## 4.5 拿到 shell 之後:本機提權線索
+
+把你在目標上跑的列舉輸出存成檔(或用管線),丟給 `local`:
+
+```bash
+foothold local 10.10.10.5 enum.txt          # 或:cat enum.txt | foothold local 10.10.10.5 -
+```
+
+認得:`id` 的群組(docker、lxd、disk、adm、sudo)、`sudo -l` 可執行項目與 `env_keep LD_PRELOAD`、`getcap` 的危險 capability、SUID 清單裡的非預設檔、`/etc/exports` 的 `no_root_squash`、`whoami /priv` 的特權(SeImpersonate、SeBackup…)、`whoami /groups` 的內建群組(Server Operators、DnsAdmins…)。每條都指向你 `05-Privilege-Escalation/` 的筆記;`next` 會列出,做完 `foothold done <IP> local '<key>'`。
+
 ## 5. 多網段
 
 ```bash

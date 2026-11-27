@@ -75,6 +75,7 @@ class Host:
     os: str = ""
     services: list = field(default_factory=list)  # list[Service]
     tags: list = field(default_factory=list)
+    local: list = field(default_factory=list)  # [{"key","text","note"}] privesc clues from captured enum output
 
     def service(self, port: int, proto: str = "tcp") -> Service | None:
         for s in self.services:
