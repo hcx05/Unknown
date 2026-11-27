@@ -120,7 +120,14 @@ _DOMAIN_RE = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63
 def domain_hint(kind: str | None, text: str) -> str:
     """A domain name the imported output itself states (LDIF base DN, Kerberos realm), or ""."""
     cand = ""
-    if kind == "ldif":
+    if kind == "dnsenum":
+        m = re.search(r"(?m)^-{3,}[ \t]+([A-Za-z0-9.-]{3,253})[ \t]+-{3,}[ \t]*$", text)
+        cand = m.group(1) if m else ""
+    elif kind == "ldapdomaindump":
+        m = re.search(r'"dn":\s*"[^"]*?((?:DC=[A-Za-z0-9-]{1,63},?){2,})"', text[:200000])
+        if m:
+            cand = ".".join(p.split("=", 1)[1] for p in m.group(1).strip(",").split(",") if "=" in p)
+    elif kind == "ldif":
         m = re.search(r"(?im)^dn:[^\n]*?((?:DC=[A-Za-z0-9-]{1,63},?[ \t]*){2,})", text)
         if m:
             cand = ".".join(p.split("=", 1)[1] for p in re.split(r",[ \t]*", m.group(1).strip(", \t")) if "=" in p)

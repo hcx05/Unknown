@@ -287,3 +287,11 @@ def test_net_accounts():
     line = ingest.ingest_text(eng, NET_ACCOUNTS, "acc.txt")
     assert line.count("密碼政策") == 1 and "鎖定門檻 5 次" in line
     assert eng.policy == {"min_length": 8, "lockout_threshold": 5, "lockout_duration": "30 minutes", "lockout_reset": "30 minutes"}
+
+
+def test_domain_hints_from_ldapdomaindump_and_dnsenum():
+    from tests.test_dns import DNSENUM
+    assert ingest.domain_hint("ldapdomaindump", LDD) == "lab.htb"
+    assert ingest.domain_hint("dnsenum", DNSENUM) == "lab.htb"
+    eng = store.Engagement(name="h", scope=["10.0.0.0/24"])
+    assert "foothold set domain lab.htb" in ingest.ingest_text(eng, LDD, "domain_users.json")
