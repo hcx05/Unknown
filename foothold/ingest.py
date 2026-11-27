@@ -538,6 +538,19 @@ def fingerprint(path: Path) -> str:
     return h.hexdigest()
 
 
+_NEEDS_SCAN = re.compile(r"先(?:\s*import|匯入)\s*nmap")
+
+
+def _looks_nmap(p: Path) -> bool:
+    """Cheap check on the first bytes, so nmap files can go first."""
+    try:
+        with p.open("rb") as f:
+            head = f.read(4096).decode("utf-8", "replace")
+    except OSError:
+        return False
+    return "<nmaprun" in head or "Nmap scan report for" in head or head.startswith("# Nmap") or ("Host:" in head and "Ports:" in head)
+
+
 def scan_dir(eng: Engagement, folder: Path) -> list[tuple[Path, str]]:
     """Import every new/changed recognised file in folder (non-recursive).
 
@@ -545,16 +558,18 @@ def scan_dir(eng: Engagement, folder: Path) -> list[tuple[Path, str]]:
     Returns [(path, summary or 'skip: reason')].
     """
     out = []
-    for p in sorted(folder.iterdir()):
-        if not p.is_file() or p.name.startswith("."):
-            continue
+    files = [p for p in sorted(folder.iterdir()) if p.is_file() and not p.name.startswith(".")]
+    # nmap first: other importers attach to hosts that a scan creates
+    files.sort(key=lambda p: 0 if _looks_nmap(p) else 1)
+    for p in files:
         try:
             fp = fingerprint(p)
         except OSError as e:
             out.append((p, f"skip: {e}"))
             continue
-        if eng.ingested.get(str(p.resolve())) in (fp, "fail:" + fp):
-            continue  # already imported, or failed and unchanged since
+        # imported; failed and unchanged; or waiting for a scan and no new hosts since
+        if eng.ingested.get(str(p.resolve())) in (fp, "fail:" + fp, f"wait:{len(eng.hosts)}:{fp}"):
+            continue
         try:
             if p.suffix.lower() == ".zip":
                 out.append((p, ingest_file(eng, p)))
@@ -564,8 +579,10 @@ def scan_dir(eng: Engagement, folder: Path) -> list[tuple[Path, str]]:
             if detect(text) is None:
                 eng.ingested[str(p.resolve())] = fp  # remember, don't retry every tick
                 continue
-            out.append((p, ingest_text(eng, text, p.name)))
-            eng.ingested[str(p.resolve())] = fp
+            line = ingest_text(eng, text, p.name)
+            out.append((p, line))
+            # target host not scanned yet: try again once the engagement gains hosts
+            eng.ingested[str(p.resolve())] = f"wait:{len(eng.hosts)}:{fp}" if _NEEDS_SCAN.search(line) else fp
         except (ValueError, SyntaxError) as e:  # XML ParseError is a SyntaxError
             # e.g. gobuster without base URL, or file still being written: retry once it changes
             eng.ingested[str(p.resolve())] = "fail:" + fp

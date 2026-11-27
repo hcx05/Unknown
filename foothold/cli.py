@@ -151,7 +151,9 @@ def cmd_import(a) -> int:
     eng = _resolve(a.engagement)
     work = copy.deepcopy(eng) if a.dry_run else eng
     failed = 0
-    for f in a.files:
+    # nmap output first, so other imports find the hosts it creates
+    files = sorted(a.files, key=lambda f: 0 if f != "-" and ingest._looks_nmap(Path(f)) else 1)
+    for f in files:
         if f == "-":
             label = getattr(a, "name", None) or "stdin"
             text = sys.stdin.read(ingest.MAX_BYTES + 1)
