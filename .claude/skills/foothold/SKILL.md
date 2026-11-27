@@ -21,7 +21,7 @@ Foothold 是本機、離線、不執行任何指令的進度看板。它記錄�
 
 ```bash
 foothold new "HTB-Blog" --scope 10.10.10.0/24 --platform HTB
-foothold import scan.xml               # 自動辨識:nmap / feroxbuster / gobuster(--url) / ffuf JSON / NetExec
+foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxbuster / gobuster(--url) / ffuf JSON / NetExec
 foothold watch ./scans                 # 監看資料夾,新檔自動匯入
 foothold observe                       # 從 NSE 輸出找設定問題與情報,確認後 --accept N
 foothold next                          # 依主機→階段分組的下一步,附 done 參數

@@ -24,6 +24,8 @@ def detect(text: str) -> str | None:
         return "nmap"
     if "Ports:" in text and "Host:" in text:
         return "nmap"
+    if "Nmap scan report for" in text:
+        return "nmap"
     if nxc.parse(text):
         return "nxc"
     if head.startswith("{"):
@@ -48,7 +50,12 @@ def read_text(path: Path) -> str:
 def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = None) -> str:
     kind = detect(text)
     if kind == "nmap":
-        hosts = nmap.parse_xml(text) if text.lstrip().startswith("<") else nmap.parse_greppable(text)
+        if text.lstrip().startswith("<"):
+            hosts = nmap.parse_xml(text)
+        elif "Ports:" in text and "Host:" in text:
+            hosts = nmap.parse_greppable(text)
+        else:
+            hosts = nmap.parse_normal(text)
         st = nmap.merge(eng, hosts)
         eng.log(f"匯入 {name}(nmap):+{st['hosts_new']} 主機 / +{st['services_new']} 服務", kind="cmd")
         line = f"nmap:新主機 {st['hosts_new']} ｜ 新服務 {st['services_new']} ｜ 更新 {st['services_updated']}"

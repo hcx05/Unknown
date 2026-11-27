@@ -98,6 +98,65 @@ def parse_greppable(text: str) -> list[Host]:
     return list(hosts.values())
 
 
+_N_REPORT = re.compile(r"^Nmap scan report for (?:(\S+) \(([0-9a-fA-F:.]+)\)|([0-9a-fA-F:.]+))\s*$")
+_N_PORT = re.compile(r"^(\d{1,5})/(tcp|udp)\s+(open|open\|filtered)\s+(\S+)(?:\s+(.*))?$")
+_N_SCRIPT = re.compile(r"^\|[_ ]?\s?([A-Za-z0-9-]+):\s?(.*)$")
+_N_HOSTSCRIPT = "Host script results:"
+
+
+def parse_normal(text: str) -> list[Host]:
+    """nmap -oN (the human-readable format). Script output lines (`| id: ...`)
+    are attached to the preceding port; host-script results go to 445/139."""
+    hosts: list[Host] = []
+    cur: Host | None = None
+    svc: Service | None = None
+    script_id = ""
+    in_hostscript = False
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        m = _N_REPORT.match(line)
+        if m:
+            name, ip_paren, ip_bare = m.groups()
+            cur = Host(ip=ip_paren or ip_bare)
+            if name:
+                cur.hostnames.append(name)
+            hosts.append(cur)
+            svc, script_id, in_hostscript = None, "", False
+            continue
+        if cur is None:
+            continue
+        if line.startswith(_N_HOSTSCRIPT):
+            in_hostscript, script_id = True, ""
+            svc = next((s for s in cur.services if s.port in (445, 139)), None)
+            continue
+        pm = _N_PORT.match(line)
+        if pm:
+            port, proto, _state, name, ver = pm.groups()
+            svc = Service(port=int(port), proto=proto, name=name)
+            if name == "ssl/http":
+                svc.name = "https"
+            if ver:
+                svc.product = _clip(ver)
+            cur.services.append(svc)
+            script_id, in_hostscript = "", False
+            continue
+        if line.startswith("|") and svc is not None:
+            sm = _N_SCRIPT.match(line)
+            if sm and not line.startswith("|   ") and not line.startswith("|     "):
+                script_id = sm.group(1)
+                svc.scripts[script_id] = _clip(sm.group(2))
+            elif script_id:
+                body = line.lstrip("|_ ").rstrip()
+                svc.scripts[script_id] = _clip((svc.scripts[script_id] + "\n" + body).strip())
+            continue
+        if line.startswith("Service Info:") and "OS:" in line and not cur.os:
+            cur.os = line.split("OS:", 1)[1].split(";")[0].strip()
+            continue
+        if not line.strip():
+            script_id = ""
+    return [h for h in hosts if h.services or h.hostnames]
+
+
 def parse_file(path: str | Path) -> list[Host]:
     text = Path(path).read_text(encoding="utf-8", errors="replace")
     head = text.lstrip()[:200]
@@ -105,7 +164,9 @@ def parse_file(path: str | Path) -> list[Host]:
         return parse_xml(text)
     if "Ports:" in text:
         return parse_greppable(text)
-    raise ValueError("unrecognised nmap output; use -oX (XML) or -oG (greppable)")
+    if "Nmap scan report for" in text:
+        return parse_normal(text)
+    raise ValueError("unrecognised nmap output; use -oX (XML), -oG (greppable) or -oN (normal)")
 
 
 def merge(eng: Engagement, hosts: list[Host]) -> dict:
