@@ -55,3 +55,13 @@ def test_import():
     line = ingest.ingest_text(eng, LDIF, "ldap.ldif")
     assert line.startswith("ldap:帳號 4(新 4)") and "不需預驗證 1" in line and "描述疑似含密碼 1" in line
     assert "Fict1onal" not in str(eng.users)
+
+
+def test_domain_hint():
+    from tests.test_roast import GETUSERSPNS
+    assert ingest.domain_hint("ldif", LDIF) == "lab.local"
+    assert ingest.domain_hint("roast", GETUSERSPNS) == "inlanefreight.local"
+    eng = store.Engagement(name="d", scope=["10.0.0.0/24"])
+    assert "foothold set domain lab.local" in ingest.ingest_text(eng, LDIF, "x.ldif")
+    eng.domain = "lab.local"
+    assert "set domain" not in ingest.ingest_text(eng, LDIF, "x.ldif")

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from . import bloodhound, e4l, hashdump, ldif, nmap, nuclei, nxc, potfile, responder, roast, smbmap, users, web
@@ -74,7 +75,36 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
 
 
+_DOMAIN_RE = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+$")
+
+
+def domain_hint(kind: str | None, text: str) -> str:
+    """A domain name the imported output itself states (LDIF base DN, Kerberos realm), or ""."""
+    cand = ""
+    if kind == "ldif":
+        m = re.search(r"(?im)^dn:[^\n]*?((?:DC=[A-Za-z0-9-]{1,63},?[ \t]*){2,})", text)
+        if m:
+            cand = ".".join(p.split("=", 1)[1] for p in re.split(r",[ \t]*", m.group(1).strip(", \t")) if "=" in p)
+    elif kind == "roast":
+        rows = roast.parse(text)
+        cand = rows[0]["domain"] if rows else ""
+    elif kind == "kerbrute":
+        m = re.search(r"VALID USERNAME:\s*[^\s@]+@(\S+)", text)
+        cand = m.group(1) if m else ""
+    cand = cand.lower()
+    return cand if _DOMAIN_RE.fullmatch(cand) else ""
+
+
 def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = None) -> str:
+    line = _ingest(eng, text, name, base_url)
+    if not eng.domain:
+        dom = domain_hint(detect(text), text)
+        if dom:
+            line += f" ｜ 網域看起來是 {dom}:foothold set domain {dom}"
+    return line
+
+
+def _ingest(eng: Engagement, text: str, name: str, base_url: str | None = None) -> str:
     kind = detect(text)
     if kind == "nmap":
         if text.lstrip().startswith("<"):
