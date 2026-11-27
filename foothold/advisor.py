@@ -143,7 +143,12 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                         score += 3
                         text += f"  (已標記:{', '.join(todo[:3])}{'…' if len(todo) > 3 else ''})"
                     if got:
-                        text += f"  (已取得 {len(got)} 筆雜湊,見 creds --uncracked)"
+                        from .roast import enc_label
+                        encs = [enc_label(c.secret) for c in eng.creds if c.kind == kind and c.secret]
+                        rc4 = sum(1 for e in encs if e == "RC4")
+                        aes = sum(1 for e in encs if e.startswith("AES"))
+                        breakdown = "、".join(p for p in (f"RC4 {rc4}(易破)" if rc4 else "", f"AES {aes}(較慢)" if aes else "") if p)
+                        text += f"  (已取得 {len(got)} 筆雜湊{'・' + breakdown if breakdown else ''},見 creds --uncracked)"
                 if t.id in ("krb-policy", "krb-spray") and eng.policy:
                     from .nxc import policy_line
                     text += f"  (已知:{policy_line(eng.policy)})"

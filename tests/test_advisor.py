@@ -70,3 +70,17 @@ def test_domain_owned_gap_after_ntds():
     eng = store.Engagement(name="d", scope=["10.0.0.0/24"], domain="lab.htb")
     eng.log("匯出整個網域雜湊庫(NTDS/DCSync):50 筆帳號雜湊", kind="milestone")
     assert any("網域雜湊庫已拿下" in x for x in advisor.gaps(eng))
+
+
+def test_roast_etype_breakdown_in_hint():
+    from foothold import advisor, store
+    from foothold.store import Credential, Host, Service
+    eng = store.Engagement(name="k", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.users.append({"user": "svc", "tags": ["spn"]})
+    eng.add_cred(Credential(user="svc", kind="krb5tgs", secret="$krb5tgs$23$*svc$LAB$MSSQL*$aa$bb"))
+    eng.add_cred(Credential(user="u", secret="p", valid_on=["10.0.0.5:smb"]))
+    h = Host(ip="10.0.0.5")
+    h.services.append(Service(port=88, name="kerberos"))
+    eng.hosts.append(h)
+    roast = [s for s in advisor.suggest(eng) if s.topic_id == "krb-roast"]
+    assert roast and "RC4 1(易破)" in roast[0].text
