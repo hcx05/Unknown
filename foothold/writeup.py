@@ -29,6 +29,7 @@ REMEDIATION = {
     "SMB share 可寫": "收緊 share 與 NTFS 權限,只給需要寫入的群組;監控異常寫入(例如 .lnk/.scf 檔)。",
     "SMB 匿名可讀 share": "停用 null session 與 guest 存取(RestrictAnonymous、停用 Guest 帳號),share 權限移除 Everyone/ANONYMOUS LOGON。",
     "帳號不需 Kerberos 預驗證": "移除帳號的「不需要 Kerberos 預先驗證」設定(DONT_REQ_PREAUTH);確實需要的帳號改用長且隨機的密碼。",
+    "帳號描述欄疑似含密碼": "清掉所有帳號描述/備註欄裡的密碼並輪替這些帳號的密碼;定期稽核 description 屬性。",
     "未設定帳號鎖定": "設定帳號鎖定門檻(例如 5–10 次)與觀察時間,並監控大量失敗登入。",
     "密碼最短長度過短": "最短長度至少 12 字元,搭配禁用常見密碼清單(或 Fine-Grained Password Policy)。",
     "非 DC 主機啟用無限制委派": "移除非 DC 主機的無限制委派,改用限制委派(constrained / RBCD);敏感帳號設「帳號是敏感的,無法委派」或加入 Protected Users。",

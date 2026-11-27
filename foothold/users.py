@@ -17,6 +17,16 @@ USER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._$-]{0,63}$")
 _KERBRUTE = re.compile(r"VALID USERNAME:\s*([^\s@]+)@(\S+)")
 _NXC_OLD = re.compile(r"^[A-Za-z0-9.-]+\\(\S+)\s+badpwdcount:")
 _NXC_NEW = re.compile(r"^(\S+)\s+(?:\d{4}-\d{2}-\d{2}|<never>)")
+_NXC_NEW_DESC = re.compile(r"^\S+\s+(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}|<never>)\s+\d+\s+(.+)$")
+_NXC_OLD_DESC = re.compile(r"\bdesc:\s*(.+)$")
+_RPC_ENUM = re.compile(r"^user:\[([^\]\s]{1,64})\]\s+rid:\[0x[0-9a-fA-F]{1,8}\]")
+_RPC_DISP = re.compile(r"\bAccount:\s*(\S{1,64})\s+Name:.*?\bDesc:\s*(.*)$")
+# descriptions that look like they carry a password ("Password: …", "pwd=…", "password set to …")
+_DESC_PW = re.compile(r"(?i)\b(?:pass(?:word|wd)?|pwd|pw)\b\s*(?:is\b|[:=]|set\s+to\b)|密碼\s*(?:[:=:]|是)")
+
+
+def desc_has_password(desc: str) -> bool:
+    return bool(_DESC_PW.search(desc or ""))
 
 
 def valid(name: str) -> bool:
@@ -29,6 +39,11 @@ def parse_kerbrute(text: str) -> list[str]:
 
 def parse_nxc(text: str) -> list[tuple[str, str]]:
     """[(ip, user)] from `nxc smb … --users` (old and new table layouts)."""
+    return [(ip, user) for ip, user, _ in parse_nxc_tagged(text)]
+
+
+def parse_nxc_tagged(text: str) -> list[tuple[str, str, list[str]]]:
+    """[(ip, user, tags)]; tags holds "desc-pw" when the description looks like it holds a password."""
     out, in_table = [], set()
     for raw in text.splitlines():
         line = _ANSI.sub("", raw).strip()
@@ -45,15 +60,34 @@ def parse_nxc(text: str) -> list[tuple[str, str]]:
             continue
         old = _NXC_OLD.match(msg)
         if old:
-            out.append((ip, old.group(1)))
+            d = _NXC_OLD_DESC.search(msg)
+            out.append((ip, old.group(1), ["desc-pw"] if d and desc_has_password(d.group(1)) else []))
         elif ip in in_table:
             new = _NXC_NEW.match(msg)
             if new:
-                out.append((ip, new.group(1)))
+                d = _NXC_NEW_DESC.match(msg)
+                out.append((ip, new.group(1), ["desc-pw"] if d and desc_has_password(d.group(1)) else []))
     return out
 
 
-TAGS = ("asrep", "spn", "disabled", "admincount")
+def parse_rpcclient(text: str) -> list[tuple[str, list[str]]]:
+    """[(user, tags)] from rpcclient `enumdomusers` and `querydispinfo` output."""
+    out: dict[str, list[str]] = {}
+    for raw in text.splitlines():
+        line = _ANSI.sub("", raw).strip()
+        m = _RPC_ENUM.match(line)
+        if m:
+            out.setdefault(m.group(1), [])
+            continue
+        m = _RPC_DISP.search(line)
+        if m:
+            tags = out.setdefault(m.group(1), [])
+            if desc_has_password(m.group(2)) and "desc-pw" not in tags:
+                tags.append("desc-pw")
+    return [(n, t) for n, t in out.items() if valid(n)]
+
+
+TAGS = ("asrep", "spn", "disabled", "admincount", "desc-pw")
 
 
 def parse_bloodhound(text: str) -> list[tuple[str, list[str]]]:
@@ -114,12 +148,13 @@ def tagged(eng: Engagement, tag: str) -> list[str]:
     return [u["user"] for u in eng.users if tag in u.get("tags", []) and "disabled" not in u.get("tags", [])]
 
 
-def merge_nxc(eng: Engagement, rows: list[tuple[str, str]]) -> tuple[int, int]:
+def merge_nxc(eng: Engagement, rows: list[tuple]) -> tuple[int, int]:
     """Returns (added, skipped out of scope)."""
     names, skipped = [], 0
-    for ip, user in rows:
+    for row in rows:
+        ip, user = row[0], row[1]
         if eng.in_scope(ip):
-            names.append(user)
+            names.append((user, row[2]) if len(row) > 2 else user)
         else:
             skipped += 1
     return merge(eng, names, "netexec"), skipped

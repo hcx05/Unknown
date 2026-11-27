@@ -28,9 +28,11 @@ NOTES = (
     "03-Services/SMB.md",
     "07-Active-Directory/Credential-Attacks/Kerberos/Kerberos-Attacks.md",
     "07-Active-Directory/Credential-Attacks/Default-Password-Policy.md",
+    "07-Active-Directory/Enumeration/Credentialed-Enumeration-Linux.md",
 )
 
 POLICY_NOTE = "07-Active-Directory/Credential-Attacks/Default-Password-Policy.md"
+DESC_NOTE = "07-Active-Directory/Enumeration/Credentialed-Enumeration-Linux.md"
 ASREP_NOTE = "07-Active-Directory/Credential-Attacks/Kerberos/Kerberos-Attacks.md"
 
 DEFAULT_SHARES = {"ipc$", "netlogon", "sysvol", "print$", "admin$", "c$"}
@@ -74,6 +76,13 @@ def _directory(eng: Engagement) -> list[Observation]:
             key="domain|asrep", kind="finding", host=dc, title="帳號不需 Kerberos 預驗證", severity="medium",
             detail="啟用中的帳號設了 DONT_REQ_PREAUTH:" + "、".join(asrep[:10]) + ("…" if len(asrep) > 10 else "") + "(來源:BloodHound)",
             note=ASREP_NOTE,
+        ))
+    descpw = [u["user"] for u in eng.users if "desc-pw" in u.get("tags", [])]
+    if descpw:
+        out.append(Observation(
+            key="domain|desc-password", kind="finding", host=dc, title="帳號描述欄疑似含密碼", severity="high",
+            detail="帳號描述看起來寫著密碼:" + "、".join(descpw[:10]) + ("…" if len(descpw) > 10 else "") + "(描述欄任何網域使用者都讀得到;內容未存,請回原始輸出確認)",
+            note=DESC_NOTE,
         ))
     pol = eng.policy or {}
     if pol.get("lockout_threshold") == 0:

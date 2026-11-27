@@ -64,6 +64,7 @@
 - [x] `local` 讀 LinPEAS / WinPEAS 存檔報告。(2026-11-28)
 - [x] Kerberoast / AS-REP 雜湊檔匯入(待破解清單)。(2026-11-28)
 - [x] smbmap share 權限匯入。(2026-11-28)
+- [x] rpcclient 帳號名單;描述欄含密碼偵測。(2026-11-28)
 
 ## 待辦(依價值排序)
 

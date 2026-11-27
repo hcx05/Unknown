@@ -42,6 +42,9 @@ def detect(text: str) -> str | None:
         return "responder"
     if smbmap.looks_like(text):
         return "smbmap"
+    if "rid:[0x" in text or "Account:" in text and "Desc:" in text:
+        if users.parse_rpcclient(text):
+            return "rpcclient"
     if "VALID USERNAME:" in text and users.parse_kerbrute(text):
         return "kerbrute"
     if nxc.parse(text) or users.parse_nxc(text):
@@ -92,7 +95,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         return line
     if kind == "nxc":
         st = nxc.merge(eng, nxc.parse(text))
-        st["users"], _ = users.merge_nxc(eng, users.parse_nxc(text))
+        st["users"], _ = users.merge_nxc(eng, users.parse_nxc_tagged(text))
         pol = nxc.parse_policy(text)
         if pol:
             eng.policy.update(pol)
@@ -187,6 +190,12 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         if st["unknown"]:
             line += f" ｜ 找不到主機 {', '.join(st['unknown'])}(先匯入 nmap)"
         return line
+    if kind == "rpcclient":
+        rows = users.parse_rpcclient(text)
+        n = users.merge(eng, rows, "rpcclient")
+        eng.log(f"匯入 {name}(rpcclient):+{n} 帳號", kind="cmd")
+        pw = [u for u, t in rows if "desc-pw" in t]
+        return f"rpcclient:帳號 {len(rows)}(新 {n})" + (f" ｜ ⚠️ 描述疑似含密碼 {', '.join(pw[:5])}" if pw else "")
     if kind == "kerbrute":
         n = users.merge(eng, users.parse_kerbrute(text), "kerbrute")
         eng.log(f"匯入 {name}(kerbrute):+{n} 帳號", kind="cmd")
@@ -194,7 +203,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

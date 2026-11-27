@@ -226,7 +226,7 @@ def cmd_import_nxc(a) -> int:
         return _err(f"找不到檔案 {path}")
     from . import users
     text = path.read_text(encoding="utf-8", errors="replace")
-    rows, urows = nxc.parse(text), users.parse_nxc(text)
+    rows, urows = nxc.parse(text), users.parse_nxc_tagged(text)
     if not rows and not urows:
         return _err("沒有可辨識的 NetExec/CrackMapExec 行")
     st = nxc.merge(eng, rows)
@@ -1268,7 +1268,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("users", help="收集到的帳號名稱:add <名稱…> / rm <名稱…> / (無參數)列出;--plain 一行一個")
     sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "rm"])
     sp.add_argument("names", nargs="*"); sp.add_argument("--plain", action="store_true")
-    sp.add_argument("--tag", choices=["asrep", "spn", "disabled", "admincount"], help="只列有此標記的帳號(來自 BloodHound)")
+    sp.add_argument("--tag", choices=["asrep", "spn", "disabled", "admincount", "desc-pw"], help="只列有此標記的帳號(BloodHound 標記;desc-pw = 描述疑似含密碼)")
     sp.set_defaults(func=cmd_users)
 
     sp = sub.add_parser("question", help="HTB Academy 題目:add <label…> / rm <label…> / (無參數)進度;答案用 flag <label> <答案>")
