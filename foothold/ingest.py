@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | nuclei | enum4linux-ng | bloodhound | hashdump | potfile | roast |
-  responder | ldif | smbmap | msf-login | hydra | ipmi | axfr | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | kerbrute | nxc | web | None
+  responder | ldif | smbmap | msf-login | hydra | ipmi | axfr | gobuster-dns | showmount | onesixtyone | smtp-user-enum | netuser | rpcclient | kerbrute | nxc | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -55,6 +55,8 @@ def detect(text: str) -> str | None:
         return "ipmi"
     if dns.looks_like(text):
         return "axfr"
+    if "Found:" in text and dns.parse_gobuster(text)["records"]:
+        return "gobuster-dns"
     if nfs.looks_like(text):
         return "showmount"
     if snmp.looks_like(text):
@@ -286,6 +288,18 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if st["skipped_scope"]:
             line += f" ｜ 略過 scope 外 {st['skipped_scope']}"
         return line
+    if kind == "gobuster-dns":
+        p = dns.parse_gobuster(text)
+        st = dns.merge(eng, p)
+        eng.log(f"匯入 {name}(gobuster dns):+{st['names']} 主機名", kind="cmd")
+        line = f"gobuster dns:找到 {p['records']} 個名稱 ｜ 新主機名 {st['names']}"
+        if p["names"]:
+            line += f" ｜ 沒附 IP(加 --show-ips 重跑才對得到主機):{', '.join(p['names'][:5])}{'…' if len(p['names']) > 5 else ''}"
+        if st["unscanned"]:
+            line += f" ｜ scope 內還沒掃的 IP:{', '.join(st['unscanned'][:5])}{'…' if len(st['unscanned']) > 5 else ''}"
+        if st["out_of_scope"]:
+            line += f" ｜ scope 外位址 {st['out_of_scope']}(不處理)"
+        return line
     if kind == "axfr":
         p = dns.parse(text)
         st = dns.merge(eng, p)
@@ -343,7 +357,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、showmount -e、dig axfr、smtp-user-enum)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、GetUserSPNs/GetNPUsers 雜湊、smbmap、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、onesixtyone、showmount -e、dig axfr、gobuster dns、smtp-user-enum)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

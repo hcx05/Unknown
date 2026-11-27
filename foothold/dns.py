@@ -51,6 +51,33 @@ def looks_like(text: str) -> bool:
     return p["records"] >= 2 and bool(p["zone"]) and "IN" in text
 
 
+# gobuster dns: "Found: dev.example.htb" or, with --show-ips, "Found: dev.example.htb [10.0.0.5, ::1]"
+_GB = re.compile(r"^Found:\s+([A-Za-z0-9_.-]{1,253}?)\.?(?:\s+\[([0-9a-fA-F.:, ]{1,400})\])?$")
+
+
+def parse_gobuster(text: str) -> dict:
+    """Same shape as parse() plus `names` (found names without an address)."""
+    out = {"server": "", "zone": "", "records": 0, "a": [], "names": []}
+    for raw in text.splitlines():
+        m = _GB.match(_ANSI.sub("", raw).strip())
+        if not m or not _NAME.match(m.group(1)):
+            continue
+        name = m.group(1).lower()
+        out["records"] += 1
+        ips = []
+        for part in (m.group(2) or "").split(","):
+            try:
+                ips.append(str(ipaddress.ip_address(part.strip())))
+            except ValueError:
+                continue
+        for ip in ips:
+            if ipaddress.ip_address(ip).version == 4 and (name, ip) not in out["a"]:
+                out["a"].append((name, ip))
+        if not ips and name not in out["names"]:
+            out["names"].append(name)
+    return out
+
+
 def merge(eng: Engagement, p: dict) -> dict:
     st = {"names": 0, "unscanned": [], "out_of_scope": 0, "server_marked": False}
     for name, ip in p["a"]:

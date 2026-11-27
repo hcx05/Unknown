@@ -13,7 +13,7 @@ CASES = [
     ("nuclei", test_nuclei.JSONL), ("hashdump", test_hashdump.DUMP), ("potfile", test_potfile.POT),
     ("responder", test_responder.H3 + "\n"), ("roast", test_roast.GETUSERSPNS), ("roast", test_roast.SPN_TABLE),
     ("roast", test_roast.ASREP + "\n"), ("ldif", test_ldif.LDIF), ("smbmap", test_smbmap.OLD), ("smbmap", test_smbmap.NEW),
-    ("netuser", test_users.NETUSER), ("smtp-user-enum", test_users.SMTP_ENUM), ("onesixtyone", test_snmp.OUT), ("showmount", test_nfs.OUT), ("axfr", test_dns.AXFR), ("ipmi", test_ipmi.MSF), ("msf-login", test_msf.OUT), ("hydra", test_msf.HYDRA), ("rpcclient", test_rpcclient.ENUM + test_rpcclient.DISP),
+    ("netuser", test_users.NETUSER), ("smtp-user-enum", test_users.SMTP_ENUM), ("onesixtyone", test_snmp.OUT), ("showmount", test_nfs.OUT), ("axfr", test_dns.AXFR), ("gobuster-dns", test_dns.GB_DNS), ("ipmi", test_ipmi.MSF), ("msf-login", test_msf.OUT), ("hydra", test_msf.HYDRA), ("rpcclient", test_rpcclient.ENUM + test_rpcclient.DISP),
 ]
 
 
