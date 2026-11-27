@@ -213,7 +213,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if pol:
             eng.policy.update(pol)
             eng.log(f"密碼政策:{nxc.policy_line(eng.policy)}", kind="note")
-        st["hashes"] = hashdump.merge(eng, hashdump.parse(text))["new"] + roast.merge(eng, roast.parse(text))["new"]
+        st["hashes"] = hashdump.merge(eng, hashdump.parse(text), source=hashdump.source_of(text))["new"] + roast.merge(eng, roast.parse(text))["new"]
         eng.log(f"匯入 {name}(netexec):+{st['creds_new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
         for who in st["admin"]:
             eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")
@@ -259,9 +259,11 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         return (f"bloodhound:帳號 {len(rows)}(新 {n})"
                 + (f" ｜ 不需預驗證 {len(asrep)}" if asrep else "") + (f" ｜ 有 SPN {len(spn)}" if spn else ""))
     if kind == "hashdump":
-        st = hashdump.merge(eng, hashdump.parse(text))
-        eng.log(f"匯入 {name}(hash dump):+{st['new']} 雜湊", kind="cmd")
-        line = f"hash dump:新雜湊 {st['new']}"
+        src = hashdump.source_of(text)
+        st = hashdump.merge(eng, hashdump.parse(text), source=src)
+        tag = {"secretsdump-ntds": "NTDS/DCSync 網域庫", "secretsdump-sam": "本機 SAM"}.get(src, "")
+        eng.log(f"匯入 {name}(hash dump{'・' + tag if tag else ''}):+{st['new']} 雜湊", kind="cmd")
+        line = f"hash dump:新雜湊 {st['new']}" + (f"(來源:{tag})" if tag else "")
         if st["machine"]:
             line += f" ｜ 略過機器帳號 {st['machine']}"
         if st["empty"]:

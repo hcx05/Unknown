@@ -64,7 +64,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | enum4linux-ng | `-oJ` | 帳號、可列出的 share、密碼政策 |
 | smbmap | 主控台輸出存檔(新舊版皆可) | share 與權限(guest/匿名/已認證),`-R` 的檔案清單略過 |
 | Responder | 主控台或 `logs/*NTLMv2*.txt` | 每個帳號一筆 NetNTLM 雜湊 |
-| secretsdump / hashdump | 主控台輸出存檔 | 帳號的 LM:NT 雜湊(略過機器帳號、空密碼) |
+| secretsdump / hashdump | 主控台輸出存檔 | 帳號的 LM:NT 雜湊(略過機器帳號、空密碼;分辨 NTDS/DCSync、本機 SAM、一般來源) |
 | mimikatz | `sekurlsa::logonpasswords`、`lsadump::sam` 輸出存檔 | 帳號的 NT 雜湊與明文密碼(略過機器帳號、`(null)`、空雜湊;輸出沒有主機,不標記可用) |
 | GetUserSPNs / GetNPUsers / NetExec `--kerberoasting` `--asreproast` | 雜湊檔或主控台輸出 | 每個帳號一筆 Kerberoast / AS-REP 雜湊(待破解);只有帳號表時標 spn / asrep |
 | Metasploit `scanner/*/…_login` | 主控台輸出存檔 | 成功登入的帳密,標記在哪台哪個服務可用(失敗的略過) |

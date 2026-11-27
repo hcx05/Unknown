@@ -79,3 +79,18 @@ def test_watch_reads_bloodhound_zip(home, tmp_path):
     res = ingest.scan_dir(eng, tmp_path)
     assert res and "bloodhound" in res[0][1] and eng.users
     assert ingest.scan_dir(eng, tmp_path) == []          # fingerprint remembered
+
+
+def test_hashdump_source_labels():
+    from foothold import hashdump, ingest, store
+    ntds = ("[*] Using the DRSUAPI method to get NTDS.DIT secrets\n"
+            "Administrator:500:aad3b435b51404eeaad3b435b51404ee:1a1b2c3d4e5f60718293a4b5c6d7e8f9:::\n"
+            "lab.htb\\jdoe:1103:aad3b435b51404eeaad3b435b51404ee:0011223344556677889900aabbccddee:::\n")
+    assert hashdump.source_of(ntds) == "secretsdump-ntds"
+    sam = ("[*] Dumping local SAM hashes (uid:rid:lmhash:nthash)\n"
+           "Administrator:500:aad3b435b51404eeaad3b435b51404ee:1a1b2c3d4e5f60718293a4b5c6d7e8f9:::\n")
+    assert hashdump.source_of(sam) == "secretsdump-sam"
+    eng = store.Engagement(name="h", scope=["10.0.0.0/24"])
+    line = ingest.ingest_text(eng, ntds, "ntds.txt")
+    assert "NTDS/DCSync" in line
+    assert all(c.source == "secretsdump-ntds" for c in eng.creds)

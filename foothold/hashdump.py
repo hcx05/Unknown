@@ -29,14 +29,28 @@ def parse(text: str) -> list[dict]:
     return out
 
 
+_NTDS = re.compile(r"(?i)\b(?:DRSUAPI|NTDS\.dit|just[- ]dc|dumping domain credentials|domain credentials \(domain|using the dcsync method)\b")
+_SAM = re.compile(r"(?i)dumping (?:local )?sam hashes")
+
+
+def source_of(text: str) -> str:
+    """Label the dump by where it came from: domain NTDS/DCSync vs a local SAM,
+    else a generic secretsdump. Only affects bookkeeping, not scope."""
+    if _NTDS.search(text):
+        return "secretsdump-ntds"
+    if _SAM.search(text):
+        return "secretsdump-sam"
+    return "secretsdump"
+
+
 def looks_like(text: str) -> bool:
     lines = [l for l in text.splitlines() if l.strip()]
     hits = len(parse(text))
     return hits > 0 and hits * 3 >= len(lines)   # dumps carry banner lines around the hashes
 
 
-def merge(eng: Engagement, rows: list[dict], keep_machine: bool = False) -> dict:
-    st = {"new": 0, "machine": 0, "empty": 0}
+def merge(eng: Engagement, rows: list[dict], keep_machine: bool = False, source: str = "secretsdump") -> dict:
+    st = {"new": 0, "machine": 0, "empty": 0, "source": source}
     for r in rows:
         if r["user"].endswith("$") and not keep_machine:
             st["machine"] += 1
@@ -46,6 +60,6 @@ def merge(eng: Engagement, rows: list[dict], keep_machine: bool = False) -> dict
             continue
         before = len(eng.creds)
         eng.add_cred(Credential(user=r["user"], secret=f"{r['lm']}:{r['nt']}", kind="hash",
-                                domain=r["domain"], source="secretsdump"))
+                                domain=r["domain"], source=source))
         st["new"] += len(eng.creds) - before
     return st
