@@ -21,7 +21,7 @@ def test_structure_matches_house_style():
     md = writeup.render(_eng())
     heads = [l for l in md.splitlines() if l.startswith("#")]
     assert heads[0] == "# AS-REPRoasting from Linux — Writeup"
-    for h in ("## 答案", "## 0. 背景", "## 1. 偵察", "## 2. 取得 amber.smith 的 AS-REP hash", "## 3. flag q1",
+    for h in ("## 答案", "## 0. 背景", "## 1. 偵察", "## 2. 取得 amber.smith 的 AS-REP hash", "## 3. 回答 q1",
               "## 攻擊鏈總結", "## 學習重點", "## 防禦"):
         assert h in heads, h
     assert "> 授權帳號:`INLANEFREIGHT\\htb-student : A••••••1`" in md

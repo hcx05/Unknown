@@ -63,6 +63,13 @@ def _cmd_block(eng: Engagement, cmds: list[dict], reveal: bool) -> list[str]:
     return ["```bash", *body, "```"]
 
 
+def _step_title(ev) -> str:
+    """'flag q2 密碼' -> '回答 q2 密碼'; other milestones unchanged."""
+    if ev.kind == "flag" and ev.text.startswith("flag "):
+        return "回答 " + ev.text[5:]
+    return ev.text
+
+
 def render(eng: Engagement, reveal: bool = False) -> str:
     L: list[str] = [f"# {cell(eng.name)} — Writeup", ""]
     primary = eng.hosts[0] if eng.hosts else None
@@ -122,7 +129,7 @@ def render(eng: Engagement, reveal: bool = False) -> str:
 
     # steps from the timeline
     for i, ev in enumerate(steps, start=2):
-        L += [f"## {i}. {cell(ev.text)}", "", f"<!-- {short_time(ev.at)} ・ TODO: 怎麼做到的、用了什麼、為什麼這樣判斷 -->", "",
+        L += [f"## {i}. {cell(_step_title(ev))}", "", f"<!-- {short_time(ev.at)} ・ TODO: 怎麼做到的、用了什麼、為什麼這樣判斷 -->", "",
               *_cmd_block(eng, step_cmds[i - 2], reveal), ""]
 
     # findings
@@ -139,7 +146,7 @@ def render(eng: Engagement, reveal: bool = False) -> str:
         first = primary.ip if primary else "目標"
         L.append(f"{first}  偵察")
         for ev in steps:
-            L += ["      │", "      ▼", ev.text.replace("`", "'")]
+            L += ["      │", "      ▼", _step_title(ev).replace("`", "'")]
     else:
         L.append("<!-- TODO -->")
     L += ["```", ""]
