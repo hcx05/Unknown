@@ -11,7 +11,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import nmap, report
+from . import board, nmap, report
 from .advisor import gaps, suggest
 from .store import (
     Credential,
@@ -198,6 +198,34 @@ def cmd_status(a) -> int:
     return 0
 
 
+def cmd_board(a) -> int:
+    eng = _resolve(a.engagement)
+    sys.stdout.write(board.render(eng, sys.stdout))
+    return 0
+
+
+def cmd_cred_valid(a) -> int:
+    """Record that credential #id works on host:service (scope-checked)."""
+    eng = _resolve(a.engagement)
+    cred = next((c for c in eng.creds if c.id == a.id), None)
+    if cred is None:
+        return _err(f"沒有憑證 #{a.id}")
+    if not eng.in_scope(a.host):
+        return _err(f"{a.host} 不在 scope 內,不記錄。")
+    where = f"{a.host}:{a.service.lower()}"
+    if a.remove:
+        cred.valid_on = [v for v in cred.valid_on if v != where]
+        msg = f"✓ 移除 #{cred.id} @ {where}"
+    else:
+        if where not in cred.valid_on:
+            cred.valid_on.append(where)
+            eng.log(f"憑證 #{cred.id} {cred.user} 可用於 {where}", kind="milestone")
+        msg = f"✓ 憑證 #{cred.id} {cred.user} 可用於 {where}"
+    save(eng)
+    print(msg)
+    return 0
+
+
 def cmd_report(a) -> int:
     eng = _resolve(a.engagement)
     text = report.render(eng, reveal=a.reveal)
@@ -258,6 +286,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--all", action="store_true", help="連同尚未解鎖(缺憑證/網域)的也列"); sp.set_defaults(func=cmd_next)
 
     sub.add_parser("status", help="摘要").set_defaults(func=cmd_status)
+    sub.add_parser("board", help="一頁總覽:主機 × 服務進度 + 憑證可用矩陣").set_defaults(func=cmd_board)
+
+    sp = sub.add_parser("cred-valid", help="記錄某組憑證在 host:service 上驗證可用")
+    sp.add_argument("id", type=int); sp.add_argument("host"); sp.add_argument("service")
+    sp.add_argument("--remove", action="store_true"); sp.set_defaults(func=cmd_cred_valid)
 
     sp = sub.add_parser("report", help="產生 Markdown 報告")
     sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true", help="顯示明文密碼/雜湊"); sp.set_defaults(func=cmd_report)

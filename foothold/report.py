@@ -90,6 +90,18 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
             L.append("> 密碼/雜湊已遮蔽。`foothold report --reveal` 產生操作者私人版。")
             L.append("")
 
+    # access matrix
+    from .board import access_matrix
+    matrix = access_matrix(eng)
+    if matrix:
+        L.append("## 憑證可用矩陣")
+        L.append("")
+        L.append("| 憑證 | 驗證可用於 |")
+        L.append("|---|---|")
+        for who, where in matrix:
+            L.append(f"| `{who}` | {', '.join(f'`{w}`' for w in where)} |")
+        L.append("")
+
     # flags
     if eng.flags:
         L.append("## Flags")

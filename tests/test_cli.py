@@ -72,3 +72,31 @@ def test_json_is_valid_and_versioned(home, capsys):
     run(["new", "J", "--scope", "10.0.0.0/8"], capsys)
     data = json.loads((home / "j" / "engagement.json").read_text(encoding="utf-8"))
     assert data["schema"] == store.SCHEMA_VERSION
+
+
+def test_board_and_cred_matrix(home, tmp_path, capsys):
+    run(["new", "B", "--scope", "10.10.10.0/24"], capsys)
+    scan = tmp_path / "scan.xml"
+    scan.write_text(NMAP_XML, encoding="utf-8")
+    run(["import", str(scan)], capsys)
+    run(["cred", "svc", "pw"], capsys)
+    assert run(["cred-valid", "1", "10.10.10.5", "SMB"], capsys)[0] == 0
+    # out-of-scope host refused
+    code, _, err = run(["cred-valid", "1", "8.8.8.8", "smb"], capsys)
+    assert code == 1 and "scope" in err
+    run(["done", "10.10.10.5", "445/tcp", "smb-shares"], capsys)
+
+    code, out, _ = run(["board"], capsys)
+    assert code == 0
+    assert "10.10.10.5" in out
+    assert "1/3" in out           # SMB progress
+    assert "憑證可用矩陣" in out
+    assert "10.10.10.5:smb" in out
+    assert "\033[" not in out     # no colour when not a TTY
+
+    report = tmp_path / "r.md"
+    run(["report", "--out", str(report)], capsys)
+    assert "憑證可用矩陣" in report.read_text(encoding="utf-8")
+
+    run(["cred-valid", "1", "10.10.10.5", "smb", "--remove"], capsys)
+    assert store.load("B").creds[0].valid_on == []

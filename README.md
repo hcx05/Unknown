@@ -60,6 +60,8 @@ python -m foothold status
 | `next [--host --all --limit]` | 下一步建議(`--all` 連鎖住的也列) |
 | `report [--out --reveal]` | 產生 Markdown 報告 |
 | `status` | 摘要 |
+| `board` | 一頁總覽:主機 × 服務進度條 + 憑證可用矩陣 |
+| `cred-valid <id> <host> <service> [--remove]` | 記錄憑證在哪台哪個服務驗證可用(限 scope 內) |
 | `check <target>` | scope 閘門,exit 0=在範圍內 / 3=不在 |
 
 所有指令都吃 `-e <name>` 指定 engagement 而不改變目前選定的。

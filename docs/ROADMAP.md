@@ -13,11 +13,11 @@
 - [x] Markdown 報告,密碼/flag 預設遮蔽。(2026-11-28)
 - [x] CLI 全指令 + 22 項測試。(2026-11-28)
 - [x] Claude 訂閱 skill(非 API)。(2026-11-28)
+- [x] `board` 一頁總覽:主機 × 服務進度條、已拿下主機標記。(2026-11-28)
+- [x] 憑證可用矩陣:`cred-valid <id> <host> <service>`(scope 檢查),board 與報告都會出表。(2026-11-28)
 
 ## 待辦(依價值排序)
 
-- [ ] `foothold board`:一頁式終端機總覽(主機矩陣 × 服務,顏色標狀態),比 `status` 更一目了然。
-- [ ] 憑證「可用矩陣」:記錄每組憑證在哪台哪個服務驗證過(valid_on),報告裡出一張「誰能上哪」的表。
 - [ ] `import` 支援更多來源:gobuster/feroxbuster 輸出(補 http 路徑)、CrackMapExec 的 `--log`。
 - [ ] `next` 依「攻擊路徑」聚合:把同一主機、同一階段的建議收成一組,而非逐條。
 - [ ] 偵測常見 foothold pattern 並升級為 finding 提示(例:SMB signing off + 有 hash → relay 候選)。
