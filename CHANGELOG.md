@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `import` 認得 dnsenum:A 紀錄名稱掛到已知的 scope 內主機。
+- 偵測 WhatWeb、snmpwalk 只看前幾百行,大檔匯入更快。
+
 ## 0.7.0 — 2026-11-28
 
 - `import` 認得 ssh-audit(`--url ssh://<IP>` 或檔名帶 IP):版本、不安全演算法、CVE;`observe` 提議 low finding。

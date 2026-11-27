@@ -81,7 +81,7 @@ IMPORTS: dict[str, tuple[str, ...]] = {
     "ftp-auth": _LOGIN, "ssh-login": _LOGIN, "telnet-login": _LOGIN, "mysql-login": _LOGIN,
     "mssql-login": _LOGIN, "rdp-login": _LOGIN, "winrm-login": _LOGIN, "http-login": ("hydra", "WPScan"),
     "smtp-users": ("smtp-user-enum",), "ipmi-hash": ("Metasploit ipmi_dumphashes",),
-    "dns-axfr": ("dig axfr",), "dns-sub": ("gobuster dns",),
+    "dns-axfr": ("dig axfr",), "dns-sub": ("gobuster dns", "dnsenum"),
     "http-tech": ("WhatWeb",), "http-vhost": ("ffuf JSON", "gobuster vhost"),
     "http-content": ("feroxbuster", "gobuster dir", "ffuf JSON"), "http-cms": ("WPScan", "WhatWeb", "Nuclei"),
     "krb-users": ("kerbrute",), "krb-policy": ("NetExec --pass-pol",), "krb-spray": ("NetExec", "kerbrute"),
