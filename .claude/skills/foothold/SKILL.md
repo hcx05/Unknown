@@ -29,6 +29,7 @@ foothold import scan.xml               # 自動辨識:nmap(-oX/-oG/-oN) / feroxb
                                        # / WhatWeb / WPScan(文字或 JSON) / ODAT / Metasploit *_login / hydra(成功登入 → 已驗證憑證)
 foothold watch ./scans                 # 監看資料夾,新檔自動匯入
 foothold observe                       # 從 NSE 輸出找設定問題與情報,確認後 --accept N
+foothold brief                         # 一頁現況(給你自己讀;秘密遮蔽)
 foothold next                          # 依主機→階段分組的下一步,附 done 參數
 foothold set domain inlanefreight.local
 foothold cred svc_sql 'Pass123'        # 手動記憑證
