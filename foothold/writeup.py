@@ -23,6 +23,8 @@ REMEDIATION = {
     "Redis 未要求認證": "設定 requirepass/ACL、bind 到內部介面並保持 protected-mode。",
     "MongoDB 未要求認證": "啟用 authorization,只 bind 內部介面。",
     "NFS 對任意主機匯出": "限定匯出對象主機,使用 root_squash,不要匯出含敏感資料的目錄。",
+    "SMB share 可寫": "收緊 share 與 NTFS 權限,只給需要寫入的群組;監控異常寫入(例如 .lnk/.scf 檔)。",
+    "SMB 匿名可讀 share": "停用 null session 與 guest 存取(RestrictAnonymous、停用 Guest 帳號),share 權限移除 Everyone/ANONYMOUS LOGON。",
     "HTTP 允許 PUT/DELETE 等危險方法": "Web server 停用不需要的 HTTP 方法(PUT、DELETE、TRACE)。",
 }
 

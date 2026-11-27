@@ -75,7 +75,7 @@ foothold flag user 'HTB{...}'
 foothold note "WinRM 進得去但沒權限讀 C:\\Users\\Administrator"
 ```
 
-NetExec 的輸出直接 `import`:成功登入會自動變成憑證並標記可用位置,`Pwn3d!` 記為管理員里程碑。
+NetExec 的輸出直接 `import`:成功登入會自動變成憑證並標記可用位置,`Pwn3d!` 記為管理員里程碑;`--shares` 的表格也會讀:每個 share 記在登入的帳號(或匿名)名下,`show <IP>` 看得到。
 
 ## 5. 多網段
 

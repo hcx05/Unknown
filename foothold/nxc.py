@@ -5,6 +5,10 @@ Typical lines (whitespace-aligned, optional ANSI colour):
   SMB  10.10.10.5  445  DC01  [+] corp.local\\svc_sql:Pass123 (Pwn3d!)
   WINRM 10.10.10.5 5985 DC01  [-] corp.local\\bob:wrong
 
+Share tables from `--shares` (rows without a [mark]) are attached to the SMB
+service as "share<TAB>perm<TAB>who", where who is the account of the last [+]
+line for that host (or "(匿名)" for a null session).
+
 Only lines for in-scope IPs are used. `[+]` lines become credentials with
 valid_on = "<ip>:<protocol>"; `[*]` lines add hostname/domain/signing facts.
 The log is untrusted text: values are validated, nothing is executed.
@@ -19,6 +23,11 @@ from .store import Credential, Engagement, Service
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _LINE = re.compile(r"^(?P<proto>[A-Z][A-Z0-9]{1,9})\s+(?P<ip>\S+)\s+(?P<port>\d{1,5})\s+(?P<name>\S+)\s+\[(?P<mark>[*+\-!])\]\s+(?P<msg>.*)$")
+_ROW = re.compile(r"^(?P<proto>[A-Z][A-Z0-9]{1,9})\s+(?P<ip>\S+)\s+(?P<port>\d{1,5})\s+(?P<name>\S+)\s+(?P<msg>[^\[].*)$")
+_SHARE = re.compile(r"^(?P<share>\S.*?)\s+(?P<perm>READ,WRITE|READ|WRITE)(?:\s+(?P<remark>.*))?$")
+_CTRL = re.compile(r"[\x00-\x1f\x7f]")
+MAX_SHARES_TEXT = 4000
+ANON = "(匿名)"
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,62}$")
 _DOM_RE = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+$")
 _HEX32 = re.compile(r"^(?:[0-9a-fA-F]{32}:)?[0-9a-fA-F]{32}$")
@@ -36,14 +45,54 @@ def parse(text: str) -> list[dict]:
     for raw in text.splitlines():
         line = _ANSI.sub("", raw).strip()
         m = _LINE.match(line)
-        if not m:
-            continue
+        if m:
+            row = m.groupdict()
+        else:
+            m = _ROW.match(line)
+            sm = _SHARE.match(m["msg"].strip()) if m else None
+            if not sm or len(sm["share"]) > 80 or _CTRL.search(sm["share"]):
+                continue
+            row = {**m.groupdict(), "mark": "S", "msg": f"{sm['share'].strip()}\t{sm['perm']}"}
         try:
-            ipaddress.ip_address(m["ip"])
+            ipaddress.ip_address(row["ip"])
         except ValueError:
             continue
-        rows.append(m.groupdict())
+        rows.append(row)
     return rows
+
+
+def _attach_shares(eng: Engagement, rows: list[dict], st: dict) -> None:
+    """Share rows in file order, attributed to the last [+] login on that host."""
+    who: dict[tuple[str, str], str] = {}
+    for r in rows:
+        key = (r["ip"], r["port"])
+        if r["mark"] == "+":
+            body = r["msg"].replace("(Pwn3d!)", "").strip()
+            user = body.split(":", 1)[0].split("\\")[-1].strip() if ":" in body else ""
+            parsed = _split_cred(r["msg"])
+            who[key] = parsed[1] if parsed else (ANON if not user else "?")
+        elif r["mark"] == "S" and eng.in_scope(r["ip"]):
+            h = eng.host(r["ip"])
+            svc = h.service(int(r["port"])) if h else None
+            if svc is None:
+                continue
+            line = f"{r['msg']}\t{who.get(key, '?')}"
+            cur = svc.scripts.get("nxc-shares", "")
+            lines = cur.splitlines() if cur else []
+            if line not in lines and len(cur) + len(line) < MAX_SHARES_TEXT:
+                lines.append(line)
+                svc.scripts["nxc-shares"] = "\n".join(lines)
+                st["shares"] += 1
+
+
+def shares(svc: Service) -> list[tuple[str, str, str]]:
+    """[(share, perm, who)] stored for a service."""
+    out = []
+    for ln in (svc.scripts or {}).get("nxc-shares", "").splitlines():
+        parts = ln.split("\t")
+        if len(parts) == 3:
+            out.append((parts[0], parts[1], parts[2]))
+    return out
 
 
 def _split_cred(msg: str) -> tuple[str, str, str, bool] | None:
@@ -65,7 +114,8 @@ def _split_cred(msg: str) -> tuple[str, str, str, bool] | None:
 
 
 def merge(eng: Engagement, rows: list[dict]) -> dict:
-    st = {"creds_new": 0, "valid_marks": 0, "admin": [], "out_of_scope": set(), "facts": 0}
+    st = {"creds_new": 0, "valid_marks": 0, "admin": [], "out_of_scope": set(), "facts": 0, "shares": 0}
+    ordered = rows
     # info lines first: they may set the domain that credential lines fold into
     rows = sorted(rows, key=lambda r: 0 if r["mark"] == "*" else 1)
     for r in rows:
@@ -80,6 +130,8 @@ def merge(eng: Engagement, rows: list[dict]) -> dict:
             svc = Service(port=port, name=PROTO_NAME.get(proto, proto.lower()))
             h.services.append(svc)
             h.services.sort(key=lambda x: (x.proto, x.port))
+        if r["mark"] == "S":
+            continue
         if r["mark"] == "*":
             f = _facts(r["msg"])
             name = f.get("name") or r["name"]
@@ -112,5 +164,6 @@ def merge(eng: Engagement, rows: list[dict]) -> dict:
                 st["valid_marks"] += 1
             if admin:
                 st["admin"].append(f"{user}@{where}")
+    _attach_shares(eng, ordered, st)
     st["out_of_scope"] = sorted(st["out_of_scope"])
     return st

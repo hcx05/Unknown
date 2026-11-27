@@ -77,7 +77,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         eng.log(f"匯入 {name}(netexec):+{st['creds_new']} 憑證、{st['valid_marks']} 可用標記", kind="cmd")
         for who in st["admin"]:
             eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")
-        line = f"netexec:新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 資訊 {st['facts']}"
+        line = f"netexec:新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 資訊 {st['facts']} ｜ share {st['shares']}"
         if st["admin"]:
             line += f" ｜ ★ 管理員 {', '.join(st['admin'])}"
         if st["out_of_scope"]:

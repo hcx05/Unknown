@@ -42,11 +42,11 @@
 - [x] 檔案權限:engagement、快照、封存檔 0600、目錄 0700;`--reveal` 產出的報告/匯出/writeup 也 0600;`doctor` 會抓權限過寬的舊檔。(2026-11-28)
 
 - [x] `question`:HTB Academy 題目登錄與進度(board、writeup 答案表依題序、未答標 TODO;報告、Obsidian 勾選清單、`stats` 也顯示)。(2026-11-28)
+- [x] NetExec `--shares`:share 依登入帳號(或匿名)記到 SMB 服務,`show` 列出;`observe` 提議「SMB share 可寫」「SMB 匿名可讀 share」。(2026-11-28)
 
 ## 待辦(依價值排序)
 
-1. NetExec `--shares` 輸出:可讀/可寫 share 存到 SMB 服務,`observe` 提議 finding 並指向 SMB 筆記。
-2. `next` 依題目提示:題目文字含服務關鍵字(例如 SMB、LDAP)時,把對應主機的檢查項排前面。
+1. `next` 依題目提示:題目文字含服務關鍵字(例如 SMB、LDAP)時,把對應主機的檢查項排前面。
 
 ## 不做
 

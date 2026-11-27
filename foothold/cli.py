@@ -222,7 +222,7 @@ def cmd_import_nxc(a) -> int:
         eng.log(f"本機管理員權限:{who}(NetExec Pwn3d!)", kind="milestone")
     save(eng)
     print(f"✓ 匯入 {path.name}:{len(rows)} 行")
-    print(f"  新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 主機/網域/簽章資訊 {st['facts']}")
+    print(f"  新憑證 {st['creds_new']} ｜ 可用標記 {st['valid_marks']} ｜ 主機/網域/簽章資訊 {st['facts']} ｜ share {st['shares']}")
     for who in st["admin"]:
         print(f"  ★ 管理員權限:{who}")
     if st["out_of_scope"]:
@@ -802,7 +802,11 @@ def cmd_show(a) -> int:
             for tp in pb.topics:
                 mark = "✓" if f"{h.ip}|{s.key}|{tp.id}" in eng.done else "·"
                 print(f"      {mark} {tp.id:<14} {tp.text}")
+        for share, perm, who in nxc.shares(s):
+            print(f"      share {share:<16} {perm:<10} {who}")
         for sid, out in s.scripts.items():
+            if sid == "nxc-shares":
+                continue
             body = out if a.scripts else (out.splitlines()[0][:90] if out else "")
             print(f"      [{sid}] {body}")
         live = [p for p in s.paths if p.get("status") != 404]

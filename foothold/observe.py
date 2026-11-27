@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .nxc import shares as _shares
 from .store import Engagement
 
 NOTES = (
@@ -23,7 +24,10 @@ NOTES = (
     "03-Services/Redis.md",
     "03-Services/NFS.md",
     "02-Web/README.md",
+    "03-Services/SMB.md",
 )
+
+DEFAULT_SHARES = {"ipc$", "netlogon", "sysvol", "print$", "admin$", "c$"}
 
 # (script id, regex that must match its output, title, severity, note)
 SIMPLE_RULES: tuple[tuple[str, str, str, str, str], ...] = (
@@ -66,6 +70,23 @@ def observe(eng: Engagement) -> list[Observation]:
                     title="SMB 簽章未強制", severity="medium",
                     detail=f"{s.key}:message signing 未設為 required(來源:{'NetExec' if 'nxc-smb' in sc else 'nmap smb2-security-mode'})",
                     note="07-Active-Directory/Credential-Attacks/NTLM/Relay-Attacks/NTLM-Relay-Attack-Intro.md",
+                ))
+            custom = [(n, p, w) for n, p, w in _shares(s) if n.lower() not in DEFAULT_SHARES]
+            writable = sorted({f"{n}({w})" for n, p, w in custom if "WRITE" in p})
+            if writable:
+                out.append(Observation(
+                    key=f"{h.ip}|smb-share-write", kind="finding", host=h.ip,
+                    title="SMB share 可寫", severity="medium",
+                    detail=f"{s.key}:可寫 share " + "、".join(writable) + "(來源:NetExec --shares)",
+                    note="03-Services/SMB.md",
+                ))
+            anon = sorted({n for n, p, w in custom if w in ("(匿名)", "guest", "Guest") and "READ" in p})
+            if anon:
+                out.append(Observation(
+                    key=f"{h.ip}|smb-share-anon", kind="finding", host=h.ip,
+                    title="SMB 匿名可讀 share", severity="medium",
+                    detail=f"{s.key}:null session / guest 可讀 " + "、".join(anon) + "(來源:NetExec --shares)",
+                    note="03-Services/SMB.md",
                 ))
             if "Anonymous FTP login allowed" in sc.get("ftp-anon", ""):
                 out.append(Observation(
