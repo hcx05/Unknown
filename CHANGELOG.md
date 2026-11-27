@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 只打 `foothold` 不再報錯:沒有 engagement 時印快速上手,有的話印目前 engagement 與常用指令。
 - 匯入的輸出裡有 `HTB{…}` 之類像 flag 的字串時提示數量(不顯示值),已記錄的 flag 不重複提示。
 - `local` 把 grep 式的密碼命中(`/path:…password=…`)記成「檔案疑似含密碼」線索,只記路徑,指向 Credential-Hunting。
 - `local` 認得 Windows 的 cmdkey 已存憑證、AlwaysInstallElevated(兩個 hive 都開才算)、未加引號且含空白的服務路徑(只看服務清單),指向 Windows-PrivEsc 速查。
