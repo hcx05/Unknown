@@ -885,6 +885,10 @@ def cmd_stats(a) -> int:
         print("\n最常見服務:" + "、".join(f"{k}×{v}" for k, v in s["top_services"]))
     if s["top_findings"]:
         print("最常見 finding:" + "、".join(f"{k}×{v}" for k, v in s["top_findings"]))
+    if s["top_clues"]:
+        print("用過的提權線索:" + "、".join(f"{k}×{v}" for k, v in s["top_clues"]))
+    if s["cracked"]:
+        print("破解類型:" + "、".join(f"{k}×{v}" for k, v in s["cracked"]))
     return 0
 
 

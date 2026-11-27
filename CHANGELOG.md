@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `stats` 多了「用過的提權線索」與「破解類型」統計(跨 engagement 看自己常走哪條路)。
 - `import` 認得 BloodHound `users.json`:收帳號並標記不需預驗證(asrep)、有 SPN、停用、admincount;`next` 的 AS-REP/Kerberoast 項目列出被標記的帳號,`users --tag asrep --plain` 輸出名單。也能直接 `import` BloodHound 的 zip(只在記憶體讀 users.json,不解壓)。
 - writeup「學習重點」預先列出做完的提權線索與破解取得的帳號。
 - Kerberos 檢查項新增「密碼政策」與「依名單噴灑」;AS-REP 與噴灑需要使用者名單(`users` 或任一憑證)才出現,缺名單時 `next` 會提醒。

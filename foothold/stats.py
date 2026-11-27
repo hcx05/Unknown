@@ -78,6 +78,10 @@ def summary(engs: list[Engagement]) -> dict:
                 pb = kb.for_service(s.port, s.name)
                 svc[pb.title if pb else (s.name or str(s.port))] += 1
     fnd = Counter(f.title for e in engs for f in e.findings)
+    clues = Counter(x["text"].split(":")[0] if x["key"].startswith(("sudo:", "suid:", "cap:")) else x["text"]
+                    for e in engs for h in e.hosts for x in h.local if f"{h.ip}|local|{x['key']}" in e.done)
+    cracked = Counter(c.source[c.source.find("(") + 1:-1] for e in engs for c in e.creds
+                      if c.source.startswith("cracked (") and c.source.endswith(")"))
     return {
         "engagements": len(ms),
         "with_flag": sum(1 for m in ms if m.flags),
@@ -88,5 +92,7 @@ def summary(engs: list[Engagement]) -> dict:
         "median_admin": _median([m.to_admin for m in ms if m.to_admin]),
         "top_services": svc.most_common(8),
         "top_findings": fnd.most_common(8),
+        "top_clues": clues.most_common(8),
+        "cracked": cracked.most_common(),
         "rows": sorted(ms, key=lambda m: (m.created is None, m.created.timestamp() if m.created else 0)),
     }
