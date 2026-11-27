@@ -76,7 +76,10 @@ def unarchive(tar_path: Path, root: Path | None = None) -> str:
                 raise ValueError(f"封存檔含不安全項目:{m.name}")
         if (root / slug).exists():
             raise ValueError(f"{slug} 已存在,先改名或封存目前那份")
-        tf.extractall(root, members=members, filter="data")
+        if hasattr(tarfile, "data_filter"):  # 3.10.12+ / 3.11.4+
+            tf.extractall(root, members=members, filter="data")
+        else:  # members were validated above (regular files/dirs, no absolute or .. paths)
+            tf.extractall(root, members=members)
     return slug
 
 

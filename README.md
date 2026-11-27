@@ -109,6 +109,8 @@ foothold status
 
 ## 開發
 
+CI(GitHub Actions)在 Python 3.10–3.13 跑 ruff 與 pytest。
+
 ```bash
 python -m pytest -q
 ```
