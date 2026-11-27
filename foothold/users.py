@@ -108,6 +108,24 @@ def parse_netuser(text: str) -> list[str]:
     return out
 
 
+_RID = re.compile(r"(?:^|\s)(\d{3,7}):\s+([A-Za-z0-9._-]{1,64})\\([^\s\\]{1,64})\s+\(SidTypeUser\)")
+
+
+def parse_ridbrute(text: str) -> list[str]:
+    """NetExec --rid-brute / impacket lookupsid: `1103: LAB\\jdoe (SidTypeUser)`.
+    Groups, aliases and machine accounts are skipped."""
+    out = []
+    for raw in text.splitlines():
+        m = _RID.search(_ANSI.sub("", raw))
+        if not m:
+            continue
+        name = m.group(3)
+        if name.endswith("$") or not valid(name) or name in out:
+            continue
+        out.append(name)
+    return out
+
+
 def parse_rpcclient(text: str) -> list[tuple[str, list[str]]]:
     """[(user, tags)] from rpcclient `enumdomusers` and `querydispinfo` output."""
     out: dict[str, list[str]] = {}

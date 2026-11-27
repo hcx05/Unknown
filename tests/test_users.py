@@ -168,3 +168,36 @@ def test_smtp_user_enum():
     eng = store.Engagement(name="se", scope=["10.0.0.0/24"])
     assert ingest.detect(SMTP_ENUM) == "smtp-user-enum"
     assert ingest.ingest_text(eng, SMTP_ENUM, "smtp.txt") == "smtp-user-enum:帳號 2(新 2) ｜ 略過 scope 外 1"
+
+
+LOOKUPSID = (
+    "Impacket v0.12.0 - Copyright Fortra, LLC and its affiliated companies\n"
+    "[*] Brute forcing SIDs at 10.0.0.10\n"
+    "[*] Domain SID is: S-1-5-21-1111111111-2222222222-3333333333\n"
+    "498: LAB\\Enterprise Read-only Domain Controllers (SidTypeGroup)\n"
+    "500: LAB\\Administrator (SidTypeUser)\n"
+    "1000: LAB\\DC01$ (SidTypeUser)\n"
+    "1103: LAB\\jdoe (SidTypeUser)\n"
+    "1104: LAB\\svc_backup (SidTypeUser)\n"
+    "1105: LAB\\IT Admins (SidTypeAlias)\n"
+)
+
+NXC_RID = (
+    "SMB         10.0.0.10       445    DC01             [*] Windows 10 / Server 2019 Build 17763 x64 (name:DC01) (domain:lab.htb) (signing:True) (SMBv1:False)\n"
+    "SMB         10.0.0.10       445    DC01             [+] lab.htb\\guest: \n"
+    "SMB         10.0.0.10       445    DC01             1103: LAB\\jdoe (SidTypeUser)\n"
+    "SMB         10.0.0.10       445    DC01             1106: LAB\\mwilson (SidTypeUser)\n"
+)
+
+
+def test_lookupsid():
+    eng = store.Engagement(name="r", scope=["10.0.0.0/24"])
+    assert ingest.detect(LOOKUPSID) == "lookupsid"
+    assert ingest.ingest_text(eng, LOOKUPSID, "sid.txt") == "RID 列舉:3 個使用者帳號 ｜ 新帳號 3(foothold users)"
+    assert [u["user"] for u in eng.users] == ["Administrator", "jdoe", "svc_backup"]
+
+
+def test_nxc_rid_brute():
+    eng = store.Engagement(name="r", scope=["10.0.0.0/24"])
+    assert ingest.detect(NXC_RID) == "nxc"
+    assert "新帳號 2" in ingest.ingest_text(eng, NXC_RID, "rid.txt")
