@@ -47,7 +47,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | 工具輸出 | 怎麼存 | Foothold 拿到什麼 |
 |---|---|---|
 | nmap | `-oX` / `-oG` / `-oN`(含 `-sC`) | 主機、服務、版本、NSE 輸出 |
-| feroxbuster / gobuster dir / ffuf | 原始輸出;gobuster 加 `--url`;ffuf `-of json` | Web 路徑 → 路徑線索;ffuf 對 `Host: FUZZ…` 的 vhost 掃描 → 主機名(`foothold hosts` 產 /etc/hosts 行) |
+| feroxbuster / gobuster dir / ffuf | 原始輸出;gobuster 加 `--url`;ffuf `-of json` | Web 路徑 → 路徑線索;ffuf 對 `Host: FUZZ…` 的 vhost 掃描、`gobuster vhost`(加 `--url`)→ 主機名(`foothold hosts` 產 /etc/hosts 行) |
 | NetExec / CrackMapExec | 主控台輸出存檔(`tee`) | 憑證與可用位置、Pwn3d!、主機名/網域/SMB 簽章、`--shares`、`--users`、`--pass-pol` |
 | kerbrute userenum | 主控台輸出 | 帳號名單 |
 | ldapsearch / windapsearch | LDIF 輸出存檔 | 帳號名單與 asrep/spn/停用/admincount/desc-pw 標記(由 userAccountControl、SPN、description 判斷) |
