@@ -35,6 +35,7 @@ REMEDIATION = {
     "SMTP 開放轉寄": "只允許已認證使用者或內部網段轉寄(relay restrictions)。",
     "IPMI 接受 cipher 0(認證繞過)": "停用 cipher suite 0,更新 BMC 韌體,BMC 只放在隔離的管理網段。",
     "DNS 允許 zone transfer": "AXFR 只允許指定的次要 DNS 伺服器(allow-transfer)。",
+    "SNMP community 字串可被猜中": "改用 SNMPv3(認證+加密);v1/v2c 不可避免時改成長且隨機的 community,並以 ACL 限制來源。",
     "開放明文 Telnet 服務": "關閉 Telnet,改用 SSH;設備只能用 Telnet 時限制來源網段並放在管理網段。",
     "開放 R-Services": "停用 rexec/rlogin/rsh,移除 .rhosts 與 hosts.equiv 信任,改用 SSH。",
     "服務帳號弱密碼(Kerberoast 可離線破解)": "服務帳號改用 gMSA 或 25 字元以上隨機密碼;停用 RC4 加密的票證;監控大量 TGS 請求(事件 4769)。",

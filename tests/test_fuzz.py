@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from foothold import bloodhound, e4l, hashdump, ingest, ldif, local, nmap, nuclei, nxc, potfile, responder, roast, shell, smbmap, users, web
+from foothold import bloodhound, e4l, hashdump, ingest, ldif, local, nmap, nuclei, nxc, potfile, responder, roast, shell, smbmap, snmp, users, web
 from foothold.store import Engagement
 
 from .conftest import NMAP_GREP, NMAP_XML
@@ -68,7 +68,7 @@ def test_ingest_survives_garbage():
 
 LINE_PARSERS = [nxc.parse_policy, nmap.parse_normal, nmap.parse_greppable, nxc.parse, users.parse_nxc, users.parse_kerbrute,
                 shell.parse, local.parse, web.parse_ferox, lambda t: web.parse_gobuster(t, "http://10.0.0.1"),
-                potfile.parse, responder.parse, hashdump.parse, roast.parse, smbmap.parse, lambda t: web.parse_gobuster_vhosts(t, "http://10.0.0.1"), web.parse_ffuf_vhosts, roast.parse_tables, users.parse_netuser, users.parse_rpcclient, users.parse_nxc_tagged, ldif.parse]
+                potfile.parse, responder.parse, hashdump.parse, roast.parse, smbmap.parse, snmp.parse, lambda t: web.parse_gobuster_vhosts(t, "http://10.0.0.1"), web.parse_ffuf_vhosts, roast.parse_tables, users.parse_netuser, users.parse_rpcclient, users.parse_nxc_tagged, ldif.parse]
 
 
 @pytest.mark.parametrize("parser", LINE_PARSERS)
