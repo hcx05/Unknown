@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `next` 的 vhost 步驟列出這台已知的主機名稱(提示用 `foothold hosts` 產生 hosts 行)。
 - `import` 認得 gobuster dns:附 IP 的子網域掛到已知的 scope 內主機,其餘只列出,不建主機、不擴 scope。
 - `import` 認得 hydra 找到的帳密(`[22][ssh] host: … login: … password: …`):記為密碼並標記可用的服務。
 - `import` 認得 Metasploit `*_login` 模組的成功登入(smb/ssh/ftp/mysql…):記為密碼並標記在哪台哪個服務可用。

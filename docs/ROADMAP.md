@@ -72,11 +72,11 @@
 - [x] Metasploit `*_login` 與 hydra 成功登入:記為密碼並標記可用服務。(2026-11-28)
 - [x] `question import`:貼上 HTB Academy 題目頁一次登錄全部題目,目標 IP 不在 scope 時提示。(2026-11-28)
 - [x] ffuf / gobuster vhost 結果。(2026-11-28)
+- [x] `next` 的 vhost 步驟顯示已知名稱。(2026-11-28)
 - [x] gobuster dns 子網域匯入(只掛到已知主機,不擴 scope)。(2026-11-28)
 
 ## 待辦(依價值排序)
 
-- [ ] `next` 在 http-vhost 主題顯示已知 vhost。
 
 ## 不做
 
