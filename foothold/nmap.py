@@ -49,8 +49,11 @@ def parse_xml(text: str) -> list[Host]:
             state = p.find("state")
             if state is None or state.get("state") not in ("open", "open|filtered"):
                 continue
+            portid = p.get("portid") or ""
+            if not portid.isdigit() or not 0 < int(portid) < 65536:
+                continue
             svc_el = p.find("service")
-            svc = Service(port=int(p.get("portid")), proto=p.get("protocol", "tcp"))
+            svc = Service(port=int(portid), proto=p.get("protocol", "tcp"))
             if svc_el is not None:
                 svc.name = svc_el.get("name", "")
                 svc.product = svc_el.get("product", "")
@@ -90,7 +93,7 @@ def parse_greppable(text: str) -> list[Host]:
             host.hostnames.append(hn)
         for entry in ports.split(","):
             f = entry.strip().split("/")
-            if len(f) < 5 or f[1] not in ("open", "open|filtered"):
+            if len(f) < 5 or f[1] not in ("open", "open|filtered") or not f[0].isdigit() or not 0 < int(f[0]) < 65536:
                 continue
             host.services.append(
                 Service(port=int(f[0]), proto=f[2] or "tcp", name=f[4], product=(f[6] if len(f) > 6 else "").strip())

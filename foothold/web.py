@@ -51,10 +51,17 @@ def parse_gobuster(text: str, base: str) -> list[Hit]:
 def parse_ffuf_json(text: str) -> list[Hit]:
     data = json.loads(text)
     out = []
-    for r in data.get("results", []):
+    results = data.get("results", []) if isinstance(data, dict) else []
+    for r in results if isinstance(results, list) else []:
+        if not isinstance(r, dict):
+            continue
         url = r.get("url")
+        try:
+            status, size = int(r.get("status", 0)), int(r.get("length", -1))
+        except (TypeError, ValueError):
+            continue  # one malformed record must not drop the rest
         if isinstance(url, str) and url.startswith(("http://", "https://")):
-            out.append(Hit(url=url, status=int(r.get("status", 0)), size=int(r.get("length", -1))))
+            out.append(Hit(url=url, status=status, size=size))
     return out
 
 
