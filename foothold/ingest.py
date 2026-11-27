@@ -272,9 +272,9 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         return line
     if kind == "smbclient":
         names = smbmap.parse_smbclient(text)
-        ip = smbmap.target_from(base_url)
+        ip = smbmap.target_from(base_url) or smbmap.target_from_name(name)
         if not ip:
-            raise ValueError("smbclient -L 輸出沒有目標資訊,請加 --url smb://<IP>")
+            raise ValueError("smbclient -L 輸出沒有目標資訊,請加 --url smb://<IP>(或檔名帶 IP,例:shares_10.0.0.5.txt)")
         st = smbmap.merge_smbclient(eng, ip, names)
         if st["skipped_scope"]:
             return f"smbclient:{ip} 不在 scope,未匯入"
@@ -379,9 +379,9 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         return line
     if kind == "snmpwalk":
         p = snmp.parse_walk(text)
-        ip = smbmap.target_from(base_url)
+        ip = smbmap.target_from(base_url) or smbmap.target_from_name(name)
         if not ip:
-            raise ValueError("snmpwalk 輸出沒有目標資訊,請加 --url snmp://<IP>")
+            raise ValueError("snmpwalk 輸出沒有目標資訊,請加 --url snmp://<IP>(或檔名帶 IP,例:snmpwalk_10.0.0.5.txt)")
         st = snmp.merge_walk(eng, ip, p)
         if st["skipped_scope"]:
             return f"snmpwalk:{ip} 不在 scope,未匯入"

@@ -87,3 +87,15 @@ def test_smbclient_list():
     # a listing says nothing about read/write: no share findings
     assert not [o for o in observe.observe(eng) if "share" in o.title]
     assert "不在 scope" in ingest.ingest_text(eng, SMBCLIENT, "l.txt", base_url="//10.9.9.9")
+
+
+def test_target_from_file_name():
+    assert smbmap.target_from_name("snmpwalk_10.0.0.5.txt") == "10.0.0.5"
+    assert smbmap.target_from_name("smb-10_0_0_7.log") == "10.0.0.7"
+    assert smbmap.target_from_name("v1.2.3.4.5.txt") == ""
+    assert smbmap.target_from_name("shares.txt") == ""
+    eng = store.Engagement(name="s", scope=["10.0.0.0/24"])
+    h = store.Host(ip="10.0.0.40")
+    h.services.append(store.Service(port=445, name="microsoft-ds"))
+    eng.hosts.append(h)
+    assert "列出 3 個 share" in ingest.ingest_text(eng, SMBCLIENT, "shares_10.0.0.40.txt")

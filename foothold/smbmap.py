@@ -107,6 +107,17 @@ def parse_smbclient(text: str) -> list[str]:
     return out
 
 
+def target_from_name(name: str) -> str:
+    """An IPv4 address embedded in a file name ("snmpwalk_10.0.0.5.txt"), or ""."""
+    m = re.search(r"(?<![\d.])(\d{1,3}(?:[._-]\d{1,3}){3})(?!\d|[._-]\d)", name)
+    if not m:
+        return ""
+    try:
+        return str(ipaddress.ip_address(re.sub(r"[_-]", ".", m.group(1))))
+    except ValueError:
+        return ""
+
+
 def target_from(base: str | None) -> str:
     """`--url smb://10.0.0.5`, `//10.0.0.5` or a bare IP -> IP, else ""."""
     s = (base or "").strip()
