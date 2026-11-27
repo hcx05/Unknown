@@ -62,7 +62,9 @@ def render(eng: Engagement, stream=None) -> str:
     L.append(c("1", title))
     L.append(f"scope {', '.join(eng.scope) or c('31', '(空 — 什麼都未授權)')}"
              + (f"   domain {eng.domain}" if eng.domain else ""))
-    L.append(f"creds {len(eng.creds)}   users {len(eng.users)}   findings {len(eng.findings)}   flags {len(eng.flags)}"
+    tag_n = {t: sum(1 for u in eng.users if t in u.get("tags", []) and "disabled" not in u.get("tags", [])) for t in ("asrep", "spn")}
+    utags = " (" + ", ".join(f"{t} {n}" for t, n in tag_n.items() if n) + ")" if any(tag_n.values()) else ""
+    L.append(f"creds {len(eng.creds)}   users {len(eng.users)}{utags}   findings {len(eng.findings)}   flags {len(eng.flags)}"
              + (f"  ({', '.join(eng.flags)})" if eng.flags else ""))
     if eng.policy:
         from .nxc import policy_line
@@ -86,7 +88,9 @@ def render(eng: Engagement, stream=None) -> str:
         name = f" {', '.join(h.hostnames)}" if h.hostnames else ""
         osinfo = f"  {h.os}" if h.os else ""
         nf = sum(1 for f in eng.findings if f.host == h.ip)
-        L.append(f"{mark} {c('1', h.ip)}{name}{c('2', osinfo)}" + (f"  {c('33', f'{nf} finding')}" if nf else ""))
+        open_clues = sum(1 for x in h.local if f"{h.ip}|local|{x['key']}" not in eng.done)
+        L.append(f"{mark} {c('1', h.ip)}{name}{c('2', osinfo)}" + (f"  {c('33', f'{nf} finding')}" if nf else "")
+                 + (f"  {c('35', f'提權線索 {open_clues}/{len(h.local)}')}" if h.local else ""))
         for s in sorted(h.services, key=lambda x: (x.proto, x.port)):
             d, t = progress(eng, h.ip, s)
             bar = _bar(d, t)

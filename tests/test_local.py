@@ -90,3 +90,18 @@ def test_obsidian_host_page_lists_clues(home, tmp_path):
     obsidian.export(eng, tmp_path)
     page = (tmp_path / "loc2" / "hosts" / "10.0.0.5.md").read_text()
     assert "## 本機提權線索" in page and "Windows/User-Privileges" in page
+
+
+def test_board_shows_clue_counts_and_user_tags(home, capsys):
+    from foothold import users
+    main(["new", "Loc3", "--scope", "10.0.0.0/24"])
+    eng = store.load("Loc3")
+    h = eng.host("10.0.0.5", create=True)
+    h.local = [c.as_dict() for c in local.parse("uid=1(x) groups=998(docker),4(adm)")]
+    eng.done["10.0.0.5|local|group:docker"] = "x"
+    users.merge(eng, [("svc_sql", ["spn"]), ("old", ["asrep", "disabled"])], "bloodhound")
+    store.save(eng)
+    capsys.readouterr()
+    main(["board"])
+    out = capsys.readouterr().out
+    assert "提權線索 1/2" in out and "users 2 (spn 1)" in out

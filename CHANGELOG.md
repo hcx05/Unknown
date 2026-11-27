@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `board`:每台主機顯示未處理/全部提權線索數;帳號列顯示 asrep/spn 標記數。
 - 密碼政策:NetExec `--pass-pol`(或 enum4linux 同格式行)匯入鎖定門檻、重置時間、最短長度、複雜度;`board` 顯示,`next` 的政策與噴灑項目直接附上。
 - `stats` 多了「用過的提權線索」與「破解類型」統計(跨 engagement 看自己常走哪條路)。
 - `import` 認得 BloodHound `users.json`:收帳號並標記不需預驗證(asrep)、有 SPN、停用、admincount;`next` 的 AS-REP/Kerberoast 項目列出被標記的帳號,`users --tag asrep --plain` 輸出名單。也能直接 `import` BloodHound 的 zip(只在記憶體讀 users.json,不解壓)。
