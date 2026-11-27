@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `observe` 多認得 nmap 腳本結果:Rsync 匿名列模組、MySQL/MSSQL 空密碼、SMTP 開放轉寄、IPMI cipher 0、DNS zone transfer(各附修補建議)。
 - 服務對照補齊 Pentest-Note `03-Services/` 每一份筆記:Telnet、IMAP/POP3、R-Services、IPMI、Rsync,MSRPC 多一項 WMI;`observe` 對明文 Telnet、R-Services 提議 finding。
 ## 0.6.0 — 2026-11-28
 
