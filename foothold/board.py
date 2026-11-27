@@ -87,6 +87,14 @@ def render(eng: Engagement, stream=None) -> str:
             L.append(f"    {s.key:<10} {label:<14} {bar} {frac:>4}  {c('2', s.label())}")
         L.append("")
 
+    from .topology import segments
+    segs = segments(eng)
+    if len(segs) > 1 or eng.pivots:
+        L.append(c("1", "網段"))
+        for sg in segs:
+            L.append(f"    {sg.network:<20} {len(sg.hosts):>2} 台  {sg.reach}")
+        L.append("")
+
     matrix = access_matrix(eng)
     if matrix:
         L.append(c("1", "憑證可用矩陣"))

@@ -103,11 +103,9 @@ def test_board_and_cred_matrix(home, tmp_path, capsys):
 
 
 def test_notes_check(home, tmp_path, capsys):
-    from foothold import kb, web
+    from foothold.links import all_note_refs
     root = tmp_path / "Pentest-Note"
-    from foothold.observe import NOTES
-    refs = {rel for _, rel in kb.all_notes()} | {rel for _, _, rel in web.PATH_HINTS} | set(NOTES)
-    notes = [("x", r) for r in sorted(refs)]
+    notes = all_note_refs()
     for _, rel in notes[:-1]:
         f = root / rel
         f.parent.mkdir(parents=True, exist_ok=True)

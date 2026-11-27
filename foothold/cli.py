@@ -225,7 +225,14 @@ def cmd_next(a) -> int:
         print("Web 路徑線索:")
         for where, p, text, note in wh[: a.limit]:
             print(f"  {where:<18} {p:<28} {text}  →  {note}")
-    if not sug and not wh:
+    from .topology import REUSE_NOTE, reuse_candidates
+    ru = [x for x in reuse_candidates(eng) if a.host in (None, x[2])]
+    if ru:
+        print()
+        print(f"憑證重用(已驗證的憑證還沒試過這些主機)→ {REUSE_NOTE}:")
+        for cid, user, ip, svc in ru[: a.limit]:
+            print(f"  #{cid} {user:<16} {ip:<15} {svc:<6}  結果:foothold cred-valid {cid} {ip} {svc} [--failed]")
+    if not sug and not wh and not ru:
         print("(沒有待辦建議;若剛匯入掃描結果卻沒建議,檢查 scope。)")
         return 0
     if not sug:
@@ -280,8 +287,15 @@ def cmd_cred_valid(a) -> int:
     where = f"{a.host}:{a.service.lower()}"
     if a.remove:
         cred.valid_on = [v for v in cred.valid_on if v != where]
+        cred.invalid_on = [v for v in cred.invalid_on if v != where]
         msg = f"✓ 移除 #{cred.id} @ {where}"
+    elif a.failed:
+        if where not in cred.invalid_on:
+            cred.invalid_on.append(where)
+        cred.valid_on = [v for v in cred.valid_on if v != where]
+        msg = f"✓ 記錄 #{cred.id} {cred.user} 在 {where} 無效"
     else:
+        cred.invalid_on = [v for v in cred.invalid_on if v != where]
         if where not in cred.valid_on:
             cred.valid_on.append(where)
             eng.log(f"憑證 #{cred.id} {cred.user} 可用於 {where}", kind="milestone")
@@ -302,17 +316,11 @@ def notes_root(explicit: str | None = None) -> Path | None:
 
 def cmd_notes(a) -> int:
     """Check that every note Foothold points to exists in the user's Pentest-Note."""
-    from . import kb
     root = notes_root(a.root)
     if root is None:
         return _err("找不到 Pentest-Note;用 --root 或設 FOOTHOLD_NOTES。")
-    refs = dict((rel, owner) for owner, rel in kb.all_notes())
-    for _, text, rel in web.PATH_HINTS:
-        refs.setdefault(rel, "web: " + text.split(":")[0])
-    from .observe import NOTES as OBS_NOTES
-    for rel in OBS_NOTES:
-        refs.setdefault(rel, "observe")
-    pairs = sorted(((o, r) for r, o in refs.items()), key=lambda x: x[1])
+    from .links import all_note_refs
+    pairs = all_note_refs()
     missing = 0
     for owner, rel in pairs:
         ok = (root / rel).is_file()
@@ -386,6 +394,39 @@ def cmd_observe(a) -> int:
             print(f"    {'':<9} {o.detail}")
     print()
     print("接受:foothold observe --accept <編號|all>   忽略:foothold observe --dismiss <編號>")
+    return 0
+
+
+def cmd_pivot(a) -> int:
+    from . import topology
+    eng = _resolve(a.engagement)
+    if a.action == "add":
+        if not a.host or not a.network:
+            return _err("用法:foothold pivot add <host> <CIDR> [--via 方式]")
+        try:
+            p = topology.add_pivot(eng, a.host, a.network, a.via or "")
+        except ValueError as e:
+            return _err(str(e))
+        eng.log(f"樞紐 {p['host']} → {p['network']}" + (f"({p['via']})" if p["via"] else ""), kind="milestone")
+        save(eng)
+        print(f"✓ 樞紐 {p['host']} → {p['network']}")
+        return 0
+    if a.action == "rm":
+        if not topology.remove_pivot(eng, a.host or "", a.network or ""):
+            return _err("沒有這筆樞紐")
+        save(eng)
+        print("✓ 已移除")
+        return 0
+    segs = topology.segments(eng)
+    if not segs:
+        print("(scope 沒有網段)")
+        return 0
+    for sg in segs:
+        print(f"{sg.network:<20} {len(sg.hosts):>2} 台  {sg.reach}")
+        for ip in sg.hosts:
+            h = eng.host(ip)
+            names = f" ({', '.join(h.hostnames)})" if h.hostnames else ""
+            print(f"    {ip}{names}")
     return 0
 
 
@@ -467,7 +508,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("cred-valid", help="記錄某組憑證在 host:service 上驗證可用")
     sp.add_argument("id", type=int); sp.add_argument("host"); sp.add_argument("service")
-    sp.add_argument("--remove", action="store_true"); sp.set_defaults(func=cmd_cred_valid)
+    g = sp.add_mutually_exclusive_group()
+    g.add_argument("--remove", action="store_true", help="移除此主機服務的紀錄")
+    g.add_argument("--failed", action="store_true", help="試過但無效(不再出現在重用建議)")
+    sp.set_defaults(func=cmd_cred_valid)
 
     sp = sub.add_parser("report", help="產生 Markdown 報告")
     sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true", help="顯示明文密碼/雜湊")
@@ -475,6 +519,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("notes", help="檢查建議指向的 Pentest-Note 筆記是否都存在(exit 0/4)")
     sp.add_argument("--root"); sp.add_argument("-v", "--verbose", action="store_true"); sp.set_defaults(func=cmd_notes)
+
+    sp = sub.add_parser("pivot", help="網段與樞紐:list / add <host> <CIDR> [--via] / rm <host> <CIDR>")
+    sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "rm"])
+    sp.add_argument("host", nargs="?"); sp.add_argument("network", nargs="?"); sp.add_argument("--via")
+    sp.set_defaults(func=cmd_pivot)
 
     sp = sub.add_parser("observe", help="從已存的掃描輸出找可報告的設定問題與情報(只提議,接受才寫入)")
     g = sp.add_mutually_exclusive_group()

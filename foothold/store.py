@@ -91,6 +91,7 @@ class Credential:
     domain: str = ""
     source: str = ""
     valid_on: list = field(default_factory=list)  # e.g. ["10.0.0.5:smb"]
+    invalid_on: list = field(default_factory=list)  # tried and failed, same format
     added: str = field(default_factory=now_iso)
     id: int = 0
 
@@ -127,6 +128,7 @@ class Engagement:
     timeline: list = field(default_factory=list)  # list[Event]
     done: dict = field(default_factory=dict)  # "ip|port/proto|check_id" -> iso time
     dismissed: dict = field(default_factory=dict)  # observation key -> iso time
+    pivots: list = field(default_factory=list)  # [{host, network, via, added}]
     created: str = field(default_factory=now_iso)
     schema: int = SCHEMA_VERSION
 
