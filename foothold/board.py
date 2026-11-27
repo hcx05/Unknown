@@ -62,7 +62,7 @@ def render(eng: Engagement, stream=None) -> str:
     L.append(c("1", title))
     L.append(f"scope {', '.join(eng.scope) or c('31', '(空 — 什麼都未授權)')}"
              + (f"   domain {eng.domain}" if eng.domain else ""))
-    tag_n = {t: sum(1 for u in eng.users if t in u.get("tags", []) and "disabled" not in u.get("tags", [])) for t in ("asrep", "spn")}
+    tag_n = {t: sum(1 for u in eng.users if t in u.get("tags", []) and "disabled" not in u.get("tags", [])) for t in ("asrep", "spn", "desc-pw")}
     utags = " (" + ", ".join(f"{t} {n}" for t, n in tag_n.items() if n) + ")" if any(tag_n.values()) else ""
     L.append(f"creds {len(eng.creds)}   users {len(eng.users)}{utags}   findings {len(eng.findings)}   flags {len(eng.flags)}"
              + (f"  ({', '.join(eng.flags)})" if eng.flags else ""))
