@@ -93,6 +93,7 @@ foothold next
 - 列 **Web 路徑線索**(`.git`、`wp-`、API、上傳、檔案參數、備份檔…)
 - 列**憑證重用**目標(已驗證的帳密還沒試過的同類服務)
 - 依主機 → 階段(免認證 / 帶憑證)列檢查項,每條都指向你 Pentest-Note 的筆記,並附 `done` 參數
+- 每條下方註明哪些工具的輸出 Foothold 讀得懂(例:CMS 步驟 → WPScan、WhatWeb),跑完存檔 `import` 回來;`next -q` 不顯示
 
 做完一項:
 
