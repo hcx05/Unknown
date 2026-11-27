@@ -89,3 +89,14 @@ def test_xml_bad_port_skipped():
            '<ports><port protocol="tcp" portid="abc"><state state="open"/></port>'
            '<port protocol="tcp" portid="22"><state state="open"/><service name="ssh"/></port></ports></host></nmaprun>')
     assert [s.port for s in nmap.parse_xml(xml)[0].services] == [22]
+
+
+def test_nmap_merge_strips_escapes():
+    from foothold import nmap
+    text = ("Nmap scan report for evil\x1b[2J.lab.local (10.0.0.1)\nPORT   STATE SERVICE VERSION\n"
+            "80/tcp open  http    nginx\x1b]0;pwned\x07 1.0\n| http-title: hi\x1b[31mred\x07\n")
+    eng = Engagement(name="x", scope=["10.0.0.0/24"])
+    nmap.merge(eng, nmap.parse_normal(text))
+    h = eng.host("10.0.0.1")
+    blob = repr(h.hostnames) + h.services[0].product + h.services[0].version + "".join(h.services[0].scripts.values())
+    assert "\x1b" not in blob and "\x07" not in blob

@@ -171,10 +171,23 @@ def parse_file(path: str | Path) -> list[Host]:
     raise ValueError("unrecognised nmap output; use -oX (XML), -oG (greppable) or -oN (normal)")
 
 
+def _sanitize(h: Host) -> None:
+    """Banners and NSE output are attacker-controlled and get printed to the
+    terminal later: drop escape sequences and control characters."""
+    from .nxc import _ANSI
+    h.hostnames = [x for x in (_ANSI.sub("", n).strip() for n in h.hostnames) if x]
+    h.os = _ANSI.sub("", h.os or "")
+    for s in h.services:
+        for attr in ("name", "product", "version", "extra"):
+            setattr(s, attr, _ANSI.sub("", getattr(s, attr) or ""))
+        s.scripts = {_ANSI.sub("", k): _ANSI.sub("", v) for k, v in (s.scripts or {}).items() if isinstance(v, str)}
+
+
 def merge(eng: Engagement, hosts: list[Host]) -> dict:
     """Merge scanned hosts into the engagement. Returns counts for reporting."""
     stats = {"hosts_new": 0, "services_new": 0, "services_updated": 0, "out_of_scope": []}
     for h in hosts:
+        _sanitize(h)
         if not eng.in_scope(h.ip):  # empty scope authorises nothing
             stats["out_of_scope"].append(h.ip)
             continue
