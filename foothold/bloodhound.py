@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 
+from .nxc import _ANSI
 from .store import Engagement
 
 _FQDN = re.compile(r"^(?=.{1,253}$)[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*$")
@@ -37,7 +38,7 @@ def parse_computers(text: str) -> list[dict]:
         os_ = props.get("operatingsystem")
         out.append({
             "name": name,
-            "os": os_.strip()[:80] if isinstance(os_, str) else "",
+            "os": _ANSI.sub("", os_).strip()[:80] if isinstance(os_, str) else "",
             "tags": [tag for key, tag in HOST_TAGS.items() if props.get(key) is True],
             "enabled": props.get("enabled") is not False,
         })

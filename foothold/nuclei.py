@@ -82,7 +82,8 @@ def merge(eng: Engagement, rows: list[dict]) -> dict:
         if svc is None:
             st["unknown"] += 1
             continue
-        line = f"{r['severity']}\t{r['id']}\t{r['name']}\t{r['url']}"
+        # fields come from JSON: drop control characters (incl. tab/newline, our separators)
+        line = "\t".join(re.sub(r"[\x00-\x1f\x7f]", " ", str(r[k])) for k in ("severity", "id", "name", "url"))
         cur = svc.scripts.get("nuclei", "")
         lines = cur.splitlines() if cur else []
         if any(l.split("\t")[1:2] == [r["id"]] and l.split("\t")[3:4] == [r["url"]] for l in lines):
