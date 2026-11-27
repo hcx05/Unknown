@@ -64,6 +64,21 @@ def render(eng: Engagement, reveal: bool = False) -> str:
                      (len(eng.findings), "Findings"), (len(eng.flags), "Flags")):
         H.append(f"<div class='kpi'><b>{n}</b><span>{label}</span></div>")
     H.append("</div>")
+    from .summary import SEV_ZH, executive, has_content
+    ex = executive(eng)
+    if has_content(ex):
+        H.append("<h2>摘要</h2><div class='card'><ul>")
+        if ex["counts"]:
+            H.append("<li>Findings:" + "、".join(f"{_e(SEV_ZH.get(s, s))} {n}" for s, n in ex["counts"].items()) + "<ul>")
+            H += [f"<li><b>{_e(f.title)}</b>" + (f" <span class='meta'>{_e(f.host)}</span>" if f.host else "") + "</li>" for f in ex["top"]]
+            H.append("</ul></li>")
+        if ex["owned"]:
+            H.append("<li>已取得存取:" + ", ".join(f"<code>{_e(ip)}</code>" for ip in ex["owned"]) + "</li>")
+        if ex["path"]:
+            H.append("<li>攻擊路徑:" + " → ".join(_e(p) for p in ex["path"][:8]) + (" → …" if len(ex["path"]) > 8 else "") + "</li>")
+        if ex["questions"]:
+            H.append(f"<li>題目:{ex['answered']}/{ex['questions']}</li>")
+        H.append("</ul></div>")
 
     if eng.hosts:
         H.append("<h2>主機與服務</h2>")

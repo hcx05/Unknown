@@ -48,6 +48,22 @@ def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
              + (f" ｜ 帳號 {len(eng.users)}" if eng.users else ""))
     L.append("")
 
+    from .summary import SEV_ZH, executive, has_content
+    ex = executive(eng)
+    if has_content(ex):
+        L += ["## 摘要", ""]
+        if ex["counts"]:
+            L.append("- Findings:" + "、".join(f"{SEV_ZH.get(s, s)} {n}" for s, n in ex["counts"].items()))
+            for f in ex["top"]:
+                L.append(f"  - {SEV_BADGE.get(f.severity, cell(f.severity))} {cell(f.title)}" + (f"({cell(f.host)})" if f.host else ""))
+        if ex["owned"]:
+            L.append("- 已取得存取:" + ", ".join(f"`{cell(ip)}`" for ip in ex["owned"]))
+        if ex["path"]:
+            L.append("- 攻擊路徑:" + " → ".join(cell(p) for p in ex["path"][:8]) + (" → …" if len(ex["path"]) > 8 else ""))
+        if ex["questions"]:
+            L.append(f"- 題目:{ex['answered']}/{ex['questions']}")
+        L.append("")
+
     # hosts & services
     if eng.hosts:
         L.append("## 主機與服務")

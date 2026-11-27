@@ -58,3 +58,17 @@ def test_reports_show_shares_and_local_clues_escaped(home):
     assert "Department" in md and "docker 群組成員" in md and "帳號 4" in md
     assert "Department" in page and "docker 群組成員" in page
     assert "<script>x" not in page and "\\|" in md
+
+
+def test_executive_summary(home):
+    from foothold import demo, html_report, report
+    from foothold.store import Finding
+    eng = demo.build()
+    eng.add_finding(Finding(title="<b>SMB 簽章未強制</b>", host="10.10.10.5", severity="medium"))
+    eng.add_finding(Finding(title="Kerberoastable 服務帳號", host="10.10.10.5", severity="high"))
+    md = report.render(eng)
+    summary = md.split("## 摘要")[1].split("\n## ")[0]
+    assert "高 1、中 1" in summary and "Kerberoastable" in summary.split("\n")[3]   # highest first
+    assert "攻擊路徑:" in summary and "題目:2/3" in summary
+    page = html_report.render(eng)
+    assert "<h2>摘要</h2>" in page and "<b><b>" not in page and "&lt;b&gt;SMB" in page

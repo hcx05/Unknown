@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 報告(Markdown/HTML)開頭加「摘要」:各嚴重度 finding 數、最嚴重三項、已取得存取的主機、攻擊路徑、題目進度。
 - `observe` 新增網域層級 finding:帳號不需 Kerberos 預驗證、未設定帳號鎖定、密碼最短長度過短、非 DC 主機啟用無限制委派;writeup 附修補建議。
 - `import` 認得 Responder 輸出(主控台或 `logs/*NTLMv2*.txt`):每個帳號留第一筆 NetNTLMv1/v2 雜湊,scope 外的用戶端略過;`next` 提醒還沒破解的雜湊,potfile 匯入後自動結案。
 - `serve`:本機唯讀網頁看板(只綁回環位址、檢查 Host 防 DNS rebinding、只接受 GET、CSP、密碼一律遮蔽、自動刷新),適合放第二螢幕。
