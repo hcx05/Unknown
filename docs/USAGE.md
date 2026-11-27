@@ -40,6 +40,8 @@ foothold watch ./scans          # 新檔/改過的檔自動匯入;寫到一半�
 foothold board --live           # 另一個 pane:看板自動刷新
 ```
 
+也可以 `foothold import -` 從 stdin 讀(例:`xclip -o | foothold import - --name snmpwalk_10.0.0.5`)。
+
 支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
 
 ### 認得哪些輸出

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import -` 從 stdin 讀(可接管線或 heredoc);`--name shares_10.0.0.5` 給名稱,名稱帶 IP 時當作目標。
 - 匯入 ldapdomaindump 或 dnsenum 時,若還沒設網域會提示 `set domain`。
 - 密碼政策也從 `net accounts` 與舊版 enum4linux 輸出讀取(`board`/`next` 的噴灑提醒會用到)。
 - `import` 認得 dnsenum:A 紀錄名稱掛到已知的 scope 內主機。
