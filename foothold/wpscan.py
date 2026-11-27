@@ -55,7 +55,8 @@ def parse_json(text: str) -> dict:
         return out
     if not isinstance(d, dict):
         return out
-    out["url"] = str(d.get("target_url") or "")[:300]
+    url = str(d.get("target_url") or "")[:300]
+    out["url"] = url if re.fullmatch(r"https?://[^\x00-\x20\x7f]{1,292}", url) else ""
     ip = d.get("target_ip")
     if isinstance(ip, str):
         try:

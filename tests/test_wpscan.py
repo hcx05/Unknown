@@ -123,3 +123,10 @@ def test_out_of_scope():
     eng = store.Engagement(name="o", scope=["10.9.9.0/24"])
     assert "不在 scope" in ingest.ingest_text(eng, TEXT, "wp.txt")
     assert not eng.users and not eng.creds
+
+
+def test_json_url_with_control_chars_is_ignored():
+    eng = _eng()
+    bad = json.dumps({"target_url": "http://blog.lab.htb\x1b]0;pwn\x07/", "users": {"x": {}}, "version": {"number": "1"}})
+    line = ingest.ingest_text(eng, bad, "wp.json")
+    assert line == "wpscan:看不出目標網址,未匯入" and not eng.users

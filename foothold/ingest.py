@@ -314,6 +314,8 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     if kind == "wpscan":
         p = wpscan.parse(text)
         st = wpscan.merge(eng, p)
+        if not st["target"]:
+            return "wpscan:看不出目標網址,未匯入"
         if st["skipped_scope"]:
             return f"wpscan:目標 {st['target']} 不在 scope,未匯入"
         eng.log(f"匯入 {name}(wpscan {st['target']}):+{st['users']} 帳號、+{st['new_creds']} 憑證", kind="cmd")
