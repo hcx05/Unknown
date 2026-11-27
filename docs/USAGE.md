@@ -40,7 +40,7 @@ foothold watch ./scans          # 新檔/改過的檔自動匯入;寫到一半�
 foothold board --live           # 另一個 pane:看板自動刷新
 ```
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec、kerbrute userenum、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`。
 
 ## 3. 看觀察與下一步
 

@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from foothold import ingest, local, nmap, nxc, potfile, shell, users, web
+from foothold import e4l, ingest, local, nmap, nxc, potfile, shell, users, web
 from foothold.store import Engagement
 
 from .conftest import NMAP_GREP, NMAP_XML
@@ -42,7 +42,7 @@ def _cases():
 PARSERS = [
     nmap.parse_normal, nmap.parse_greppable, nxc.parse, users.parse_nxc, users.parse_kerbrute,
     shell.parse, local.parse, ingest.detect, web.parse_ferox, lambda t: web.parse(t, base="http://10.0.0.1"),
-    nmap.parse_xml, users.parse_bloodhound,
+    nmap.parse_xml, users.parse_bloodhound, e4l.parse,
 ]
 
 

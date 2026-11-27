@@ -52,11 +52,11 @@
 - [x] BloodHound users.json:帳號與 asrep/spn/disabled/admincount 標記,`next` 引用。(2026-11-28)
 - [x] 密碼政策(NetExec `--pass-pol`):鎖定門檻等,`board`/`next` 顯示。(2026-11-28)
 - [x] `board` 顯示提權線索數與帳號標記數。(2026-11-28)
+- [x] enum4linux-ng JSON:帳號、share、密碼政策。(2026-11-28)
 
 ## 待辦(依價值排序)
 
 1. BloodHound `computers.json`:名稱對到已知主機時當主機名情報。
-2. enum4linux-ng JSON:使用者、share、密碼政策。
 
 ## 不做
 

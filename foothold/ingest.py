@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import nmap, nxc, potfile, users, web
+from . import e4l, nmap, nxc, potfile, users, web
 from .store import Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -26,6 +26,8 @@ def detect(text: str) -> str | None:
         return "nmap"
     if "Nmap scan report for" in text:
         return "nmap"
+    if e4l.looks_like(text):
+        return "enum4linux-ng"
     if users.looks_like_bloodhound(text):
         return "bloodhound"
     if potfile.looks_like(text):
@@ -98,6 +100,15 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         if st["out_of_scope"]:
             line += f" ｜ 略過 scope 外 {len(st['out_of_scope'])}"
         return line
+    if kind == "enum4linux-ng":
+        st = e4l.merge(eng, e4l.parse(text))
+        if st["out_of_scope"]:
+            return "enum4linux-ng:目標不在 scope,略過"
+        eng.log(f"匯入 {name}(enum4linux-ng):+{st['users']} 帳號、{st['shares']} share", kind="cmd")
+        line = f"enum4linux-ng:新帳號 {st['users']} ｜ share {st['shares']}"
+        if st["policy"]:
+            line += f" ｜ 密碼政策:{nxc.policy_line(eng.policy)}"
+        return line
     if kind == "bloodhound":
         rows = users.parse_bloodhound(text)
         n = users.merge(eng, rows, "bloodhound")
@@ -117,7 +128,7 @@ def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = No
         n = users.merge(eng, users.parse_kerbrute(text), "kerbrute")
         eng.log(f"匯入 {name}(kerbrute):+{n} 帳號", kind="cmd")
         return f"kerbrute:新帳號 {n}"
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:

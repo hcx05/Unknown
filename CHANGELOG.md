@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `import` 認得 enum4linux-ng JSON(`-oJ`):帳號、可列出的 share(依使用的帳號或匿名)、密碼政策;目標不在 scope 就略過。
 - `board`:每台主機顯示未處理/全部提權線索數;帳號列顯示 asrep/spn 標記數。
 - 密碼政策:NetExec `--pass-pol`(或 enum4linux 同格式行)匯入鎖定門檻、重置時間、最短長度、複雜度;`board` 顯示,`next` 的政策與噴灑項目直接附上。
 - `stats` 多了「用過的提權線索」與「破解類型」統計(跨 engagement 看自己常走哪條路)。
