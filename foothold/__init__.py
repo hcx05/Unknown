@@ -5,4 +5,4 @@ thing to look at (into your own notes). It does not touch the network or run any
 command; the operator runs the tools and feeds results back in.
 """
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
