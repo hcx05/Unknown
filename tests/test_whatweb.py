@@ -57,3 +57,12 @@ def test_obsidian_host_page_fingerprint():
     eng.host("10.0.0.30").service(80).scripts["whatweb"] = "Apache 2.4.41"
     page = obsidian._host(eng, eng.host("10.0.0.30"), reveal=False)
     assert "## 網站指紋" in page and "Apache 2.4.41" in page
+
+
+def test_writeup_recon_lists_fingerprint():
+    from foothold import writeup
+    eng = _eng()
+    eng.host("10.0.0.30").service(80).scripts["wpscan"] = "core 5.8 (insecure)\nplugin mail-masta 1.0"
+    text = writeup.render(eng)
+    recon = text.split("## 1. 偵察", 1)[1].split("\n## ", 1)[0]
+    assert "WPScan:core 5.8 (insecure)、plugin mail-masta 1.0" in recon

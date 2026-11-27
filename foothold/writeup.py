@@ -144,6 +144,11 @@ def render(eng: Engagement, reveal: bool = False) -> str:
             L += [f"**{title}**", "", "| Port | 服務 | 版本 |", "|---|---|---|"]
             for s in sorted(h.services, key=lambda x: (x.proto, x.port)):
                 L.append(f"| `{s.key}` | {cell(s.name or '?')} | {cell(' '.join(x for x in (s.product, s.version) if x))} |")
+            from .whatweb import tech_lines
+            tech = [(s.key, ln) for s in sorted(h.services, key=lambda x: (x.proto, x.port)) for ln in tech_lines(s)]
+            if tech:
+                L.append("")
+                L += [f"- `{k}` {cell(ln)}" for k, ln in tech]
             L.append("")
         L += ["<!-- TODO: 從這些服務判斷出什麼(例如:是不是 DC、哪個入口最可疑) -->", ""]
     else:
