@@ -84,9 +84,14 @@
 - [x] WhatWeb 指紋匯入。(2026-11-28)
 - [x] WPScan 匯入(版本、外掛、帳號、有效登入)。(2026-11-28)
 - [x] gobuster dns 子網域匯入(只掛到已知主機,不擴 scope)。(2026-11-28)
+- [x] mimikatz `sekurlsa::logonpasswords` / `lsadump::sam` 匯入(NT 雜湊與明文,略過機器帳號與空雜湊;輸出無主機,不標記可用)。(2026-11-28)
+- [x] NetExec `--loggedon-users` / `--sessions` 帳號併入名單。(2026-11-28)
 
 ## 待辦(依價值排序)
 
+- [ ] 密碼重用分析:同一祕密出現在多個帳號、或一組憑證在多台主機有效時,於 `brief`/`board` 點出(祕密仍遮蔽),提示橫向移動。
+- [ ] `next` 的里程碑感知:拿下本機管理員後,提示 dump 雜湊、找快取憑證;有網域憑證後,提示 BloodHound 收集。
+- [ ] Impacket secretsdump DCSync(`-just-dc`)NTDS 輸出與一般 SAM 輸出的來源標示區分。
 
 ## 不做
 
