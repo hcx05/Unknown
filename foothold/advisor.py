@@ -134,6 +134,9 @@ def suggest(eng: Engagement, host_ip: str | None = None, include_blocked: bool =
                 if t.id == "smb-shares" and svc.scripts.get("nxc-shares"):
                     n = len(svc.scripts["nxc-shares"].splitlines())
                     text += f"  (已匯入 {n} 個 share:foothold show {h.ip})"
+                if t.id == "http-vhost" and h.hostnames:  # names only; no commands
+                    names = [n for n in h.hostnames if re.fullmatch(r"[A-Za-z0-9._-]{1,253}", n)]
+                    text += f"  (已知名稱:{', '.join(names[:3])}{'…' if len(names) > 3 else ''};foothold hosts 產生 hosts 行)"
                 if missing:
                     text += f"  (需先取得:{', '.join(missing)})"
                 out.append(
