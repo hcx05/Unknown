@@ -1,0 +1,47 @@
+"""End-to-end: an AD session through the CLI (fictional lab)."""
+
+from foothold.cli import main
+from tests import test_users
+
+GNMAP = ("Host: 10.0.0.10 (dc01.lab.htb)\tPorts: 53/open/tcp//domain//, 88/open/tcp//kerberos-sec//, "
+         "389/open/tcp//ldap//, 445/open/tcp//microsoft-ds//, 5985/open/tcp//wsman//\n")
+ASREP = "$krb5asrep$23$amy@LAB.HTB:" + "1a" * 16 + "$" + "2b" * 100 + "\n"
+POT = "$krb5asrep$23$amy@LAB.HTB:" + "1a" * 16 + "$" + "2b" * 100 + ":Fict-amy-1\n"
+NXC = ("SMB         10.0.0.10       445    DC01             [*] Windows 10 / Server 2019 Build 17763 x64 (name:DC01) (domain:lab.htb) (signing:True) (SMBv1:False)\n"
+       "SMB         10.0.0.10       445    DC01             [+] lab.htb\\amy:Fict-amy-1\n"
+       "WINRM       10.0.0.10       5985   DC01             [+] lab.htb\\amy:Fict-amy-1 (Pwn3d!)\n")
+
+
+def test_ad_session(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    files = {"scan.gnmap": GNMAP, "domain_users.json": test_users.LDD, "acc.txt": test_users.NET_ACCOUNTS,
+             "asrep.txt": ASREP}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    main(["new", "ad", "--scope", "10.0.0.0/24"])
+    assert main(["import", *(str(tmp_path / n) for n in files)]) == 0
+    out = capsys.readouterr().out
+    assert "foothold set domain lab.htb" in out and "鎖定門檻 5 次" in out
+    main(["set", "domain", "lab.htb"])
+    main(["creds", "--uncracked"])
+    assert "amy" in capsys.readouterr().out
+    (tmp_path / "hashcat.potfile").write_text(POT)
+    (tmp_path / "nxc.log").write_text(NXC)
+    assert main(["import", str(tmp_path / "hashcat.potfile"), str(tmp_path / "nxc.log")]) == 0
+    capsys.readouterr()
+    main(["creds", "--uncracked"])
+    assert "amy" not in capsys.readouterr().out
+    main(["creds"])
+    creds = capsys.readouterr().out
+    # the AS-REP hash stays as its own record; the cracked password and the NetExec login are one credential
+    pw = [ln for ln in creds.splitlines() if "amy" in ln and "password" in ln]
+    assert len(pw) == 1 and "cracked (asrep)" in pw[0] and "10.0.0.10:winrm" in pw[0]
+    assert "Fict-amy-1" not in creds
+    main(["observe"])
+    obs = capsys.readouterr().out
+    for title in ("帳號不需 Kerberos 預驗證", "帳號描述欄疑似含密碼", "不需預驗證的帳號使用弱密碼"):
+        assert title in obs, title
+    assert "Fict" not in obs
+    main(["board"])
+    board = capsys.readouterr().out
+    assert "10.0.0.10" in board
