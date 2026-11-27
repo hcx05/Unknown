@@ -73,7 +73,7 @@ foothold writeup --out writeup.md      # 答案表、偵察、步驟、攻擊鏈
 | `use <name>` / `list` | 切換 / 列出 engagements |
 | `scope add\|rm <值…>` | 管理授權範圍 |
 | `set domain\|attacker_ip\|platform <值>` | 設定欄位 |
-| `import <file…> [--url BASE] [--dry-run]` | 匯入工具輸出,**自動辨識** nmap(`-oX`/`-oG`/`-oN`,含 `-sC` 腳本輸出)、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile(破解結果對回帳號)、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、Kerberoast/AS-REP 雜湊、smbmap、rpcclient、ldapsearch LDIF、net user、onesixtyone、showmount、dig axfr、smtp-user-enum、ipmi_dumphashes |
+| `import <file…> [--url BASE] [--dry-run]` | 匯入工具輸出,**依內容自動辨識**(30 種左右:nmap、Web 目錄/vhost 掃描、NetExec、smbmap、rpcclient、LDAP、BloodHound、enum4linux-ng、kerbrute、SNMP/NFS/DNS 列舉、Responder、Nuclei、各種雜湊與 hashcat potfile…,完整清單見 [USAGE](docs/USAGE.md#認得哪些輸出));一次可給多個檔;`--dry-run` 只顯示會匯入什麼 |
 | `watch <dir> [--interval 5] [--once]` | 監看資料夾,新檔/改過的檔自動匯入(只讀檔,不執行工具;寫到一半的檔下次再試) |
 | `import-web` / `import-nxc` | 指定格式的匯入(通常直接用 `import` 即可)。Web: feroxbuster / gobuster dir / ffuf JSON;有線索的路徑(`.git`、`wp-`、API…)會指向筆記 |
 | `cred <user> [secret] [--kind --domain --source]` | 記錄憑證 |
