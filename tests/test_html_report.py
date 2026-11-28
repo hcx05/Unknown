@@ -92,3 +92,36 @@ def test_html_report_shows_headline():
     eng.users.append({"user": "admin", "tags": ["admincount"]})
     eng.add_cred(Credential(user="admin", domain="lab.htb", secret="x", valid_on=["10.0.0.5:smb"]))
     assert "網域已淪陷" in html_report.render(eng)
+
+
+def test_html_dashboard_overview_and_static_filters():
+    from foothold import demo, html_report
+    eng = demo.build_preview()
+    page = html_report.render(eng)
+    assert "測試範圍與資產" in page and "主要發現" in page and "測試進度" in page
+    assert "依主機與嚴重度篩選" in page
+    assert "id='fh-all'" in page and "id='fs-critical'" in page
+    assert "<script" not in page
+    assert "http://" not in page and "https://" not in page
+    # Fictional preview secrets & flags must remain masked by default
+    assert "Meridian!2026" not in page
+    assert "FLAG{meridian_dc01_preview_2026}" not in page
+
+
+def test_html_server_mode_host_and_severity_filtering():
+    from foothold import demo, html_report
+    eng = demo.build_preview()
+    # Filter by host 10.20.10.14 + severity high
+    page = html_report.render(eng, host_filter="10.20.10.14", severity_filter="high", server_mode=True)
+    findings_sec = page.split("id='findings'")[1].split("</section>")[0]
+    hosts_sec = page.split("id='hosts'")[1].split("</section>")[0]
+    assert "Web 主機暴露 .git 目錄與備份壓縮檔" in findings_sec
+    assert "特權服務帳號 sql_admin" not in findings_sec
+    assert "跨主機與多帳號共用部署密碼" not in findings_sec
+    assert "10.20.10.14" in hosts_sec and "10.20.20.10" not in hosts_sec
+    assert "清除篩選" in page
+    # Filter combination with zero matching findings renders clean empty state
+    empty = html_report.render(eng, host_filter="10.20.20.35", severity_filter="critical", server_mode=True)
+    assert "沒有符合的 Finding" in empty
+    assert "顯示全部 Findings" in empty
+

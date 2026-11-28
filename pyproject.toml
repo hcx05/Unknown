@@ -20,5 +20,8 @@ foothold = "foothold.cli:main"
 [tool.setuptools]
 packages = ["foothold"]
 
+[tool.setuptools.package-data]
+foothold = ["webui/*", "webui/assets/*"]
+
 [tool.setuptools.dynamic]
 version = { attr = "foothold.__version__" }

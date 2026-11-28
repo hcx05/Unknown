@@ -995,15 +995,22 @@ def cmd_stats(a) -> int:
 
 
 def cmd_serve(a) -> int:
-    from . import html_report, serve
-    name = a.engagement or get_current()
-    if not name:
-        return _err("沒有選定的 engagement。")
+    from . import demo, serve
+    if getattr(a, "demo", False):
+        preview = demo.build_preview()
+        loader = lambda: preview
+    else:
+        name = a.engagement or get_current()
+        if not name:
+            return _err("沒有選定的 engagement。")
+        loader = lambda: load(name)
     try:
-        srv = serve.make_server(lambda: html_report.render(load(name)), host=a.host, port=a.port, refresh=a.refresh)
+        srv = serve.make_app_server(loader, host=a.host, port=a.port, refresh=a.refresh)
     except (ValueError, OSError) as e:
         return _err(str(e))
-    print(f"✓ 唯讀看板:http://{a.host}:{srv.server_address[1]}/  (每 {a.refresh} 秒刷新,密碼遮蔽;Ctrl-C 結束)")
+    mode = "虛構案件預覽" if getattr(a, "demo", False) else "唯讀看板"
+    refresh_msg = f"每 {a.refresh} 秒刷新," if a.refresh > 0 else "手動刷新,"
+    print(f"✓ {mode}:http://{a.host}:{srv.server_address[1]}/  ({refresh_msg}密碼遮蔽;Ctrl-C 結束)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -1417,6 +1424,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("serve", help="本機唯讀網頁看板(只綁 127.0.0.1,自動刷新,密碼遮蔽)")
     sp.add_argument("--host", default="127.0.0.1"); sp.add_argument("--port", type=int, default=8765)
     sp.add_argument("--refresh", type=int, default=5, help="秒;0 = 不自動刷新")
+    sp.add_argument("--demo", action="store_true", help="以內建虛構案件啟動唯讀預覽看板(不寫入磁碟)")
     sp.set_defaults(func=cmd_serve)
 
     sp = sub.add_parser("local", help="本機提權線索:讀你存下的 id / sudo -l / getcap / SUID 清單 / whoami /priv,/groups 輸出,對應到筆記")

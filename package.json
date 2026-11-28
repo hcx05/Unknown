@@ -1,0 +1,22 @@
+{
+  "name": "foothold-web-board",
+  "private": true,
+  "scripts": {
+    "dev": "sh -c 'exec python3 -m foothold serve --demo --host 127.0.0.1 --port 3000 --refresh 0' --",
+    "start": "sh -c 'exec python3 -m foothold serve --demo --host 127.0.0.1 --port 3000 --refresh 0' --",
+    "build": "vite build && python3 -m compileall -q foothold",
+    "lint": "tsc --noEmit && python3 -m py_compile foothold/board_data.py foothold/html_report.py foothold/serve.py foothold/demo.py foothold/cli.py"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "lucide-react": "^1.82.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}
