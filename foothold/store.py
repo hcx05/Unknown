@@ -339,10 +339,13 @@ def save(eng: Engagement, root: Path | None = None) -> Path:
     _private_dir(p.parent.parent)
     _private_dir(p.parent)
     new_text = json.dumps(asdict(eng), ensure_ascii=False, indent=2) + "\n"
-    if p.exists() and p.read_text(encoding="utf-8") == new_text:
+    # lone surrogates (from \ud800 in imported JSON) cannot be UTF-8 encoded:
+    # replace them, and encode before taking a snapshot so a failure costs none
+    data = new_text.encode("utf-8", errors="replace")
+    if p.exists() and p.read_bytes() == data:
         return p  # unchanged: no snapshot, no rewrite
     _backup(p)
-    _private_write(p, new_text.encode("utf-8"))
+    _private_write(p, data)
     return p
 
 

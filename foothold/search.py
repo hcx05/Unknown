@@ -24,6 +24,9 @@ def search(eng: Engagement, needle: str, include_secrets: bool = False) -> list[
         for s in h.services:
             chk(f"{h.ip} {s.key}", s.label())
             for sid, out in s.scripts.items():
+                if sid == "snmp-communities":  # non-default communities are secrets
+                    from .snmp import communities, shown
+                    out = ",".join(shown(x, include_secrets) for x in communities(s))
                 chk(f"{h.ip} {s.key} [{sid}]", out)
             for p in s.paths:
                 chk(f"{h.ip} {s.key} 路徑", p.get("path"))
@@ -41,11 +44,9 @@ def search(eng: Engagement, needle: str, include_secrets: bool = False) -> list[
             chk(f"flag {label}", val)
     for u in eng.users:
         chk(f"帳號({u.get('source', '')})", u.get("user"))
-    secrets = () if include_secrets else sorted({c.secret for c in eng.creds if len(c.secret) >= 4}, key=len, reverse=True)
+    from .report import mask_cmd
     for c in eng.shell:
-        text = c.get("cmd", "")
-        for sec in secrets:
-            text = text.replace(sec, "•" * 6)
+        text = mask_cmd(eng, c.get("cmd", ""), include_secrets)
         chk(f"指令 {c.get('at', '')[:16].replace('T', ' ')}", text)
     for ev in eng.timeline:
         chk(f"時間線 {ev.at[:16].replace('T', ' ')}", ev.text)

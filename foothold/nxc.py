@@ -23,11 +23,11 @@ from .store import Credential, Engagement, Service
 
 # colour codes, other escape sequences and stray control characters (tab/newline kept):
 # tool output is untrusted and parts of it are echoed back to the terminal
-_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\n]*\x07|[\x00-\x08\x0b-\x1f\x7f]")
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\n]*\x07|[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 _LINE = re.compile(r"^(?P<proto>[A-Z][A-Z0-9]{1,9})\s+(?P<ip>\S+)\s+(?P<port>\d{1,5})\s+(?P<name>\S+)\s+\[(?P<mark>[*+\-!])\]\s+(?P<msg>.*)$")
 _ROW = re.compile(r"^(?P<proto>[A-Z][A-Z0-9]{1,9})\s+(?P<ip>\S+)\s+(?P<port>\d{1,5})\s+(?P<name>\S+)\s+(?P<msg>[^\[].*)$")
 _SHARE = re.compile(r"^(?P<share>\S.*?)\s+(?P<perm>READ,WRITE|READ|WRITE)(?:\s+(?P<remark>.*))?$")
-_CTRL = re.compile(r"[\x00-\x1f\x7f]")
+_CTRL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 MAX_SHARES_TEXT = 4000
 ANON = "(匿名)"
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,62}$")

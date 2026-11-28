@@ -841,8 +841,8 @@ def cmd_rm(a) -> int:
             eng.done = {k: v for k, v in eng.done.items() if not k.startswith(key + "|")}
             eng.pivots = [p for p in eng.pivots if p["host"] != key]
             for c in eng.creds:
-                c.valid_on = [v for v in c.valid_on if v.split(":")[0] != key]
-                c.invalid_on = [v for v in c.invalid_on if v.split(":")[0] != key]
+                c.valid_on = [v for v in c.valid_on if v.rsplit(":", 1)[0] != key]
+                c.invalid_on = [v for v in c.invalid_on if v.rsplit(":", 1)[0] != key]
     elif kind == "undone":
         ok = eng.done.pop(key, None) is not None
     else:
@@ -923,11 +923,11 @@ def cmd_show(a) -> int:
             print(f"      {p.get('status')} {p['path']}")
         if len(live) > 15:
             print(f"      …另 {len(live) - 15} 條路徑")
-    creds = [c for c in eng.creds if any(v.split(":")[0] == h.ip for v in c.valid_on)]
+    creds = [c for c in eng.creds if any(v.rsplit(":", 1)[0] == h.ip for v in c.valid_on)]
     if creds:
         print("\n  可用憑證:")
         for c in creds:
-            svcs = [v.split(":", 1)[1] for v in c.valid_on if v.split(":")[0] == h.ip]
+            svcs = [v.rsplit(":", 1)[1] for v in c.valid_on if v.rsplit(":", 1)[0] == h.ip]
             who = f"{c.domain}\\{c.user}" if c.domain else c.user
             print(f"      #{c.id} {who} {mask(c.secret)} → {', '.join(svcs)}")
     fs = [f for f in eng.findings if f.host == h.ip]
@@ -1023,7 +1023,6 @@ def cmd_local(a) -> int:
 
 def cmd_cmds(a) -> int:
     from . import ingest, shell
-    from .report import mask
     from .store import short_time
     eng = _resolve(a.engagement)
     if a.action == "import":
@@ -1048,11 +1047,9 @@ def cmd_cmds(a) -> int:
     if not rows:
         print("(沒有指令;`foothold cmds import ~/.zsh_history`)")
         return 0
-    secrets = set() if a.reveal else {c.secret for c in eng.creds if len(c.secret) >= 4}
+    from .report import mask_cmd
     for c in rows[-a.limit:]:
-        text = c["cmd"]
-        for s in sorted(secrets, key=len, reverse=True):
-            text = text.replace(s, mask(s))
+        text = mask_cmd(eng, c["cmd"], a.reveal)
         print(f"{short_time(c['at'])}  {c['host'] or '-':<15} {text}")
     return 0
 

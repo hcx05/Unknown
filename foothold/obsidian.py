@@ -176,12 +176,12 @@ def _host(eng: Engagement, h, reveal: bool) -> str:
             L.append(f"- `{short_time(e.at)}` {cell(e.text)}")
         L.append("")
 
-    works = [c for c in eng.creds if any(v.split(":")[0] == h.ip for v in c.valid_on)]
+    works = [c for c in eng.creds if any(v.rsplit(":", 1)[0] == h.ip for v in c.valid_on)]
     if works:
         L += ["## 可用憑證", ""]
         for c in works:
             who = f"{c.domain}\\{c.user}" if c.domain else c.user
-            svcs = [v.split(":", 1)[1] for v in c.valid_on if v.split(":")[0] == h.ip]
+            svcs = [v.rsplit(":", 1)[1] for v in c.valid_on if v.rsplit(":", 1)[0] == h.ip]
             secret = c.secret if reveal else mask(c.secret)
             L.append(f"- #{c.id} {code(who)} {code(secret)} → {', '.join(svcs)}")
         L.append("")
@@ -238,12 +238,10 @@ def _timeline(eng: Engagement, reveal: bool = False) -> str:
         L += [f"- {code(u['user'])} ({cell(u.get('source', ''))})" + (f" #{' #'.join(u['tags'])}" if u.get("tags") else "")
               for u in eng.users]
     if eng.shell:
-        secrets = set() if reveal else {c.secret for c in eng.creds if len(c.secret) >= 4}
+        from .report import mask_cmd
         L += ["", "## 指令(shell 歷史)", ""]
         for c in eng.shell:
-            text = c["cmd"]
-            for s in sorted(secrets, key=len, reverse=True):
-                text = text.replace(s, mask(s))
+            text = mask_cmd(eng, c["cmd"], reveal)
             L.append(f"- `{short_time(c['at'])}` {code(text.replace(chr(10), ' '))}")
     _footer(L)
     return "\n".join(L).rstrip() + "\n"

@@ -14,7 +14,7 @@ def executive(eng: Engagement) -> dict:
     path = [("回答 " + e.text[5:]) if e.kind == "flag" and e.text.startswith("flag ") else e.text
             for e in eng.timeline if e.kind in ("milestone", "flag") and e.text != "engagement 建立"
             and not e.text.startswith("finding #")]
-    owned = sorted({v.split(":")[0] for c in eng.creds for v in c.valid_on})
+    owned = sorted({v.rsplit(":", 1)[0] for c in eng.creds for v in c.valid_on})
     return {"counts": counts, "top": fs[:3], "path": path, "owned": owned,
             "answered": sum(1 for q in eng.questions if eng.flags.get(q)), "questions": len(eng.questions)}
 
@@ -29,12 +29,17 @@ def domain_owned(eng: Engagement) -> bool:
     if any(ev.kind == "milestone" and "NTDS/DCSync" in ev.text for ev in eng.timeline):
         return True
     priv = {u["user"].lower() for u in eng.users if "admincount" in u.get("tags", [])}
-    return any(c.domain and c.valid_on and c.user.lower() in priv for c in eng.creds)
+    if not eng.domain or not priv:
+        return False
+    dom = eng.domain.lower()
+    # a local SAM account (WS01\Administrator) shares the name but owns nothing
+    return any(c.valid_on and c.user.lower() in priv and eng.canonical_domain(c.domain).lower() == dom
+               for c in eng.creds)
 
 
 def headline(eng: Engagement) -> str:
     """One-line status: host count, owned count, domain state, flags."""
-    owned = len({v.split(":")[0] for c in eng.creds for v in c.valid_on})
+    owned = len({v.rsplit(":", 1)[0] for c in eng.creds for v in c.valid_on})
     parts = [f"主機 {len(eng.hosts)}"]
     if owned:
         parts.append(f"已拿下 {owned}")

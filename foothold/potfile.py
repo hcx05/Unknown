@@ -29,15 +29,20 @@ def _plain(s: str) -> str:
     """hashcat writes plaintexts containing ':' or non-ASCII as $HEX[..]."""
     m = _HEXPLAIN.match(s)
     if m and len(m.group(1)) % 2 == 0:
-        return bytes.fromhex(m.group(1)).decode("utf-8", errors="replace")
+        from .nxc import _CTRL  # a decoded $HEX[] can hold any byte; never keep control chars
+        return _CTRL.sub("", bytes.fromhex(m.group(1)).decode("utf-8", errors="replace"))
     return s
+
+
+_DOMAIN_OK = re.compile(r"^[A-Za-z0-9.-]{0,253}$")
 
 
 def parse(text: str) -> list[tuple[str, str, str, str]]:
     """[(type, user or nt-hash, domain, plaintext)]."""
     out = []
+    from .nxc import _ANSI
     for raw in text.splitlines():
-        line = raw.strip()
+        line = _ANSI.sub("", raw).strip()
         for kind, rx in (("kerberoast", _TGS), ("asrep", _ASREP), ("netntlmv2", _NETNTLM), ("ipmi", _IPMI), ("nt", _NT)):
             m = rx.match(line)
             if m:
@@ -47,7 +52,7 @@ def parse(text: str) -> list[tuple[str, str, str, str]]:
                     if re.fullmatch(r"[0-9a-fA-F]{32}", m.group(2)):
                         break  # an LM:NT pair, not a cracked result
                     out.append((kind, m.group(1).lower(), "", _plain(m.group(2))))
-                elif _USER.match(m.group(1)):
+                elif _USER.match(m.group(1)) and _DOMAIN_OK.match(m.group(2) or ""):
                     out.append((kind, m.group(1), m.group(2), _plain(m.group(3))))
                 break
     return out

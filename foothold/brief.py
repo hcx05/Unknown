@@ -26,7 +26,7 @@ def snapshot(eng: Engagement, steps: int = 8) -> dict:
     from .summary import domain_owned, headline
     from .users import TAGS
 
-    owned = {v.split(":")[0] for c in eng.creds for v in c.valid_on}
+    owned = {v.rsplit(":", 1)[0] for c in eng.creds for v in c.valid_on}
     return {
         "name": eng.name, "scope": list(eng.scope), "domain": eng.domain,
         "platform": eng.platform,
@@ -87,7 +87,7 @@ def render(eng: Engagement, steps: int = 8) -> str:
 
     if eng.hosts:
         L += ["## 主機", ""]
-        valid_hosts = {v.split(":")[0] for c in eng.creds for v in c.valid_on}
+        valid_hosts = {v.rsplit(":", 1)[0] for c in eng.creds for v in c.valid_on}
         for h in sorted(eng.hosts, key=lambda x: x.ip):
             names = f"({cell(', '.join(h.hostnames[:3]))})" if h.hostnames else ""
             mark = " ◆有可用憑證" if h.ip in valid_hosts else ""

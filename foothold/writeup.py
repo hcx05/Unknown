@@ -73,14 +73,10 @@ _SCANNER = re.compile(r"^(sudo\s+)?(nmap|rustscan|masscan|naabu)\b")
 def _cmd_block(eng: Engagement, cmds: list[dict], reveal: bool) -> list[str]:
     if not cmds:
         return ["```bash", "# 指令", "```"]
-    secrets = set()
-    if not reveal:
-        secrets = {c.secret for c in eng.creds if len(c.secret) >= 4} | {v for v in eng.flags.values() if len(v) >= 4}
+    from .report import mask_cmd
     body = []
     for c in cmds[:MAX_CMDS_PER_STEP]:
-        text = c["cmd"]
-        for s in sorted(secrets, key=len, reverse=True):
-            text = text.replace(s, mask(s))
+        text = mask_cmd(eng, c["cmd"], reveal)
         body.append(text.replace("```", "ˋˋˋ"))
     if len(cmds) > MAX_CMDS_PER_STEP:
         body.append(f"# …另 {len(cmds) - MAX_CMDS_PER_STEP} 條(foothold cmds)")

@@ -73,6 +73,10 @@ def unarchive(tar_path: Path, root: Path | None = None) -> str:
             raise ValueError("封存檔格式不對")
         top = tops.pop()
         slug = slugify(top)
+        # extract only what was validated: the folder name must already be a
+        # slug and the archive must hold an engagement
+        if top != slug or f"{top}/engagement.json" not in {m.name for m in members}:
+            raise ValueError("封存檔格式不對")
         for m in members:  # refuse anything that could escape the root
             if not (m.isfile() or m.isdir()) or m.name.startswith("/") or ".." in Path(m.name).parts:
                 raise ValueError(f"封存檔含不安全項目:{m.name}")

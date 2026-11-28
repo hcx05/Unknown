@@ -23,7 +23,9 @@ def shared_secrets(eng: Engagement) -> list[dict]:
         key = (c.kind, c.secret)
         who = f"{c.domain}\\{c.user}" if c.domain else c.user
         g = groups.setdefault(key, {"kind": c.kind, "secret": c.secret, "accounts": {}})
-        g["accounts"].setdefault(who.lower(), who)
+        # INLANEFREIGHT\bob and inlanefreight.local\bob are one account
+        acct = (eng.canonical_domain(c.domain).lower(), c.user.lower())
+        g["accounts"].setdefault(acct, who)
     out = []
     for g in groups.values():
         if len(g["accounts"]) >= 2:
@@ -41,7 +43,7 @@ def multi_host_creds(eng: Engagement) -> list[dict]:
     """
     out = []
     for c in eng.creds:
-        hosts = sorted({v.split(":")[0] for v in c.valid_on})
+        hosts = sorted({v.rsplit(":", 1)[0] for v in c.valid_on})
         if len(hosts) >= 2:
             who = f"{c.domain}\\{c.user}" if c.domain else c.user
             out.append({"id": c.id, "who": who, "kind": c.kind,

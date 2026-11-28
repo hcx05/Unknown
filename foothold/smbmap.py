@@ -121,7 +121,11 @@ def target_from_name(name: str) -> str:
 def target_from(base: str | None) -> str:
     """`--url smb://10.0.0.5`, `//10.0.0.5` or a bare IP -> IP, else ""."""
     s = (base or "").strip()
-    s = re.sub(r"^(?:[a-z]{2,8}:)?//", "", s).split("/")[0].split(":")[0]
+    s = re.sub(r"^(?:[a-z]{2,8}:)?//", "", s).split("/")[0]
+    if s.startswith("["):  # [dead::beef]:22
+        s = s[1:].split("]")[0]
+    elif s.count(":") == 1:  # 10.0.0.5:445
+        s = s.split(":")[0]
     try:
         return str(ipaddress.ip_address(s))
     except ValueError:

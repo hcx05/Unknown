@@ -85,7 +85,7 @@ def render(eng: Engagement, stream=None) -> str:
         L.append("(沒有主機,先 import 掃描結果)")
         return "\n".join(L) + "\n"
 
-    owned = {v.split(":")[0] for cr in eng.creds for v in cr.valid_on}
+    owned = {v.rsplit(":", 1)[0] for cr in eng.creds for v in cr.valid_on}
     for h in sorted(eng.hosts, key=lambda x: x.ip):
         mark = c("32", "◆") if h.ip in owned else "◇"
         name = f" {', '.join(h.hostnames)}" if h.hostnames else ""

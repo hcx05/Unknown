@@ -129,9 +129,11 @@ def domain_hint(kind: str | None, text: str) -> str:
         m = re.search(r"(?m)^-{3,}[ \t]+([A-Za-z0-9.-]{3,253})[ \t]+-{3,}[ \t]*$", text)
         cand = m.group(1) if m else ""
     elif kind == "ldapdomaindump":
-        m = re.search(r'"dn":\s*"[^"]*?((?:DC=[A-Za-z0-9-]{1,63},?){2,})"', text[:200000])
-        if m:
-            cand = ".".join(p.split("=", 1)[1] for p in m.group(1).strip(",").split(",") if "=" in p)
+        # linear: take the first dn string, then read its DC= parts
+        m = re.search(r'"dn":\s*"([^"]{0,4096})"', text[:200000])
+        parts = re.findall(r"(?i)(?:^|,)\s*DC=([A-Za-z0-9-]{1,63})", m.group(1)) if m else []
+        if len(parts) >= 2:
+            cand = ".".join(parts)
     elif kind == "ldif":
         m = re.search(r"(?im)^dn:[^\n]*?((?:DC=[A-Za-z0-9-]{1,63},?[ \t]*){2,})", text)
         if m:
@@ -161,7 +163,7 @@ DRIFT_HINT = ("認得這種工具,但沒解析出任何新資料:可能是空結
 
 
 # the importer already said why nothing landed (needs a scan first, no target, out of scope)
-_EXPLAINED = re.compile(r"未匯入|先(?:\s*import|匯入)|還沒有掃描結果|找不到主機|scope 外")
+_EXPLAINED = re.compile(r"未匯入|先(?:\s*import|匯入)|還沒有掃描結果|還沒掃|找不到主機|scope 外|不在 scope|對不到|略過非 IP")
 
 
 def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = None) -> str:
@@ -216,6 +218,8 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         line = f"nmap:新主機 {st['hosts_new']} ｜ 新服務 {st['services_new']} ｜ 更新 {st['services_updated']}"
         if st["out_of_scope"]:
             line += f" ｜ 略過 scope 外 {len(st['out_of_scope'])}"
+        if st.get("bad_address"):
+            line += f" ｜ 略過非 IP 位址 {st['bad_address']}"
         return line
     if kind == "rustscan":
         st = nmap.merge(eng, rustscan.parse(text))

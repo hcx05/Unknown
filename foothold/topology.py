@@ -120,7 +120,7 @@ def gaps(eng: Engagement) -> list[str]:
     empty = [s for s in segs if not s.hosts]
     if not empty:
         return g
-    owned = sorted({v.split(":")[0] for c in eng.creds for v in c.valid_on})
+    owned = sorted({v.rsplit(":", 1)[0] for c in eng.creds for v in c.valid_on})
     names = ", ".join(s.network for s in empty)
     if owned:
         g.append(f"scope 內網段 {names} 還沒有主機;已有立足點 {', '.join(owned)},可規劃樞紐並用 `foothold pivot add` 記錄(見 {PIVOT_NOTE})。")
@@ -137,7 +137,7 @@ def reuse_candidates(eng: Engagement) -> list[tuple[int, str, str, str]]:
     for c in eng.creds:
         if not c.valid_on:
             continue
-        proven = {v.split(":", 1)[1] for v in c.valid_on}
+        proven = {v.rsplit(":", 1)[1] for v in c.valid_on}
         tried = set(c.valid_on) | set(getattr(c, "invalid_on", []) or [])
         for h in eng.hosts:
             for s in h.services:

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- 獨立審查修正(13 項,皆有回歸測試 tests/test_review_fixes.py):
+  - hashcat potfile 匯入會濾掉終端機控制碼(含 `$HEX[]` 解碼結果),`mask()` 與 Markdown 輸出也一律去掉控制字元;控制碼過濾補上 C1(U+0080–U+009F)。
+  - Markdown 輸出(報告、Obsidian、brief、writeup)跳脫 `[ ]` 與反引號,工具輸出不能變成連結或會自動載入的外部圖片;nmap 主機名稱必須像 DNS 名稱。
+  - nmap 位址必須是合法 IP,否則略過並提示(避免一個惡意檔案讓 board/targets/export 壞掉)。
+  - 指令清單(`cmds`、`search`、Obsidian 時間線、writeup)統一遮蔽:已知憑證、flag 值,以及 sshpass/NetExec/evil-winrm/hydra 的 `-p`/`-H`、`--password`、`--hashes`、xfreerdp `/p:` 的值(nmap 的 `-p` 不動)。
+  - `search` 不再明文顯示非預設的 SNMP community。
+  - 「網域已淪陷」只認本網域的特權帳號,本機 SAM 的同名 Administrator 不算。
+  - IPv6:憑證可用位置的主機解析改用最後一個冒號切開,已拿下主機、橫向分析、`show`、`rm host` 都正確;`--url` 支援 `[IPv6]:port`。
+  - 同一帳號兩種寫法(INLANEFREIGHT\bob 與 inlanefreight.local\bob)不再算成密碼重用。
+  - 存檔遇到無法編碼的字元(JSON 裡的孤立 surrogate)改用替代字元,且先編碼再做快照,不再匯入後崩潰、白白吃掉歷史快照。
+  - ldapdomaindump 網域推測改為線性時間,大檔不再卡住數十秒。
+  - 格式變動提醒不再對已說明原因的匯入(不在 scope、還沒掃、對不到已存雜湊)誤報。
+  - `archive --restore` 只接受資料夾名稱本身就是合法名稱、且含 engagement.json 的封存檔。
 - 匯入 RustScan:主控台 `Open IP:PORT`、`-g` greppable,以及接 nmap 的整份輸出(兩邊合併,nmap 的服務資訊優先;只有 RustScan 看到的埠也保留)。遵守 scope。
 - 格式變動防護:認得工具卻解析不出任何新資料時,`import` 會加 ⚠ 提醒(可能是工具新版改了格式),不再默默 +0;重複匯入同一份內容、或匯入器已說明原因時不提醒。新增 docs/FORMATS.md 說明防線與處理步驟。
 - `demo` 把 svc_sql 設為 admincount(過度授權的服務帳號),展示特權帳號高亮(brief/報告)。

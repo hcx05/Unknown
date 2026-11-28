@@ -171,11 +171,15 @@ def parse_file(path: str | Path) -> list[Host]:
     raise ValueError("unrecognised nmap output; use -oX (XML), -oG (greppable) or -oN (normal)")
 
 
+_HOSTNAME = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9_-]{1,63}(?:\.[A-Za-z0-9_-]{1,63})*\.?$")
+
+
 def _sanitize(h: Host) -> None:
     """Banners and NSE output are attacker-controlled and get printed to the
-    terminal later: drop escape sequences and control characters."""
+    terminal later: drop escape sequences and control characters. Hostnames
+    must look like DNS names (no Markdown, spaces or paths)."""
     from .nxc import _ANSI
-    h.hostnames = [x for x in (_ANSI.sub("", n).strip() for n in h.hostnames) if x]
+    h.hostnames = [x for x in (_ANSI.sub("", n).strip() for n in h.hostnames) if x and _HOSTNAME.match(x)]
     h.os = _ANSI.sub("", h.os or "")
     for s in h.services:
         for attr in ("name", "product", "version", "extra"):
@@ -186,7 +190,14 @@ def _sanitize(h: Host) -> None:
 def merge(eng: Engagement, hosts: list[Host]) -> dict:
     """Merge scanned hosts into the engagement. Returns counts for reporting."""
     stats = {"hosts_new": 0, "services_new": 0, "services_updated": 0, "out_of_scope": []}
+    import ipaddress
     for h in hosts:
+        try:  # the address must be an IP; a crafted one would break every view
+            h.ip = str(ipaddress.ip_address(h.ip.strip()))
+        except ValueError:
+            stats.setdefault("bad_address", 0)
+            stats["bad_address"] += 1
+            continue
         _sanitize(h)
         if not eng.in_scope(h.ip):  # empty scope authorises nothing
             stats["out_of_scope"].append(h.ip)

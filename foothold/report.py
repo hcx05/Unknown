@@ -7,6 +7,8 @@ shared; pass reveal=True for the operator's private copy.
 
 from __future__ import annotations
 
+import re
+
 from .advisor import gaps, suggest
 from .mdsafe import cell, code
 from .store import Engagement, short_time
@@ -18,12 +20,47 @@ SEV_BADGE = {
 }
 
 
+_CTRL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
 def mask(secret: str) -> str:
+    secret = _CTRL.sub("", secret or "")
     if not secret:
         return ""
     if len(secret) <= 2:
         return "•" * len(secret)
     return f"{secret[0]}{'•' * (len(secret) - 2)}{secret[-1]}"
+
+
+# option values that are passwords or hashes in a typed command. `-p`/`-H` only
+# count for tools where they mean password/hash (for nmap `-p` is ports).
+_PW_TOOLS = re.compile(r"(?:^|[\s/])(?:nxc|netexec|crackmapexec|cme|evil-winrm|sshpass|hydra)\b")
+_PW_SHORT = re.compile(r"(?P<opt>(?:^|\s)(?:-p|-H)\s+)(?P<val>'[^']*'|\"[^\"]*\"|\S+)")
+_PW_LONG = re.compile(r"(?P<opt>(?:^|\s)(?:--password|--hashes|-hashes)(?:\s+|=))(?P<val>'[^']*'|\"[^\"]*\"|\S+)")
+_PW_RDP = re.compile(r"(?P<opt>(?:^|\s)/p(?:th)?:)(?P<val>\S+)")
+
+
+def _mask_opt(m: re.Match) -> str:
+    v = m.group("val")
+    q = v[0] if v[:1] in ("'", '"') and len(v) >= 2 and v[-1] == v[0] else ""
+    inner = v[1:-1] if q else v
+    return m.group("opt") + q + mask(inner) + q
+
+
+def mask_cmd(eng, text: str, reveal: bool = False) -> str:
+    """Mask a typed command for display: every known credential secret and
+    flag value, plus password/hash option values (sshpass -p, nxc -H,
+    --password, xfreerdp /p:) even when they were never recorded as a cred."""
+    if reveal:
+        return text
+    secrets = {c.secret for c in eng.creds if len(c.secret or "") >= 4} | {v for v in eng.flags.values() if len(v or "") >= 4}
+    for s in sorted(secrets, key=len, reverse=True):
+        text = text.replace(s, mask(s))
+    text = _PW_LONG.sub(_mask_opt, text)
+    text = _PW_RDP.sub(_mask_opt, text)
+    if _PW_TOOLS.search(text):
+        text = _PW_SHORT.sub(_mask_opt, text)
+    return text
 
 
 TAG_ZH = {"asrep": "不需預驗證", "spn": "有 SPN", "admincount": "adminCount", "desc-pw": "描述疑似含密碼", "disabled": "停用"}

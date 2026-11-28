@@ -44,7 +44,7 @@ def _e(s) -> str:
 
 
 def render(eng: Engagement, reveal: bool = False) -> str:
-    owned = {v.split(":")[0] for c in eng.creds for v in c.valid_on}
+    owned = {v.rsplit(":", 1)[0] for c in eng.creds for v in c.valid_on}
     ns = sum(len(h.services) for h in eng.hosts)
     meta = []
     if eng.platform:
