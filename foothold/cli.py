@@ -450,6 +450,10 @@ def cmd_status(a) -> int:
         print(f"domain     : {eng.domain}")
     print(f"hosts      : {len(eng.hosts)}  services: {ns}")
     print(f"creds      : {len(eng.creds)}  users: {len(eng.users)}  findings: {len(eng.findings)}  flags: {len(eng.flags)}")
+    from .summary import headline
+    hl = headline(eng)
+    if hl:
+        print(f"狀態       : {hl}")
     from . import timer
     tl = timer.line(eng)
     if tl:
