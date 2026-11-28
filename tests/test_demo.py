@@ -46,3 +46,12 @@ def test_demo_cms_step_points_at_wordpress_note():
     eng = demo.build()
     cms = [s for s in advisor.suggest(eng, host_ip="10.10.10.5") if s.topic_id == "http-cms" and s.service.startswith("80/")]
     assert cms and cms[0].note == "02-Web/CMS/WordPress.md"
+
+
+def test_demo_showcases_password_reuse():
+    from foothold import analysis, demo
+    eng = demo.build()
+    shared = analysis.shared_secrets(eng)
+    assert any(g["count"] >= 2 for g in shared)  # svc_sql / svc_backup share a password
+    multi = analysis.multi_host_creds(eng)
+    assert any(len(m["hosts"]) >= 2 for m in multi)  # svc_sql valid on two hosts

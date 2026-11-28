@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `demo` 的資料加入密碼重用情境(svc_sql/svc_backup 共用密碼、svc_sql 跨兩台有效),讓新手一跑就看到重用分析與橫向提示。
 - writeup 標頭加「結果」一行(已拿下幾台、網域是否淪陷、flag 數)。
 - `brief`(文字與 --json)頂部加上狀態行與 `domain_owned` 旗標,讓 Claude skill 一眼看出是否已拿下網域。
 - 待破解雜湊的提示會標出其中幾個是 RC4(建議優先破),AES 較慢。
