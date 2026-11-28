@@ -97,3 +97,13 @@ def test_roast_prioritises_privileged_accounts():
     eng.add_cred(Credential(user="u", secret="p", valid_on=["10.0.0.5:smb"]))
     roast = [s for s in advisor.suggest(eng) if s.topic_id == "krb-roast"][0]
     assert "特權帳號優先:sqladmin" in roast.text
+
+
+def test_uncracked_gap_flags_rc4_first():
+    from foothold import advisor, store
+    from foothold.store import Credential
+    eng = store.Engagement(name="u", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.add_cred(Credential(user="svc1", kind="krb5tgs", secret="$krb5tgs$23$*svc1$LAB$x*$aa$bb"))
+    eng.add_cred(Credential(user="svc2", kind="krb5tgs", secret="$krb5tgs$18$svc2$LAB$*x*$aa$bb"))
+    hit = [x for x in advisor.gaps(eng) if "還沒破解" in x][0]
+    assert "其中 1 個是 RC4(優先破:svc1)" in hit
