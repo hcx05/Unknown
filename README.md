@@ -73,8 +73,8 @@ foothold writeup --out writeup.md      # 答案表、偵察、步驟、攻擊鏈
 | `use <name>` / `list` | 切換 / 列出 engagements |
 | `scope add\|rm <值…>` | 管理授權範圍 |
 | `set domain\|attacker_ip\|platform <值>` | 設定欄位 |
-| `brief` | 一頁 Markdown 現況給 Claude 讀(skill 對話開始先跑;秘密遮蔽) |
-| `import <file…> [--url BASE] [--dry-run]` | 匯入工具輸出,**依內容自動辨識**(30 多種:nmap、Web 目錄/vhost/子網域掃描、WhatWeb、WPScan、NetExec、smbmap、rpcclient、RID 列舉、LDAP、BloodHound、ldapdomaindump、enum4linux-ng、kerbrute、SNMP/NFS/DNS 列舉、hydra 與 Metasploit 登入結果、Responder、Nuclei、各種雜湊與 hashcat potfile…,完整清單見 [USAGE](docs/USAGE.md#認得哪些輸出));一次可給多個檔;`--dry-run` 只顯示會匯入什麼 |
+| `brief [--json]` | 一頁現況給 Claude 讀(skill 對話開始先跑;秘密遮蔽);`--json` 輸出結構化版 |
+| `import <file…> [--url BASE] [--dry-run]` | 匯入工具輸出,**依內容自動辨識**(30 多種:nmap、Web 目錄/vhost/子網域掃描、WhatWeb、WPScan、NetExec、smbmap、rpcclient、RID 列舉、LDAP、BloodHound、ldapdomaindump、enum4linux-ng、kerbrute、SNMP/NFS/DNS 列舉、hydra 與 Metasploit 登入結果、Responder、Nuclei、mimikatz、各種雜湊與 hashcat potfile…,完整清單見 [USAGE](docs/USAGE.md#認得哪些輸出));一次可給多個檔;`--dry-run` 只顯示會匯入什麼 |
 | `watch <dir> [--interval 5] [--once]` | 監看資料夾,新檔/改過的檔自動匯入(只讀檔,不執行工具;寫到一半的檔下次再試) |
 | `import-web` / `import-nxc` | 指定格式的匯入(通常直接用 `import` 即可)。Web: feroxbuster / gobuster dir / ffuf JSON;有線索的路徑(`.git`、`wp-`、API…)會指向筆記 |
 | `cred <user> [secret] [--kind --domain --source]` | 記錄憑證 |
@@ -99,7 +99,7 @@ foothold writeup --out writeup.md      # 答案表、偵察、步驟、攻擊鏈
 | `stats [--platform HTB]` | 跨所有 engagement 的學習統計:到第一組憑證/flag/管理員的中位耗時、最常見服務與 finding、題目進度、用過的提權線索、破解類型 |
 | `timer [start --hours N\|stop]` | 考試模式計時;board/status/next 顯示剩餘時間,剩不到一成會提醒收尾 |
 | `status` | 摘要 |
-| `board [--live --interval 3]` | 一頁總覽:主機 × 服務進度條、網段、憑證可用矩陣;`--live` 定時重繪,適合 tmux 側欄 |
+| `board [--live --interval 3]` | 一頁總覽:頂部狀態行(已拿下幾台、網域是否淪陷)、主機 × 服務進度條、網段、憑證可用矩陣、密碼重用;`--live` 定時重繪,適合 tmux 側欄 |
 | `search <字串> [--secrets]` | 跨主機/服務/NSE 輸出/路徑/憑證使用者/finding/時間線搜尋;密碼與 flag 預設不搜 |
 | `cred-valid <id> <host> <service> [--remove\|--failed]` | 記錄憑證在哪台哪個服務可用/無效(限 scope 內);`next` 會列出還沒試過的重用目標 |
 | `pivot [add\|rm <host> <CIDR> --via 方式]` | 網段與樞紐;只能指向 scope 內網段 |
