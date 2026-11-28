@@ -66,3 +66,13 @@ def test_brief_shows_gap_reminders():
     eng.add_cred(Credential(user="b", secret="dup", valid_on=["10.0.0.6:smb"]))
     md = brief.render(eng)
     assert "## 提醒" in md and "密碼重用" in md
+
+
+def test_brief_lists_privileged_accounts():
+    from foothold import brief, store
+    eng = store.Engagement(name="b", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.users += [{"user": "jdoe", "tags": []}, {"user": "sqladmin", "tags": ["admincount"]},
+                  {"user": "old", "tags": ["admincount", "disabled"]}]
+    md = brief.render(eng)
+    assert "特權帳號(admincount,高價值目標):sqladmin" in md
+    assert "old" not in md.split("特權帳號")[1].split("\n")[0]

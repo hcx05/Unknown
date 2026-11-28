@@ -119,6 +119,9 @@ def render(eng: Engagement, steps: int = 8) -> str:
         counts = {t: sum(1 for u in eng.users if t in u.get("tags", [])) for t in TAGS}
         tagline = "、".join(f"{t} {n}" for t, n in counts.items() if n)
         facts.append(f"帳號名單 {len(eng.users)} 個" + (f"(標記:{tagline})" if tagline else ""))
+        priv = [u["user"] for u in eng.users if "admincount" in u.get("tags", []) and "disabled" not in u.get("tags", [])]
+        if priv:
+            facts.append(f"特權帳號(admincount,高價值目標):{cell('、'.join(priv[:10]))}" + ("…" if len(priv) > 10 else ""))
     if eng.policy:
         facts.append(f"密碼政策:{cell(policy_line(eng.policy))}")
     open_q = [q for q in eng.questions if not eng.flags.get(q)]

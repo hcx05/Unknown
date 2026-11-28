@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `brief` 狀態段列出特權帳號(admincount,排除停用)名稱,讓 Claude skill 直接看到高價值目標。
 ## 0.8.0 — 2026-11-28
 
 - `brief`(文字版)新增「提醒」段,帶入 gaps 的高層提示(密碼重用、待破解 RC4、網域已拿下、未處理觀察等),讓 Claude skill 一眼看到。
