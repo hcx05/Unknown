@@ -43,7 +43,9 @@ def snapshot(eng: Engagement, steps: int = 8) -> dict:
                    "valid_on": list(c.valid_on)} for c in eng.creds],
         "users": {"total": len(eng.users),
                   "tags": {t: sum(1 for u in eng.users if t in u.get("tags", [])) for t in TAGS
-                           if any(t in u.get("tags", []) for u in eng.users)}},
+                           if any(t in u.get("tags", []) for u in eng.users)},
+                  "privileged": [u["user"] for u in eng.users
+                                 if "admincount" in u.get("tags", []) and "disabled" not in u.get("tags", [])]},
         "policy": policy_line(eng.policy) if eng.policy else "",
         "questions": {"total": len(eng.questions),
                       "answered": sum(1 for q in eng.questions if eng.flags.get(q)),

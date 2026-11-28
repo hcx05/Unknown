@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `brief --json` 的 users 區塊加 `privileged` 清單(啟用中的 admincount 帳號),方便程式/skill 直接鎖定高價值目標。
 - `brief` 狀態段列出特權帳號(admincount,排除停用)名稱,讓 Claude skill 直接看到高價值目標。
 ## 0.8.0 — 2026-11-28
 

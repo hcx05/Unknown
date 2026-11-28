@@ -76,3 +76,11 @@ def test_brief_lists_privileged_accounts():
     md = brief.render(eng)
     assert "特權帳號(admincount,高價值目標):sqladmin" in md
     assert "old" not in md.split("特權帳號")[1].split("\n")[0]
+
+
+def test_snapshot_lists_privileged_users():
+    from foothold import brief, store
+    eng = store.Engagement(name="b", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.users += [{"user": "jdoe", "tags": []}, {"user": "sqladmin", "tags": ["admincount"]},
+                  {"user": "old", "tags": ["admincount", "disabled"]}]
+    assert brief.snapshot(eng)["users"]["privileged"] == ["sqladmin"]
