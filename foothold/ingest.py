@@ -1,7 +1,7 @@
 """One entry point for every supported tool output, plus folder watching.
 
 detect() looks at the content (not the filename) and returns one of:
-  nmap | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | mimikatz | hashdump | potfile | roast |
+  nmap | rustscan | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | mimikatz | hashdump | potfile | roast |
   responder | ldif | smbmap | smbclient | odat | msf-login | hydra | ipmi | dnsenum | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | ssh-audit | smtp-user-enum | netuser | rpcclient | net-accounts | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from . import bloodhound, dns, e4l, hashdump, ipmi, mimikatz, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, smbmap, snmp, sshaudit, users, web, whatweb, wpscan
+from . import bloodhound, dns, e4l, hashdump, ipmi, mimikatz, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, rustscan, smbmap, snmp, sshaudit, users, web, whatweb, wpscan
 from .store import Credential, Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -29,6 +29,8 @@ def detect(text: str) -> str | None:
         return "nmap"
     if "Nmap scan report for" in text:
         return "nmap"
+    if ("Open " in text or "->" in text) and rustscan.looks_like(text):
+        return "rustscan"
     if wpscan.looks_like(text):
         return "wpscan"
     if nuclei.looks_like(text):
@@ -144,9 +146,36 @@ def domain_hint(kind: str | None, text: str) -> str:
     return cand if _DOMAIN_RE.fullmatch(cand) else ""
 
 
+def _state(eng: Engagement) -> str:
+    """Everything except the timeline, to tell whether an import added anything."""
+    from dataclasses import asdict
+    d = asdict(eng)
+    d.pop("timeline", None)
+    d.pop("ingested", None)
+    return json.dumps(d, sort_keys=True, ensure_ascii=False, default=str)
+
+
+DRIFT_HINT = ("認得這種工具,但沒解析出任何新資料:可能是空結果、資料已由別的檔案匯入過,或工具新版改了輸出格式。"
+              "若是後者,改匯入機器可讀格式(nmap -oX、Nuclei -jsonl、ffuf -of json、enum4linux-ng -oJ),"
+              "並見 docs/FORMATS.md 回報樣本")
+
+
+# the importer already said why nothing landed (needs a scan first, no target, out of scope)
+_EXPLAINED = re.compile(r"未匯入|先(?:\s*import|匯入)|還沒有掃描結果|找不到主機|scope 外")
+
+
 def ingest_text(eng: Engagement, text: str, name: str, base_url: str | None = None) -> str:
     kind = detect(text)
+    before = _state(eng) if kind else ""
     line = _ingest(eng, text, name, base_url, kind)
+    if kind and text.strip():
+        seen = "sha:" + hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()[:32]
+        if _state(eng) != before:
+            eng.ingested[seen] = kind
+        elif seen not in eng.ingested and not _EXPLAINED.search(line):
+            # recognised, never imported before, yet nothing landed: likely a
+            # format change in a newer tool version; say so instead of "+0"
+            line += f" ｜ ⚠ {DRIFT_HINT}"
     if kind not in ("nxc", "enum4linux-ng", "net-accounts"):  # those record the policy themselves
         pol = nxc.parse_policy(text)
         if len(pol) >= 2:
@@ -173,9 +202,25 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
             hosts = nmap.parse_greppable(text)
         else:
             hosts = nmap.parse_normal(text)
+        # RustScan piping into nmap: the Open lines come first in the same file;
+        # merge them before the nmap detail so nmap's service names win
+        rs = rustscan.parse(text) if "Open " in text else []
+        if rs:
+            st0 = nmap.merge(eng, rs)
         st = nmap.merge(eng, hosts)
+        if rs:
+            st["hosts_new"] += st0["hosts_new"]
+            st["services_new"] += st0["services_new"]
+            st["out_of_scope"] = sorted(set(st["out_of_scope"]) | set(st0["out_of_scope"]))
         eng.log(f"匯入 {name}(nmap):+{st['hosts_new']} 主機 / +{st['services_new']} 服務", kind="cmd")
         line = f"nmap:新主機 {st['hosts_new']} ｜ 新服務 {st['services_new']} ｜ 更新 {st['services_updated']}"
+        if st["out_of_scope"]:
+            line += f" ｜ 略過 scope 外 {len(st['out_of_scope'])}"
+        return line
+    if kind == "rustscan":
+        st = nmap.merge(eng, rustscan.parse(text))
+        eng.log(f"匯入 {name}(rustscan):+{st['hosts_new']} 主機 / +{st['services_new']} 開放埠", kind="cmd")
+        line = f"rustscan:新主機 {st['hosts_new']} ｜ 新開放埠 {st['services_new']}(只知道埠開著;服務名稱要靠 nmap -sV 補)"
         if st["out_of_scope"]:
             line += f" ｜ 略過 scope 外 {len(st['out_of_scope'])}"
         return line
@@ -529,7 +574,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、mimikatz、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、net accounts、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、RustScan、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、mimikatz、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、net accounts、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
 
 
 def _zip_texts(path: Path) -> list[tuple[str, str]]:
@@ -583,7 +628,8 @@ def _looks_nmap(p: Path) -> bool:
             head = f.read(4096).decode("utf-8", "replace")
     except OSError:
         return False
-    return "<nmaprun" in head or "Nmap scan report for" in head or head.startswith("# Nmap") or ("Host:" in head and "Ports:" in head)
+    return ("<nmaprun" in head or "Nmap scan report for" in head or head.startswith("# Nmap") or ("Host:" in head and "Ports:" in head)
+            or rustscan.looks_like(head))
 
 
 def scan_dir(eng: Engagement, folder: Path) -> list[tuple[Path, str]]:

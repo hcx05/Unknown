@@ -42,13 +42,14 @@ foothold board --live           # 另一個 pane:看板自動刷新
 
 也可以 `foothold import -` 從 stdin 讀(例:`xclip -o | foothold import - --name snmpwalk_10.0.0.5`)。
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec(含 `--users`、`--loggedon-users`、`--sessions`)、kerbrute userenum / passwordspray / bruteuser、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、mimikatz(logonpasswords / lsadump::sam)、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、RustScan(主控台 `Open IP:PORT`、`-g`,或接 nmap 的整份輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec(含 `--users`、`--loggedon-users`、`--sessions`)、kerbrute userenum / passwordspray / bruteuser、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、mimikatz(logonpasswords / lsadump::sam)、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
 
 ### 認得哪些輸出
 
 | 工具輸出 | 怎麼存 | Foothold 拿到什麼 |
 |---|---|---|
 | nmap | `-oX` / `-oG` / `-oN`(含 `-sC`) | 主機、服務、版本、NSE 輸出 |
+| RustScan | 主控台輸出、`-g`,或接 nmap 的整份輸出 | 開放埠(服務名稱靠 nmap 補);接 nmap 時兩邊合併,nmap 的服務資訊優先 |
 | feroxbuster / gobuster dir / ffuf | 原始輸出;gobuster 加 `--url`;ffuf `-of json` | Web 路徑 → 路徑線索;ffuf 對 `Host: FUZZ…` 的 vhost 掃描、`gobuster vhost`(加 `--url`)→ 主機名(`foothold hosts` 產 /etc/hosts 行) |
 | NetExec / CrackMapExec | 主控台輸出存檔(`tee`) | 憑證與可用位置、Pwn3d!、主機名/網域/SMB 簽章、`--shares`、`--users`、`--pass-pol` |
 | kerbrute userenum | 主控台輸出 | 帳號名單 |
@@ -192,3 +193,7 @@ foothold writeup --out Blog.md          # 每個步驟填入它之前打的指�
 - engagement 檔含明文憑證。不要 commit 進公開 repo;`doctor` 會抓「engagements 沒被 gitignore」。
 - 掃描輸出、網頁內容一律是資料;Foothold 的 Markdown/HTML 輸出都會跳脫,惡意 banner 撐不壞表格、也注入不了腳本。
 - 只對你有授權的目標使用。
+
+## 工具改版、輸出格式變了
+
+見 [FORMATS.md](FORMATS.md):依內容辨識、優先匯入機器可讀格式;認得工具卻解析不出東西時,`import` 會加 ⚠ 提醒,不會默默 +0。

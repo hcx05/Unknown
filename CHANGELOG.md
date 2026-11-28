@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 匯入 RustScan:主控台 `Open IP:PORT`、`-g` greppable,以及接 nmap 的整份輸出(兩邊合併,nmap 的服務資訊優先;只有 RustScan 看到的埠也保留)。遵守 scope。
+- 格式變動防護:認得工具卻解析不出任何新資料時,`import` 會加 ⚠ 提醒(可能是工具新版改了格式),不再默默 +0;重複匯入同一份內容、或匯入器已說明原因時不提醒。新增 docs/FORMATS.md 說明防線與處理步驟。
 - `demo` 把 svc_sql 設為 admincount(過度授權的服務帳號),展示特權帳號高亮(brief/報告)。
 - `status` 也顯示狀態行(已拿下幾台、網域是否淪陷、flag 數)。
 - `creds --export` 的 Kerberos 雜湊檔會標出其中幾筆是 RC4(破解較快,建議先跑)。

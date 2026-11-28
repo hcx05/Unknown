@@ -3,11 +3,11 @@
 import pytest
 
 from foothold import demo, ingest
-from tests import test_dns, test_e4l, test_hashdump, test_ipmi, test_ldif, test_mimikatz, test_msf, test_nfs, test_nuclei, test_odat, test_potfile, test_responder, test_roast, test_rpcclient, test_smbmap, test_snmp, test_sshaudit, test_users, test_whatweb, test_wpscan
+from tests import test_dns, test_e4l, test_hashdump, test_ipmi, test_ldif, test_mimikatz, test_msf, test_nfs, test_nuclei, test_odat, test_potfile, test_responder, test_roast, test_rpcclient, test_rustscan, test_smbmap, test_snmp, test_sshaudit, test_users, test_whatweb, test_wpscan
 from tests.conftest import NMAP_GREP, NMAP_XML
 
 CASES = [
-    ("nmap", NMAP_XML), ("nmap", NMAP_GREP), ("nmap", demo.NMAP_NORMAL),
+    ("nmap", NMAP_XML), ("nmap", NMAP_GREP), ("nmap", demo.NMAP_NORMAL), ("rustscan", test_rustscan.OPEN), ("rustscan", test_rustscan.GREP), ("nmap", test_rustscan.PIPED),
     ("web", demo.FEROX), ("nxc", demo.NETEXEC), ("nxc", demo.NETEXEC_SHARES), ("nxc", test_hashdump.NXC_SAM),
     ("kerbrute", demo.KERBRUTE), ("enum4linux-ng", test_e4l.E4L), ("bloodhound", test_users.BH),
     ("nuclei", test_nuclei.JSONL), ("hashdump", test_hashdump.DUMP), ("potfile", test_potfile.POT),

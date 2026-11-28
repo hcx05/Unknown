@@ -74,7 +74,7 @@ foothold writeup --out writeup.md      # 答案表、偵察、步驟、攻擊鏈
 | `scope add\|rm <值…>` | 管理授權範圍 |
 | `set domain\|attacker_ip\|platform <值>` | 設定欄位 |
 | `brief [--json]` | 一頁現況給 Claude 讀(skill 對話開始先跑;秘密遮蔽);`--json` 輸出結構化版 |
-| `import <file…> [--url BASE] [--dry-run]` | 匯入工具輸出,**依內容自動辨識**(30 多種:nmap、Web 目錄/vhost/子網域掃描、WhatWeb、WPScan、NetExec、smbmap、rpcclient、RID 列舉、LDAP、BloodHound、ldapdomaindump、enum4linux-ng、kerbrute、SNMP/NFS/DNS 列舉、hydra 與 Metasploit 登入結果、Responder、Nuclei、mimikatz、各種雜湊與 hashcat potfile…,完整清單見 [USAGE](docs/USAGE.md#認得哪些輸出));一次可給多個檔;`--dry-run` 只顯示會匯入什麼 |
+| `import <file…> [--url BASE] [--dry-run]` | 匯入工具輸出,**依內容自動辨識**(30 多種:nmap、RustScan、Web 目錄/vhost/子網域掃描、WhatWeb、WPScan、NetExec、smbmap、rpcclient、RID 列舉、LDAP、BloodHound、ldapdomaindump、enum4linux-ng、kerbrute、SNMP/NFS/DNS 列舉、hydra 與 Metasploit 登入結果、Responder、Nuclei、mimikatz、各種雜湊與 hashcat potfile…,完整清單見 [USAGE](docs/USAGE.md#認得哪些輸出));一次可給多個檔;`--dry-run` 只顯示會匯入什麼 |
 | `watch <dir> [--interval 5] [--once]` | 監看資料夾,新檔/改過的檔自動匯入(只讀檔,不執行工具;寫到一半的檔下次再試) |
 | `import-web` / `import-nxc` | 指定格式的匯入(通常直接用 `import` 即可)。Web: feroxbuster / gobuster dir / ffuf JSON;有線索的路徑(`.git`、`wp-`、API…)會指向筆記 |
 | `cred <user> [secret] [--kind --domain --source]` | 記錄憑證 |
@@ -125,6 +125,7 @@ foothold writeup --out writeup.md      # 答案表、偵察、步驟、攻擊鏈
 ## 設計與安全
 
 - 純狀態函式:`advisor` 不碰網路、不執行東西;要不要、怎麼打由操作者決定。
+- 工具改版導致格式變動:依內容辨識、偏好機器可讀格式,認得卻解析不出東西時會提醒,見 [docs/FORMATS.md](docs/FORMATS.md)。
 - 掃描輸出(banner、script、網頁)一律當**資料**存放,不當指令執行;nmap XML 匯入會拒絕含實體宣告(entity)的檔案。
 - 報告預設遮蔽密碼、雜湊與 flag,方便分享;`--reveal` 才出明文。
 - Markdown/HTML 輸出都會跳脫目標回傳的字串:惡意 banner 撐不壞表格、也注入不了標記或腳本。
