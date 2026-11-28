@@ -45,3 +45,14 @@ def test_brief_snapshot_json_masks_and_parses():
     assert "Fict-Secret-123" not in blob
     assert json.loads(blob)["reuse"]["shared_secrets"][0]["count"] == 2
     assert snap["hosts"][0]["ip"] == "10.0.0.5"
+
+
+def test_brief_includes_domain_headline():
+    from foothold import brief, store
+    from foothold.store import Credential
+    eng = store.Engagement(name="b", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.host("10.0.0.5", create=True)
+    eng.users.append({"user": "admin", "tags": ["admincount"]})
+    eng.add_cred(Credential(user="admin", domain="lab.htb", secret="x", valid_on=["10.0.0.5:smb"]))
+    assert brief.snapshot(eng)["domain_owned"] is True
+    assert "網域已淪陷" in brief.render(eng)

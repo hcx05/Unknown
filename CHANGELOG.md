@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `brief`(文字與 --json)頂部加上狀態行與 `domain_owned` 旗標,讓 Claude skill 一眼看出是否已拿下網域。
 - 待破解雜湊的提示會標出其中幾個是 RC4(建議優先破),AES 較慢。
 - `board` 與報告頂部加一行總結:主機數、已拿下數、網域是否淪陷、flag 數;網域淪陷時在 board 以綠色標示。
 - `next` 的 Kerberoast/AS-REP 會把特權帳號(admincount)排到前面並標 ★,優先打下高價值目標。

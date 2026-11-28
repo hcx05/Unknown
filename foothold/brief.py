@@ -23,12 +23,14 @@ def snapshot(eng: Engagement, steps: int = 8) -> dict:
     from .analysis import multi_host_creds, shared_secrets
     from .nxc import policy_line
     from .observe import observe
+    from .summary import domain_owned, headline
     from .users import TAGS
 
     owned = {v.split(":")[0] for c in eng.creds for v in c.valid_on}
     return {
         "name": eng.name, "scope": list(eng.scope), "domain": eng.domain,
         "platform": eng.platform,
+        "headline": headline(eng), "domain_owned": domain_owned(eng),
         "hosts": [{
             "ip": h.ip, "hostnames": list(h.hostnames), "os": h.os or "",
             "owned": h.ip in owned,
@@ -74,7 +76,12 @@ def render(eng: Engagement, steps: int = 8) -> str:
     tl = timer.line(eng)
     if tl:
         meta.append(cell(tl))
-    L += ["- " + " ｜ ".join(meta), ""]
+    L += ["- " + " ｜ ".join(meta)]
+    from .summary import headline
+    hl = headline(eng)
+    if hl:
+        L.append("- " + cell(hl))
+    L.append("")
 
     if eng.hosts:
         L += ["## 主機", ""]
