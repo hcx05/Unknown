@@ -94,13 +94,17 @@
 - [x] 網域拿下後 `next` 轉為收 flag、寫報告、pass-the-hash。(2026-11-28)
 - [x] Kerberos roast 雜湊標出 RC4/AES 加密類型與破解難度,`next` 顯示分佈。(2026-11-28)
 
-## 待辦(依價值排序)
-
 - [x] `enum4linux-ng` 特權群組成員(Domain/Enterprise Admins 等)→ 標記 admincount。(2026-11-28)
 - [x] `brief --json`:給程式/skill 讀的結構化現況(與人讀版並存,秘密遮蔽)。(2026-11-28)
 - [x] `next` 把特權帳號(admincount)排在 Kerberoast/AS-REP 前面並標 ★。(2026-11-28)
-- [ ] BloodHound groups.json → 特權群組成員標記(與 enum4linux-ng 對齊)。
 - [x] `report`/`board` 頂部一行總結:主機數、已拿下數、網域是否淪陷、flag 數(`summary.headline`)。(2026-11-28)
+- [x] `brief` 列出特權帳號名稱;`brief --json` 加 `users.privileged`。(2026-11-28)
+- [x] 待破解提示標出 RC4(優先破);`brief` 加「提醒」段帶入 gaps。(2026-11-28)
+- [x] 0.8.0 發版:重用分析、mimikatz、loggedon、NTDS/SAM 來源、噴灑頻率、狀態行。(2026-11-28)
+
+## 待辦(依價值排序)
+
+- [ ] BloodHound groups.json → 特權群組成員標記。注意:BloodHound 成員以 SID 記錄,需跨檔(users)解析 SID,且 users 的 Properties 已帶 admincount,價值有限。
 - [ ] Certipy / AD CS(ESCx)輸出:等 Pentest-Note 有對應筆記再做,否則無處對應。
 
 ## 不做
