@@ -47,15 +47,51 @@ def _mask_opt(m: re.Match) -> str:
     return m.group("opt") + q + mask(inner) + q
 
 
+def _known_secrets(eng) -> list[str]:
+    s = {c.secret for c in eng.creds if len(c.secret or "") >= 4} | {v for v in eng.flags.values() if len(v or "") >= 4}
+    return sorted(s, key=len, reverse=True)
+
+
+def redact_text(eng, text: str, secrets: list[str] | None = None) -> str:
+    """Mask every known credential secret and flag value inside free text."""
+    for s in (secrets if secrets is not None else _known_secrets(eng)):
+        if s in text:
+            text = text.replace(s, mask(s))
+    return text
+
+
+def redacted(eng):
+    """A copy of the engagement safe to render for sharing: known secrets and
+    flags are masked inside every free-text field (notes, timeline, findings,
+    typed commands, script output, privesc clues). Credential and flag records
+    themselves are left for the renderer, which masks them by default."""
+    import copy
+    out = copy.deepcopy(eng)
+    sec = _known_secrets(eng)
+    if not sec:
+        return out
+    for ev in out.timeline:
+        ev.text = redact_text(eng, ev.text, sec)
+    for f in out.findings:
+        f.title, f.detail, f.evidence = (redact_text(eng, x or "", sec) for x in (f.title, f.detail, f.evidence))
+    for c in out.shell:
+        c["cmd"] = mask_cmd(eng, c.get("cmd", ""))
+    for h in out.hosts:
+        for x in h.local:
+            x["text"] = redact_text(eng, x.get("text", ""), sec)
+        for s in h.services:
+            s.scripts = {k: redact_text(eng, v, sec) if isinstance(v, str) else v for k, v in s.scripts.items()}
+            s.product, s.extra = redact_text(eng, s.product or "", sec), redact_text(eng, s.extra or "", sec)
+    return out
+
+
 def mask_cmd(eng, text: str, reveal: bool = False) -> str:
     """Mask a typed command for display: every known credential secret and
     flag value, plus password/hash option values (sshpass -p, nxc -H,
     --password, xfreerdp /p:) even when they were never recorded as a cred."""
     if reveal:
         return text
-    secrets = {c.secret for c in eng.creds if len(c.secret or "") >= 4} | {v for v in eng.flags.values() if len(v or "") >= 4}
-    for s in sorted(secrets, key=len, reverse=True):
-        text = text.replace(s, mask(s))
+    text = redact_text(eng, text)
     text = _PW_LONG.sub(_mask_opt, text)
     text = _PW_RDP.sub(_mask_opt, text)
     if _PW_TOOLS.search(text):
@@ -79,6 +115,8 @@ def user_tag_line(eng) -> str:
 
 
 def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
+    if not reveal:
+        eng = redacted(eng)
     L: list[str] = []
     L.append(f"# {eng.name}")
     L.append("")

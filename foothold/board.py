@@ -53,6 +53,8 @@ def access_matrix(eng: Engagement) -> list[tuple[str, list[str]]]:
 
 
 def render(eng: Engagement, stream=None) -> str:
+    from .report import redacted
+    eng = redacted(eng)
     stream = stream or sys.stdout
     c = _C(_use_color(stream))
     L: list[str] = []

@@ -37,6 +37,7 @@ foothold import scans/initial.xml              # -oX / -oG / -oN 都行
 
 ```bash
 foothold watch ./scans          # 新檔/改過的檔自動匯入;寫到一半的檔下次再試
+                                # watch 跑著時照常用 note/finding/flag:兩邊同時改時,後存的一方會收到「被改過、請重新執行」而不是默默蓋掉;watch 會自己重載重掃
 foothold board --live           # 另一個 pane:看板自動刷新
 ```
 
@@ -157,6 +158,7 @@ foothold writeup --out "Blog.md"           # HTB-Academy writeup 骨架,TODO 處
 foothold report --out report.html          # 單檔離線 HTML
 foothold report --out report.md
 foothold export ../Pentest-Note/Engagements   # Obsidian 資料夾,[[...]] 直連你的筆記
+                                              # 重複匯出不會刪或蓋掉你手寫/手改的檔:手改過的頁面會先改名保留(.手改-時間.md)
 ```
 
 密碼、雜湊、flag **預設遮蔽**;要明文加 `--reveal`,而且別外流。
@@ -197,3 +199,9 @@ foothold writeup --out Blog.md          # 每個步驟填入它之前打的指�
 ## 工具改版、輸出格式變了
 
 見 [FORMATS.md](FORMATS.md):依內容辨識、優先匯入機器可讀格式;認得工具卻解析不出東西時,`import` 會加 ⚠ 提醒,不會默默 +0。
+
+## 資料安全
+
+- 分享用輸出(brief、`brief --json`、board、Markdown/HTML 報告、writeup、Obsidian)在預設模式下,會把已登錄的密碼與 flag 從所有自由文字(筆記、時間線、finding、指令、script 輸出)裡遮蔽;只有 `--reveal` 才顯示。
+- 同一份 engagement 同時被兩個指令修改時,後存的一方收到衝突訊息,變更不會被默默覆蓋。
+- 存檔是完整寫入後才取代正式檔;較新版 Foothold 寫的資料檔,這版只讀不寫。

@@ -581,36 +581,53 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、RustScan、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、mimikatz、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、net accounts、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
 
 
-def _zip_texts(path: Path) -> list[tuple[str, str]]:
-    """users.json / computers.json members of a BloodHound zip (read in memory, never extracted)."""
+MAX_ZIP_MEMBERS = 16  # BloodHound zips hold one users.json and one computers.json
+
+
+def _zip_texts(path: Path):
+    """users.json / computers.json members of a BloodHound zip, one at a time
+    (read in memory, never extracted). The decompressed total across members
+    is capped at MAX_BYTES, checked against what is actually read."""
     import zipfile
-    out = []
     try:
         z = zipfile.ZipFile(path)
     except zipfile.BadZipFile as e:
         raise ValueError(f"壞掉的 zip:{e}") from None
+    mb = MAX_BYTES // 1024 // 1024
     with z:
-        for info in z.infolist():
-            name = info.filename
-            if info.is_dir() or not name.lower().endswith(("users.json", "computers.json")):
-                continue
-            if info.file_size > MAX_BYTES:
-                raise ValueError(f"{name} 超過 {MAX_BYTES // 1024 // 1024} MB,不匯入")
+        wanted = [i for i in z.infolist()
+                  if not i.is_dir() and i.filename.lower().endswith(("users.json", "computers.json"))]
+        if not wanted:
+            raise ValueError("zip 裡沒有 *users.json / *computers.json(目前只讀這兩種)")
+        if len(wanted) > MAX_ZIP_MEMBERS:
+            raise ValueError(f"zip 裡有 {len(wanted)} 個 users/computers JSON,超過 {MAX_ZIP_MEMBERS} 個,不匯入")
+        if sum(i.file_size for i in wanted) > MAX_BYTES:
+            raise ValueError(f"zip 解壓後合計超過 {mb} MB,不匯入")
+        budget = MAX_BYTES
+        for info in wanted:
             with z.open(info) as f:
-                data = f.read(MAX_BYTES + 1)
-            if len(data) > MAX_BYTES:
-                raise ValueError(f"{name} 超過 {MAX_BYTES // 1024 // 1024} MB,不匯入")
-            out.append((name, data.decode("utf-8-sig", errors="replace")))
-    if not out:
-        raise ValueError("zip 裡沒有 *users.json / *computers.json(目前只讀這兩種)")
-    return out
+                data = f.read(budget + 1)  # the header size can lie; count real bytes
+            if len(data) > budget:
+                raise ValueError(f"zip 解壓後合計超過 {mb} MB,不匯入")
+            budget -= len(data)
+            yield info.filename, data.decode("utf-8-sig", errors="replace")
+            del data
 
 
 def ingest_file(eng: Engagement, path: Path, base_url: str | None = None) -> str:
     if path.suffix.lower() == ".zip":
         if path.stat().st_size > MAX_BYTES:
             raise ValueError(f"{path.name} 超過 {MAX_BYTES // 1024 // 1024} MB,不匯入")
-        return " / ".join(ingest_text(eng, text, f"{path.name}:{name}") for name, text in _zip_texts(path))
+        # all or nothing: a failure part-way leaves the engagement as it was
+        import copy
+        from dataclasses import fields
+        snap = copy.deepcopy(eng)
+        try:
+            return " / ".join(ingest_text(eng, text, f"{path.name}:{name}") for name, text in _zip_texts(path))
+        except BaseException:
+            for f in fields(eng):
+                setattr(eng, f.name, getattr(snap, f.name))
+            raise
     return ingest_text(eng, read_text(path), path.name, base_url)
 
 
@@ -636,7 +653,7 @@ def _looks_nmap(p: Path) -> bool:
             or rustscan.looks_like(head))
 
 
-def scan_dir(eng: Engagement, folder: Path) -> list[tuple[Path, str]]:
+def scan_dir(eng: Engagement, folder: Path, stat_cache: dict | None = None) -> list[tuple[Path, str]]:
     """Import every new/changed recognised file in folder (non-recursive).
 
     Seen fingerprints live in eng.ingested so re-runs are cheap and idempotent.
@@ -648,7 +665,14 @@ def scan_dir(eng: Engagement, folder: Path) -> list[tuple[Path, str]]:
     files.sort(key=lambda p: 0 if _looks_nmap(p) else 1)
     for p in files:
         try:
-            fp = fingerprint(p)
+            st = p.stat()
+            hit = stat_cache.get(str(p)) if stat_cache is not None else None
+            if hit and hit[:2] == (st.st_size, st.st_mtime_ns):
+                fp = hit[2]  # same size and mtime as last tick: reuse the hash
+            else:
+                fp = fingerprint(p)
+                if stat_cache is not None:
+                    stat_cache[str(p)] = (st.st_size, st.st_mtime_ns, fp)
         except OSError as e:
             out.append((p, f"skip: {e}"))
             continue

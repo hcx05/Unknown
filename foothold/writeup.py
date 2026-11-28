@@ -109,6 +109,9 @@ def _step_title(ev) -> str:
 
 
 def render(eng: Engagement, reveal: bool = False) -> str:
+    if not reveal:
+        from .report import redacted
+        eng = redacted(eng)
     L: list[str] = [f"# {cell(eng.name)} — Writeup", ""]
     primary = eng.hosts[0] if eng.hosts else None
     hdr = [f"> {cell(eng.platform) or '<!-- 平台 / 模組 -->'}"]

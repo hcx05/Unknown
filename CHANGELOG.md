@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- 第二次外部審查修正(8 項,回歸測試在 tests/test_share_redaction.py、tests/test_persistence_safety.py):
+  - 預設(未 `--reveal`)的 brief、`brief --json`、board、Markdown/HTML 報告、writeup、Obsidian 匯出,會先把已登錄的密碼與 flag 從所有自由文字遮蔽(筆記、時間線、finding 標題/說明/證據、指令、script 輸出、提權線索),在截斷與跳脫之前處理;測試搜尋整份輸出確認沒有明文。
+  - 同時編輯不再遺失資料:load 記住當時的檔案內容,save 在跨程序鎖內檢查;檔案已被別人改過就拒存並明確說明(`ConflictError`),`watch` 遇到衝突會重載後重掃。
+  - Obsidian 重複匯出只刪除/覆寫本工具上次寫出且未被改過的檔(`.foothold-export.json` 記錄雜湊);手寫的新檔保留,手改過的頁面改名保留為 `.手改-時間.md`。
+  - 寫檔確實寫完(處理 short write、fsync)才取代正式檔,失敗時正式檔保持原樣。
+  - 存檔不再把已存在的資料根目錄權限改成 0700(engagement 資料夾與機密檔仍是 owner-only)。
+  - 較新 schema 的資料檔只讀不寫;同版本中不認得的頂層欄位會原樣保留寫回。
+  - `watch` 會存下「看過、不是工具輸出」的檔案快取;大小與修改時間沒變就不重算雜湊。
+  - BloodHound zip 逐一處理成員,解壓後累計上限 50 MB、最多 16 個成員(以實際讀到的位元組計);中途失敗整包回復,不留下部分變更。
 - 獨立審查修正(13 項,皆有回歸測試 tests/test_review_fixes.py):
   - hashcat potfile 匯入會濾掉終端機控制碼(含 `$HEX[]` 解碼結果),`mask()` 與 Markdown 輸出也一律去掉控制字元;控制碼過濾補上 C1(U+0080–U+009F)。
   - Markdown 輸出(報告、Obsidian、brief、writeup)跳脫 `[ ]` 與反引號,工具輸出不能變成連結或會自動載入的外部圖片;nmap 主機名稱必須像 DNS 名稱。

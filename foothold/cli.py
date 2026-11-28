@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import board, nxc, report, web
+from . import board, nxc, report, store, web
 from .advisor import gaps, suggest
 from .store import (
     Credential,
@@ -204,16 +204,31 @@ def cmd_watch(a) -> int:
         return _err("沒有選定的 engagement。")
     if not a.once:
         print(f"監看 {folder}(每 {a.interval}s,Ctrl-C 結束)— 只讀檔,不執行任何工具")
+    stat_cache: dict = {}  # path -> (size, mtime_ns, sha256): skip re-hashing unchanged files
+    retried = False
     try:
         while True:
             eng = load(name)
-            results = ingest.scan_dir(eng, folder)
-            if results:
-                save(eng)
+            seen = dict(eng.ingested)
+            results = ingest.scan_dir(eng, folder, stat_cache)
+            # save when anything changed, including "seen, not a tool output"
+            # cache entries that produce no message
+            if results or eng.ingested != seen:
+                try:
+                    save(eng)
+                except store.ConflictError:
+                    # someone edited the engagement meanwhile: their change wins,
+                    # this scan is redone on top of it
+                    print("· engagement 剛被其他指令修改,重新載入後再掃一次")
+                    if a.once and retried:
+                        return _err("engagement 一直在變動,這次沒有存;稍後再跑")
+                    retried = True
+                    continue
                 for p, line in results:
                     print(f"{'·' if line.startswith('skip') else '✓'} {p.name} — {line}")
             if a.once:
                 return 0
+            retried = False
             time.sleep(a.interval)
     except KeyboardInterrupt:
         print()
@@ -565,8 +580,11 @@ def cmd_notes(a) -> int:
 def cmd_export(a) -> int:
     from . import obsidian
     eng = _resolve(a.engagement)
-    files = obsidian.export(eng, a.out, reveal=a.reveal)
+    kept: list = []
+    files = obsidian.export(eng, a.out, reveal=a.reveal, kept=kept)
     print(f"✓ 匯出 {len(files)} 個檔案到 {Path(a.out) / files[0].parent.name if files else a.out}")
+    for p in kept:
+        print(f"  保留你手寫/手改的檔案:{p.name}")
     if not a.reveal:
         print("  密碼/flag 已遮蔽;放進 Pentest-Note vault 內,[[...]] 連結會直接連到你的筆記。")
     return 0
@@ -1460,6 +1478,8 @@ def main(argv: list[str] | None = None) -> int:
         os.dup2(devnull, sys.stdout.fileno())
         return 0
     except FileNotFoundError as e:
+        return _err(str(e))
+    except (store.ConflictError, store.NewerSchemaError) as e:
         return _err(str(e))
     except (json.JSONDecodeError, TypeError, KeyError) as e:
         return _err(f"engagement 檔讀不進來({type(e).__name__}: {e});`foothold undo` 可還原上一版,或跑 `foothold doctor`")

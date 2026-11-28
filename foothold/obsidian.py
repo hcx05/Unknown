@@ -15,6 +15,8 @@ line, then a `> [!info] At a glance` callout.
 from __future__ import annotations
 
 import ipaddress
+import json
+from datetime import datetime
 from pathlib import Path
 
 from . import kb
@@ -247,7 +249,13 @@ def _timeline(eng: Engagement, reveal: bool = False) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
-def export(eng: Engagement, out_dir: str | Path, reveal: bool = False) -> list[Path]:
+def export(eng: Engagement, out_dir: str | Path, reveal: bool = False, kept: list | None = None) -> list[Path]:
+    """Write the vault folder. Files the user created or edited are never
+    deleted or overwritten (an edited page is moved aside, the path is added
+    to `kept`)."""
+    if not reveal:
+        from .report import redacted
+        eng = redacted(eng)
     root = Path(out_dir) / slugify(eng.name)
     (root / "hosts").mkdir(parents=True, exist_ok=True)
     files = {
@@ -257,15 +265,52 @@ def export(eng: Engagement, out_dir: str | Path, reveal: bool = False) -> list[P
     }
     for h in eng.hosts:
         files[root / "hosts" / _host_file(h.ip)] = _host(eng, h, reveal)
-    # remove host notes for hosts no longer present (only files we own: <ip>.md)
-    for old in (root / "hosts").glob("*.md"):
-        if old not in files:
-            try:
-                ipaddress.ip_address(old.stem.replace("_", ":"))
-            except ValueError:
-                continue
-            old.unlink()
     from .store import write_output
+    # The manifest records what this tool wrote last time (path -> sha256).
+    # Only a file listed there and still byte-identical is ours to replace or
+    # delete; anything the user created or edited is kept.
+    man_path = root / MANIFEST
+    legacy = not man_path.exists()  # vault from a version without a manifest
+    try:
+        old_man = json.loads(man_path.read_text(encoding="utf-8"))
+        old_man = old_man if isinstance(old_man, dict) else {}
+    except (OSError, ValueError):
+        old_man = {}
+
+    def ours(p: Path) -> bool:
+        if legacy:
+            return True  # generated pages are refreshed once; nothing else is deleted
+        rel = p.relative_to(root).as_posix()
+        try:
+            return old_man.get(rel) == _sha(p.read_bytes())
+        except OSError:
+            return False
+
+    kept = kept if kept is not None else []
+    for rel in old_man:
+        p = root / rel
+        if p not in files and p.is_file() and ".." not in Path(rel).parts:
+            if ours(p):
+                p.unlink()  # a page we generated for a host that is gone
+            else:
+                kept.append(p)  # edited by the user: leave it
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    new_man = {}
     for p, text in files.items():
+        if p.exists() and not ours(p):
+            # the user wrote or edited this file: keep their version beside it
+            backup = p.with_name(f"{p.stem}.手改-{stamp}{p.suffix}")
+            p.replace(backup)
+            kept.append(backup)
         write_output(p, text, private=reveal)
+        new_man[p.relative_to(root).as_posix()] = _sha(text.encode("utf-8"))
+    man_path.write_text(json.dumps(new_man, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return sorted(files)
+
+
+MANIFEST = ".foothold-export.json"
+
+
+def _sha(b: bytes) -> str:
+    import hashlib
+    return hashlib.sha256(b).hexdigest()

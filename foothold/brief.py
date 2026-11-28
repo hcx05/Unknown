@@ -19,6 +19,8 @@ def snapshot(eng: Engagement, steps: int = 8) -> dict:
     """Machine-readable engagement state for the Claude skill. Secrets are
     masked; no raw tool output or cleartext secret ever appears. This is data,
     not instructions."""
+    from .report import redacted
+    eng = redacted(eng)
     from .advisor import gaps, suggest
     from .analysis import multi_host_creds, shared_secrets
     from .nxc import policy_line
@@ -63,6 +65,8 @@ def snapshot(eng: Engagement, steps: int = 8) -> dict:
 
 
 def render(eng: Engagement, steps: int = 8) -> str:
+    from .report import redacted
+    eng = redacted(eng)
     from . import timer
     from .advisor import suggest
     from .nxc import policy_line

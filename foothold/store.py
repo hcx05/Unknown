@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import ipaddress
 import json
 import os
@@ -11,6 +13,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SCHEMA_VERSION = 1
+
+
+class ConflictError(RuntimeError):
+    """The engagement file changed on disk after this copy was loaded."""
+
+
+class NewerSchemaError(RuntimeError):
+    """The file was written by a newer Foothold; writing it back could drop data."""
 
 
 def now_iso() -> str:
@@ -244,6 +254,7 @@ class Engagement:
 
 def _from_dict(d: dict) -> Engagement:
     d = dict(d)
+    extra = {k: v for k, v in d.items() if k not in Engagement.__dataclass_fields__}
     hosts = []
     for h in d.pop("hosts", []):
         h = dict(h)
@@ -254,6 +265,8 @@ def _from_dict(d: dict) -> Engagement:
     eng.creds = [Credential(**c) for c in d.get("creds", [])]
     eng.findings = [Finding(**f) for f in d.get("findings", [])]
     eng.timeline = [Event(**e) for e in d.get("timeline", [])]
+    # top-level fields this version does not know are kept and written back
+    eng._extra = extra
     return eng
 
 
@@ -267,9 +280,14 @@ PRIVATE_FILE = 0o600
 PRIVATE_DIR = 0o700
 
 
-def _private_dir(d: Path) -> None:
-    """mkdir -p with owner-only permissions (engagement data holds credentials)."""
+def _private_dir(d: Path, existing_too: bool = True) -> None:
+    """mkdir -p with owner-only permissions (engagement data holds credentials).
+    With existing_too=False a folder that already exists keeps its permissions
+    (the data root may be a shared folder the user pointed FOOTHOLD_HOME at)."""
+    existed = d.is_dir()
     d.mkdir(parents=True, exist_ok=True)
+    if existed and not existing_too:
+        return
     try:
         d.chmod(PRIVATE_DIR)
     except OSError:
@@ -289,9 +307,19 @@ def _private_write(path: Path, data: bytes) -> None:
     tmp = path.with_name(path.name + ".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, PRIVATE_FILE)
     try:
-        os.write(fd, data)
-    finally:
+        view = memoryview(data)
+        while view:  # os.write may write less than asked
+            n = os.write(fd, view)
+            if n <= 0:
+                raise OSError("short write")
+            view = view[n:]
+        os.fsync(fd)
+    except BaseException:
         os.close(fd)
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        raise
+    os.close(fd)
     try:
         tmp.chmod(PRIVATE_FILE)  # O_CREAT mode is ignored when tmp already existed
     except OSError:
@@ -334,18 +362,53 @@ def undo(name: str, root: Path | None = None) -> Path:
     return latest
 
 
+def _digest(data: bytes | None) -> str | None:
+    return hashlib.sha256(data).hexdigest() if data is not None else None
+
+
+@contextlib.contextmanager
+def _locked(folder: Path):
+    """Cross-process lock for one engagement (POSIX flock; best effort elsewhere)."""
+    try:
+        import fcntl
+    except ImportError:  # pragma: no cover - Windows
+        yield
+        return
+    fd = os.open(folder / ".lock", os.O_RDWR | os.O_CREAT, PRIVATE_FILE)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+
+
 def save(eng: Engagement, root: Path | None = None) -> Path:
+    """Write the engagement. A copy that came from load() is only written if
+    the file is still what was loaded; otherwise ConflictError (nobody's change
+    is silently lost). A file from a newer Foothold is never written back."""
+    newer = getattr(eng, "_newer_schema", None)
+    if newer:
+        raise NewerSchemaError(f"{eng.name} 是較新版 Foothold 寫的(schema {newer}),這版只讀不寫,以免刪掉新欄位;請更新 Foothold")
     p = path_for(eng.name, root)
-    _private_dir(p.parent.parent)
+    _private_dir(p.parent.parent, existing_too=False)
     _private_dir(p.parent)
-    new_text = json.dumps(asdict(eng), ensure_ascii=False, indent=2) + "\n"
+    d = asdict(eng)
+    for k, v in getattr(eng, "_extra", {}).items():
+        d.setdefault(k, v)
+    new_text = json.dumps(d, ensure_ascii=False, indent=2) + "\n"
     # lone surrogates (from \ud800 in imported JSON) cannot be UTF-8 encoded:
     # replace them, and encode before taking a snapshot so a failure costs none
     data = new_text.encode("utf-8", errors="replace")
-    if p.exists() and p.read_bytes() == data:
-        return p  # unchanged: no snapshot, no rewrite
-    _backup(p)
-    _private_write(p, data)
+    with _locked(p.parent):
+        cur = p.read_bytes() if p.exists() else None
+        expected = getattr(eng, "_disk", "unset")
+        if expected != "unset" and _digest(cur) != expected:
+            raise ConflictError(f"{eng.name} 在你這次操作期間被另一個指令(例如 watch)改過;這次的變更沒有存,請重新執行")
+        if cur != data:
+            _backup(p)
+            _private_write(p, data)
+    eng._disk = _digest(data)
     return p
 
 
@@ -353,7 +416,13 @@ def load(name: str, root: Path | None = None) -> Engagement:
     p = path_for(name, root)
     if not p.exists():
         raise FileNotFoundError(f"no engagement named {name!r} under {p.parent.parent}")
-    return _from_dict(json.loads(p.read_text(encoding="utf-8")))
+    raw = p.read_bytes()
+    d = json.loads(raw.decode("utf-8"))
+    eng = _from_dict(d)
+    eng._disk = _digest(raw)  # save() refuses to overwrite a newer version
+    if isinstance(d.get("schema"), int) and d["schema"] > SCHEMA_VERSION:
+        eng._newer_schema = d["schema"]
+    return eng
 
 
 def list_names(root: Path | None = None) -> list[str]:
