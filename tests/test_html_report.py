@@ -82,3 +82,13 @@ def test_user_tag_line_in_reports():
     line = report.user_tag_line(eng)
     assert "不需預驗證 1(mmorgan)" in line and "old" not in line and "描述疑似含密碼 1(svc_backup)" in line
     assert "帳號標記" in report.render(eng) and "mmorgan" in html_report.render(eng)
+
+
+def test_html_report_shows_headline():
+    from foothold import html_report, store
+    from foothold.store import Credential
+    eng = store.Engagement(name="h", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.host("10.0.0.5", create=True)
+    eng.users.append({"user": "admin", "tags": ["admincount"]})
+    eng.add_cred(Credential(user="admin", domain="lab.htb", secret="x", valid_on=["10.0.0.5:smb"]))
+    assert "網域已淪陷" in html_report.render(eng)

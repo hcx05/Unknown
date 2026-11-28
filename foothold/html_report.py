@@ -64,6 +64,9 @@ def render(eng: Engagement, reveal: bool = False) -> str:
                      (len(eng.findings), "Findings"), (len(eng.flags), "Flags")):
         H.append(f"<div class='kpi'><b>{n}</b><span>{label}</span></div>")
     H.append("</div>")
+    from .summary import domain_owned, headline
+    H.append(f"<div class='meta'>{_e(headline(eng))}</div>" if not domain_owned(eng)
+             else f"<div class='meta'><b>{_e(headline(eng))}</b></div>")
     from .report import user_tag_line
     tag_line = user_tag_line(eng)
     if tag_line:
