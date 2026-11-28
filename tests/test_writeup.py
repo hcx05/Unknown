@@ -98,3 +98,14 @@ def test_writeup_notes_password_reuse(home):
     out = writeup.render(eng)
     assert "密碼重用:" in out and "Fict-Reuse" not in out
     assert "LAPS" in out
+
+
+def test_writeup_header_shows_result_headline(home):
+    from foothold import store, writeup
+    from foothold.store import Credential, Host
+    eng = store.Engagement(name="w", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.hosts.append(Host(ip="10.0.0.5"))
+    eng.users.append({"user": "admin", "tags": ["admincount"]})
+    eng.add_cred(Credential(user="admin", domain="lab.htb", secret="x", valid_on=["10.0.0.5:smb"]))
+    out = writeup.render(eng)
+    assert "> 結果:" in out and "網域已淪陷" in out

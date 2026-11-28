@@ -125,6 +125,10 @@ def render(eng: Engagement, reveal: bool = False) -> str:
         c = given[0]
         who = f"{c.domain}\\{c.user}" if c.domain else c.user
         hdr.append(f"> 授權帳號:{code(who + ' : ' + (c.secret if reveal else mask(c.secret)))}")
+    from .summary import headline
+    hl = headline(eng)
+    if hl:
+        hdr.append(f"> 結果:{cell(hl)}")
     hdr.append(f"> 日期:{eng.created[:10]}")
     L += ["\n".join(hdr), "", "---", ""]
 
