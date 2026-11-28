@@ -1075,7 +1075,13 @@ def _export_hashes(rows, out_dir: Path) -> int:
         fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write("\n".join(groups[kind]) + "\n")
-        print(f"✓ {p}({len(groups[kind])} 筆 {kind})")
+        note = ""
+        if kind.startswith("krb5"):
+            from .roast import enc_label
+            rc4 = sum(1 for h in groups[kind] if enc_label(h) == "RC4")
+            if rc4:
+                note = f",其中 {rc4} 筆 RC4(破解較快,建議先跑)"
+        print(f"✓ {p}({len(groups[kind])} 筆 {kind}{note})")
     print("破解方式與模式見你的筆記;破解後把 potfile `foothold import` 回來")
     return 0
 

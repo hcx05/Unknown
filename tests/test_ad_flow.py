@@ -87,3 +87,16 @@ def test_ad_domain_compromise_and_reuse(tmp_path, monkeypatch, capsys):
     assert snap["domain_owned"] is True
     assert any(g["count"] >= 2 for g in snap["reuse"]["shared_secrets"])
     assert "Fict-shared-9" not in _json.dumps(snap, ensure_ascii=False)
+
+
+def test_export_notes_rc4_count(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    spns = ("$krb5tgs$23$*svc$LAB$x*$" + "aa" * 16 + "$" + "bb" * 64 + "\n"
+            "$krb5tgs$18$svc2$LAB$*x*$" + "cc" * 16 + "$" + "dd" * 64 + "\n")
+    (tmp_path / "spns.txt").write_text(spns)
+    main(["new", "rc", "--scope", "10.0.0.0/24"])
+    main(["import", str(tmp_path / "spns.txt")])
+    capsys.readouterr()
+    assert main(["creds", "--uncracked", "--export", str(tmp_path / "h")]) == 0
+    out = capsys.readouterr().out
+    assert "1 筆 RC4" in out
