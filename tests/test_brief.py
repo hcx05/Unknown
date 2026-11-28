@@ -56,3 +56,13 @@ def test_brief_includes_domain_headline():
     eng.add_cred(Credential(user="admin", domain="lab.htb", secret="x", valid_on=["10.0.0.5:smb"]))
     assert brief.snapshot(eng)["domain_owned"] is True
     assert "網域已淪陷" in brief.render(eng)
+
+
+def test_brief_shows_gap_reminders():
+    from foothold import brief, store
+    from foothold.store import Credential
+    eng = store.Engagement(name="g", scope=["10.0.0.0/24"], domain="lab.htb")
+    eng.add_cred(Credential(user="a", secret="dup", valid_on=["10.0.0.5:smb"]))
+    eng.add_cred(Credential(user="b", secret="dup", valid_on=["10.0.0.6:smb"]))
+    md = brief.render(eng)
+    assert "## 提醒" in md and "密碼重用" in md

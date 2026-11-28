@@ -148,6 +148,13 @@ def render(eng: Engagement, steps: int = 8) -> str:
         L += [f"- {short_time(ev.at)} [{ev.kind}] {cell(ev.text[:160])}" for ev in recent]
         L.append("")
 
+    from .advisor import gaps
+    g = gaps(eng)
+    if g:
+        L += ["## 提醒", ""]
+        L += [f"- {cell(x)}" for x in g[:8]]
+        L.append("")
+
     sug = suggest(eng)[:steps]
     if sug:
         L += ["## 下一步(前幾名)", ""]
