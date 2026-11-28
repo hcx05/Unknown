@@ -55,3 +55,11 @@ def test_demo_showcases_password_reuse():
     assert any(g["count"] >= 2 for g in shared)  # svc_sql / svc_backup share a password
     multi = analysis.multi_host_creds(eng)
     assert any(len(m["hosts"]) >= 2 for m in multi)  # svc_sql valid on two hosts
+
+
+def test_demo_has_privileged_account_highlighted():
+    from foothold import brief, demo
+    eng = demo.build()
+    svc = next(u for u in eng.users if u["user"] == "svc_sql")
+    assert "admincount" in svc["tags"] and "spn" in svc["tags"]
+    assert "特權帳號(admincount,高價值目標):svc_sql" in brief.render(eng)

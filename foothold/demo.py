@@ -60,6 +60,10 @@ def build() -> Engagement:
     eng.flags[QUESTIONS[0]] = "note.txt"
     eng.flags[QUESTIONS[2]] = "HTB{demo_user_flag}"
     eng.log("flag Q3 user flag", kind="flag")
+    # svc_sql is an over-privileged SQL service account (classic Kerberoast -> DA):
+    # tag it admincount so the demo shows privileged-target highlighting
+    from . import users as _users
+    _users.merge(eng, [("svc_sql", ["admincount"])], "demo")
     return eng
 
 

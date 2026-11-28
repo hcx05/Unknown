@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `demo` 把 svc_sql 設為 admincount(過度授權的服務帳號),展示特權帳號高亮與 Kerberoast ★ 優先排序。
 - `status` 也顯示狀態行(已拿下幾台、網域是否淪陷、flag 數)。
 - `creds --export` 的 Kerberos 雜湊檔會標出其中幾筆是 RC4(破解較快,建議先跑)。
 - `brief --json` 的 users 區塊加 `privileged` 清單(啟用中的 admincount 帳號),方便程式/skill 直接鎖定高價值目標。
