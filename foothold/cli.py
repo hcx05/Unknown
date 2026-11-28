@@ -581,7 +581,7 @@ def cmd_export(a) -> int:
     from . import obsidian
     eng = _resolve(a.engagement)
     kept: list = []
-    files = obsidian.export(eng, a.out, reveal=a.reveal, kept=kept)
+    files = obsidian.export(eng, a.out, reveal=a.reveal, kept=kept, omit_free_text=a.no_free_text)
     print(f"✓ 匯出 {len(files)} 個檔案到 {Path(a.out) / files[0].parent.name if files else a.out}")
     for p in kept:
         print(f"  保留你手寫/手改的檔案:{p.name}")
@@ -1233,9 +1233,9 @@ def cmd_report(a) -> int:
     fmt = a.format or ("html" if a.out and a.out.lower().endswith((".html", ".htm")) else "md")
     if fmt == "html":
         from . import html_report
-        text = html_report.render(eng, reveal=a.reveal)
+        text = html_report.render(eng, reveal=a.reveal, omit_free_text=a.no_free_text)
     else:
-        text = report.render(eng, reveal=a.reveal)
+        text = report.render(eng, reveal=a.reveal, omit_free_text=a.no_free_text)
     if a.out:
         from .store import write_output
         write_output(Path(a.out), text, private=a.reveal)
@@ -1346,7 +1346,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("report", help="產生 Markdown 報告")
     sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true", help="顯示明文密碼/雜湊")
-    sp.add_argument("--format", choices=["md", "html"], help="預設 md;--out 結尾是 .html 時自動用 html"); sp.set_defaults(func=cmd_report)
+    sp.add_argument("--format", choices=["md", "html"], help="預設 md;--out 結尾是 .html 時自動用 html")
+    sp.add_argument("--no-free-text", action="store_true", help="對外分享用:不含你打的筆記、finding 說明/證據與指令(已登錄的密碼/flag 本來就會遮蔽,這個選項處理沒登錄過的)"); sp.set_defaults(func=cmd_report)
 
     sp = sub.add_parser("notes", help="檢查建議指向的 Pentest-Note 筆記是否都存在(exit 0/4)")
     sp.add_argument("--root"); sp.add_argument("-v", "--verbose", action="store_true"); sp.set_defaults(func=cmd_notes)
@@ -1363,7 +1364,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("export", help="匯出成 Obsidian 資料夾(README、hosts/、creds、timeline)")
     sp.add_argument("out", help="輸出目錄,例如 ../Pentest-Note/Engagements")
-    sp.add_argument("--reveal", action="store_true"); sp.set_defaults(func=cmd_export)
+    sp.add_argument("--reveal", action="store_true")
+    sp.add_argument("--no-free-text", action="store_true", help="對外分享用:不含你打的筆記、finding 說明/證據與指令(已登錄的密碼/flag 本來就會遮蔽,這個選項處理沒登錄過的)"); sp.set_defaults(func=cmd_export)
 
     sp = sub.add_parser("writeup", help="依 HTB-Academy writeup 版型產生骨架(答案表、偵察、步驟、攻擊鏈、防禦)")
     sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true"); sp.add_argument("--force", action="store_true")

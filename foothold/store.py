@@ -255,16 +255,26 @@ class Engagement:
 def _from_dict(d: dict) -> Engagement:
     d = dict(d)
     extra = {k: v for k, v in d.items() if k not in Engagement.__dataclass_fields__}
+    unknown: set[str] = set()
+
+    def build(cls, obj: dict):
+        # keep only fields this version knows; remember the rest so the file
+        # is not written back (that would drop them)
+        unknown.update(f"{cls.__name__}.{k}" for k in obj if k not in cls.__dataclass_fields__)
+        return cls(**{k: v for k, v in obj.items() if k in cls.__dataclass_fields__})
+
     hosts = []
     for h in d.pop("hosts", []):
         h = dict(h)
-        h["services"] = [Service(**s) for s in h.get("services", [])]
-        hosts.append(Host(**h))
+        h["services"] = [build(Service, s) for s in h.get("services", [])]
+        hosts.append(build(Host, h))
     eng = Engagement(**{k: v for k, v in d.items() if k in Engagement.__dataclass_fields__ and k not in ("creds", "findings", "timeline")})
     eng.hosts = hosts
-    eng.creds = [Credential(**c) for c in d.get("creds", [])]
-    eng.findings = [Finding(**f) for f in d.get("findings", [])]
-    eng.timeline = [Event(**e) for e in d.get("timeline", [])]
+    eng.creds = [build(Credential, c) for c in d.get("creds", [])]
+    eng.findings = [build(Finding, f) for f in d.get("findings", [])]
+    eng.timeline = [build(Event, e) for e in d.get("timeline", [])]
+    if unknown:
+        eng._readonly = "含這版不認得的欄位(" + "、".join(sorted(unknown)[:5]) + ")"
     # top-level fields this version does not know are kept and written back
     eng._extra = extra
     return eng
@@ -304,7 +314,8 @@ def write_output(path: Path, text: str, private: bool) -> None:
 
 def _private_write(path: Path, data: bytes) -> None:
     """Atomic write of an owner-only file."""
-    tmp = path.with_name(path.name + ".tmp")
+    # unique per writer: two processes never share (and clobber) one temp file
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{os.urandom(4).hex()}.tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, PRIVATE_FILE)
     try:
         view = memoryview(data)
@@ -354,11 +365,15 @@ def undo(name: str, root: Path | None = None) -> Path:
     snaps = history(name, root)
     if not snaps:
         raise FileNotFoundError("沒有可還原的歷史版本")
-    latest = snaps[-1]
-    target = path_for(name, root)
-    json.loads(latest.read_text(encoding="utf-8"))  # refuse to restore a corrupt snapshot
-    _private_write(target, latest.read_bytes())
-    latest.unlink()
+    with lock(name, root):  # same lock as save: no write can interleave
+        snaps = history(name, root)
+        if not snaps:
+            raise FileNotFoundError("沒有可還原的歷史版本")
+        latest = snaps[-1]
+        target = path_for(name, root)
+        json.loads(latest.read_text(encoding="utf-8"))  # refuse to restore a corrupt snapshot
+        _private_write(target, latest.read_bytes())
+        latest.unlink()
     return latest
 
 
@@ -366,33 +381,76 @@ def _digest(data: bytes | None) -> str | None:
     return hashlib.sha256(data).hexdigest() if data is not None else None
 
 
+_HELD: dict[str, int] = {}  # lock path -> depth, so one process can nest locks
+
+
+def _lock_path(name: str, root: Path | None = None) -> Path:
+    """Locks live under the data root, not in the engagement folder, so they
+    still mean the same engagement while a rename or archive moves that folder."""
+    d = (root or home()) / ".locks"
+    _private_dir(d)
+    return d / f"{slugify(name)}.lock"
+
+
 @contextlib.contextmanager
-def _locked(folder: Path):
-    """Cross-process lock for one engagement (POSIX flock; best effort elsewhere)."""
-    try:
-        import fcntl
-    except ImportError:  # pragma: no cover - Windows
-        yield
+def lock(name: str, root: Path | None = None):
+    """Cross-process exclusive lock for one engagement, shared by save, undo,
+    rename and archive. Reentrant within a process."""
+    path = _lock_path(name, root)
+    key = str(path)
+    if _HELD.get(key):
+        _HELD[key] += 1
+        try:
+            yield
+        finally:
+            _HELD[key] -= 1
         return
-    fd = os.open(folder / ".lock", os.O_RDWR | os.O_CREAT, PRIVATE_FILE)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, PRIVATE_FILE)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        yield
+        try:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        except ImportError:  # Windows: lock the first byte of the lock file
+            import msvcrt
+            while True:
+                try:
+                    msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:  # LK_LOCK gives up after ~10s; keep waiting
+                    continue
+        _HELD[key] = 1
+        try:
+            yield
+        finally:
+            _HELD.pop(key, None)
+            try:
+                import fcntl
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            except ImportError:
+                import msvcrt
+                os.lseek(fd, 0, 0)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
     finally:
-        fcntl.flock(fd, fcntl.LOCK_UN)
         os.close(fd)
+
+
+def check_writable(eng: Engagement) -> None:
+    """Raise unless this version may write the engagement back."""
+    newer = getattr(eng, "_newer_schema", None)
+    if newer:
+        raise NewerSchemaError(f"{eng.name} 是較新版 Foothold 寫的(schema {newer}),這版只讀不寫,以免刪掉新欄位;請更新 Foothold")
+    why = getattr(eng, "_readonly", None)
+    if why:
+        raise NewerSchemaError(f"{eng.name} {why},這版只讀不寫,以免刪掉資料;請更新 Foothold")
 
 
 def save(eng: Engagement, root: Path | None = None) -> Path:
     """Write the engagement. A copy that came from load() is only written if
     the file is still what was loaded; otherwise ConflictError (nobody's change
     is silently lost). A file from a newer Foothold is never written back."""
-    newer = getattr(eng, "_newer_schema", None)
-    if newer:
-        raise NewerSchemaError(f"{eng.name} 是較新版 Foothold 寫的(schema {newer}),這版只讀不寫,以免刪掉新欄位;請更新 Foothold")
+    check_writable(eng)
     p = path_for(eng.name, root)
     _private_dir(p.parent.parent, existing_too=False)
-    _private_dir(p.parent)
     d = asdict(eng)
     for k, v in getattr(eng, "_extra", {}).items():
         d.setdefault(k, v)
@@ -400,11 +458,16 @@ def save(eng: Engagement, root: Path | None = None) -> Path:
     # lone surrogates (from \ud800 in imported JSON) cannot be UTF-8 encoded:
     # replace them, and encode before taking a snapshot so a failure costs none
     data = new_text.encode("utf-8", errors="replace")
-    with _locked(p.parent):
+    with lock(eng.name, root):
         cur = p.read_bytes() if p.exists() else None
         expected = getattr(eng, "_disk", "unset")
         if expected != "unset" and _digest(cur) != expected:
-            raise ConflictError(f"{eng.name} 在你這次操作期間被另一個指令(例如 watch)改過;這次的變更沒有存,請重新執行")
+            if cur is None:
+                raise ConflictError(f"{eng.name} 在你這次操作期間被封存、改名或刪除;這次的變更沒有存")
+            raise ConflictError(f"{eng.name} 在你這次操作期間被另一個指令(例如 watch、undo)改過;這次的變更沒有存,請重新執行")
+        # create the folder only after the check, so a save that lost the
+        # race to archive/rename cannot resurrect a half-empty folder
+        _private_dir(p.parent)
         if cur != data:
             _backup(p)
             _private_write(p, data)

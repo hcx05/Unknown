@@ -202,6 +202,9 @@ foothold writeup --out Blog.md          # 每個步驟填入它之前打的指�
 
 ## 資料安全
 
-- 分享用輸出(brief、`brief --json`、board、Markdown/HTML 報告、writeup、Obsidian)在預設模式下,會把已登錄的密碼與 flag 從所有自由文字(筆記、時間線、finding、指令、script 輸出)裡遮蔽;只有 `--reveal` 才顯示。
-- 同一份 engagement 同時被兩個指令修改時,後存的一方收到衝突訊息,變更不會被默默覆蓋。
-- 存檔是完整寫入後才取代正式檔;較新版 Foothold 寫的資料檔,這版只讀不寫。
+- 分享用輸出(brief、`brief --json`、board、Markdown/HTML 報告、writeup、Obsidian)在預設模式下,會把已登錄的密碼與 flag 從所有自由文字(筆記、時間線、finding、指令、script 輸出)裡遮蔽;只有 `--reveal` 才顯示。4 字元以上的值在任何位置都遮;更短的密碼只在獨立出現時遮(不改其他單字裡的字母);4 字元以下的 flag 答案(多半是題目數字)只在 flag 表遮蔽。
+- 沒登錄過的秘密認不出來。要對外分享時加 `--no-free-text`(`report`、`export`):不輸出你打的筆記、finding 說明/證據與指令。
+- 同一份 engagement 同時被兩個指令修改時,後存的一方收到衝突訊息,變更不會被默默覆蓋;save、undo、rename、archive 共用同一把鎖(放在資料根目錄的 `.locks/`,搬資料夾時仍有效)。
+- `rename` 是全有或全無:資料夾、JSON 裡的名稱、目前案件指標一起改,失敗就全部復原。
+- 存檔是完整寫入後才取代正式檔;較新版 Foothold 寫的資料檔(或含這版不認得的欄位,包括主機、服務等巢狀資料)只讀不寫。
+- 平台:Linux / macOS 在 CI 測試。Windows 沒有列入正式支援,也沒有 CI;程式在 Windows 用 `msvcrt` 檔案鎖、每次寫入用不同暫存檔名,但沒有實機驗證。

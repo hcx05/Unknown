@@ -249,13 +249,16 @@ def _timeline(eng: Engagement, reveal: bool = False) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
-def export(eng: Engagement, out_dir: str | Path, reveal: bool = False, kept: list | None = None) -> list[Path]:
+def export(eng: Engagement, out_dir: str | Path, reveal: bool = False, kept: list | None = None,
+           omit_free_text: bool = False) -> list[Path]:
     """Write the vault folder. Files the user created or edited are never
     deleted or overwritten (an edited page is moved aside, the path is added
     to `kept`)."""
+    from .report import redacted, redacted_free
     if not reveal:
-        from .report import redacted
-        eng = redacted(eng)
+        eng = redacted(eng, omit_free_text)
+    elif omit_free_text:
+        eng = redacted_free(eng)
     root = Path(out_dir) / slugify(eng.name)
     (root / "hosts").mkdir(parents=True, exist_ok=True)
     files = {

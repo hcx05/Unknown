@@ -43,10 +43,12 @@ def _e(s) -> str:
     return escape(str(s or ""), quote=True)
 
 
-def render(eng: Engagement, reveal: bool = False) -> str:
+def render(eng: Engagement, reveal: bool = False, omit_free_text: bool = False) -> str:
+    from .report import redacted, redacted_free
     if not reveal:
-        from .report import redacted
-        eng = redacted(eng)
+        eng = redacted(eng, omit_free_text)
+    elif omit_free_text:
+        eng = redacted_free(eng)
     owned = {v.rsplit(":", 1)[0] for c in eng.creds for v in c.valid_on}
     ns = sum(len(h.services) for h in eng.hosts)
     meta = []

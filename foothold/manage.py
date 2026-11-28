@@ -14,19 +14,33 @@ from .store import Engagement, get_current, home, list_names, load, path_for, sa
 
 
 def rename(old: str, new: str, root: Path | None = None) -> Engagement:
+    """All or nothing: folder, the name inside the JSON and the current
+    pointer change together, or none of them do."""
     root = root or home()
     if slugify(new) in list_names(root):
         raise ValueError(f"{new!r} 已存在")
-    eng = load(old, root)
-    src = path_for(old, root).parent
-    dst = path_for(new, root).parent
-    src.rename(dst)
-    eng.name = new
-    eng.log(f"engagement 改名:{old} → {new}", kind="milestone")
-    save(eng, root)
-    cur = store.current_file(root)
-    if cur.exists() and cur.read_text(encoding="utf-8").strip() == slugify(old):
-        set_current(new, root)
+    # lock both names in a fixed order (no deadlock with another rename)
+    first, second = sorted((slugify(old), slugify(new)))
+    with store.lock(first, root), store.lock(second, root):
+        eng = load(old, root)
+        store.check_writable(eng)  # refuse before anything moves
+        src = path_for(old, root).parent
+        dst = path_for(new, root).parent
+        if dst.exists():
+            raise ValueError(f"{new!r} 已存在")
+        src.rename(dst)
+        try:
+            eng.name = new
+            eng.log(f"engagement 改名:{old} → {new}", kind="milestone")
+            save(eng, root)
+            cur = store.current_file(root)
+            if cur.exists() and cur.read_text(encoding="utf-8").strip() == slugify(old):
+                set_current(new, root)
+        except BaseException:
+            # put everything back; the JSON on disk was not changed if save failed
+            if dst.exists() and not src.exists():
+                dst.rename(src)
+            raise
     return eng
 
 
@@ -38,6 +52,11 @@ def archive(name: str, root: Path | None = None) -> Path:
     """Pack the engagement folder into .archive/<slug>-<stamp>.tar.gz, then remove the folder.
     The tarball is verified before anything is deleted."""
     root = root or home()
+    with store.lock(name, root):  # no save/undo can land between packing and deleting
+        return _archive_locked(name, root)
+
+
+def _archive_locked(name: str, root: Path) -> Path:
     load(name, root)  # must be a valid engagement
     folder = path_for(name, root).parent
     ad = archive_dir(root)

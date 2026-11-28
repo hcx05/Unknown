@@ -27,7 +27,7 @@ def mask(secret: str) -> str:
     secret = _CTRL.sub("", secret or "")
     if not secret:
         return ""
-    if len(secret) <= 2:
+    if len(secret) <= 4:  # first+last of a short secret gives most of it away
         return "•" * len(secret)
     return f"{secret[0]}{'•' * (len(secret) - 2)}{secret[-1]}"
 
@@ -47,26 +47,58 @@ def _mask_opt(m: re.Match) -> str:
     return m.group("opt") + q + mask(inner) + q
 
 
+SHORT_SECRET = 4  # below this, match only whole tokens
+
+
 def _known_secrets(eng) -> list[str]:
-    s = {c.secret for c in eng.creds if len(c.secret or "") >= 4} | {v for v in eng.flags.values() if len(v or "") >= 4}
+    # short flag values are usually quiz answers ("3", "443") that would
+    # mangle counts in the timeline; they stay masked in the flag table only
+    s = {c.secret for c in eng.creds if c.secret} | {v for v in eng.flags.values() if len(v or "") >= SHORT_SECRET}
     return sorted(s, key=len, reverse=True)
 
 
 def redact_text(eng, text: str, secrets: list[str] | None = None) -> str:
-    """Mask every known credential secret and flag value inside free text."""
+    """Mask every known credential secret and flag value inside free text.
+    Secrets of 4+ characters are masked wherever they occur; shorter ones only
+    as a whole token (not next to an ASCII letter or digit), so a 3-character
+    password is caught in "密碼是 abc," but letters inside other words are not
+    rewritten."""
     for s in (secrets if secrets is not None else _known_secrets(eng)):
-        if s in text:
-            text = text.replace(s, mask(s))
+        if len(s) >= SHORT_SECRET:
+            if s in text:
+                text = text.replace(s, mask(s))
+        elif s in text:
+            text = re.sub(rf"(?<![A-Za-z0-9]){re.escape(s)}(?![A-Za-z0-9])", "•" * len(s), text)
     return text
 
 
-def redacted(eng):
+def redacted_free(eng):
+    """--reveal with --no-free-text: keep secrets, drop typed free text."""
+    import copy
+    out = copy.deepcopy(eng)
+    out.timeline = [ev for ev in out.timeline if ev.kind != "note"]
+    out.shell = []
+    for f in out.findings:
+        f.detail, f.evidence = "", ""
+    return out
+
+
+def redacted(eng, omit_free_text: bool = False):
     """A copy of the engagement safe to render for sharing: known secrets and
     flags are masked inside every free-text field (notes, timeline, findings,
     typed commands, script output, privesc clues). Credential and flag records
-    themselves are left for the renderer, which masks them by default."""
+    themselves are left for the renderer, which masks them by default.
+
+    omit_free_text drops what the user typed or pasted (notes, finding
+    detail/evidence, shell commands): the explicit choice for sharing when a
+    secret might sit in text Foothold cannot recognise."""
     import copy
     out = copy.deepcopy(eng)
+    if omit_free_text:
+        out.timeline = [ev for ev in out.timeline if ev.kind != "note"]
+        out.shell = []
+        for f in out.findings:
+            f.detail, f.evidence = "", ""
     sec = _known_secrets(eng)
     if not sec:
         return out
@@ -114,9 +146,9 @@ def user_tag_line(eng) -> str:
     return " ｜ ".join(parts)
 
 
-def render(eng: Engagement, reveal: bool = False, next_steps: int = 8) -> str:
-    if not reveal:
-        eng = redacted(eng)
+def render(eng: Engagement, reveal: bool = False, next_steps: int = 8, omit_free_text: bool = False) -> str:
+    if not reveal or omit_free_text:
+        eng = redacted(eng, omit_free_text) if not reveal else redacted_free(eng)
     L: list[str] = []
     L.append(f"# {eng.name}")
     L.append("")

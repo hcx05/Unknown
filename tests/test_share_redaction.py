@@ -46,3 +46,37 @@ def test_known_secrets_never_in_default_outputs(tmp_path):
 def test_reveal_still_shows_them(tmp_path):
     eng = _eng()
     assert PW in report.render(eng, reveal=True)
+
+
+SHORT = "Q7z"  # fictional 3-character password
+
+
+def _short_eng():
+    eng = Engagement(name="short", scope=["10.0.0.0/24"])
+    eng.host("10.0.0.5", create=True)
+    eng.creds.append(Credential(id=1, user="amy", secret=SHORT, valid_on=["10.0.0.5:ssh"]))
+    eng.flags["count"] = "3"
+    eng.log(f"amy 的密碼是 {SHORT},試過可登入", kind="note")
+    eng.log("匯入 scan(nmap):+3 主機", kind="cmd")
+    eng.findings.append(Finding(title="弱密碼", host="10.0.0.5", severity="high", detail=f"密碼 {SHORT} 太短",
+                                evidence=f"login ok ({SHORT})", id=1))
+    return eng
+
+
+def test_short_secret_masked_everywhere(tmp_path):
+    import re
+    token = re.compile(rf"(?<![A-Za-z0-9]){SHORT}(?![A-Za-z0-9])")
+    eng = _short_eng()
+    leaks = [name for name, text in _outputs(eng, tmp_path) if token.search(text)]
+    assert leaks == []
+    assert "+3 主機" in report.render(eng)  # a short quiz answer does not mangle counts
+
+
+def test_no_free_text_drops_notes_findings_detail_and_commands(tmp_path):
+    eng = _eng()
+    eng.log("unregistered secret Fict-Unlisted9", kind="note")
+    md = report.render(eng, omit_free_text=True)
+    html = html_report.render(eng, omit_free_text=True)
+    files = obsidian.export(eng, tmp_path, omit_free_text=True)
+    blob = md + html + "".join(p.read_text(encoding="utf-8") for p in files)
+    assert "Fict-Unlisted9" not in blob and "在 share 找到" not in blob

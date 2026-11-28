@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- 第三次審查修正(5 項,測試在 tests/test_share_redaction.py、tests/test_lifecycle_locking.py):
+  - 短密碼:1–3 字元的已登錄密碼在自由文字中以獨立 token 遮蔽(不改其他單字);`mask()` 對 4 字元以下一律全遮。新增 `report --no-free-text`、`export --no-free-text`,對外分享時不輸出筆記、finding 說明/證據與指令。
+  - `rename` 全有或全無:移動前先確認可寫,儲存失敗就把資料夾搬回;資料夾、JSON 名稱、目前案件指標一致。
+  - save、undo、rename、archive 共用同一把跨程序鎖,鎖放在資料根目錄 `.locks/<名稱>.lock`(搬資料夾仍有效,同程序可重入);存檔在鎖內先比對再建資料夾,所以封存後的遲到寫入會收到「被封存、改名或刪除」衝突,不會把資料夾變回來。兩個真實程序同時寫同一案件的測試確認沒有遺失。
+  - 巢狀未知欄位(主機、服務、憑證、finding、事件)不再讓 load 崩潰:只解析認得的欄位,並把檔案標為只讀。
+  - Windows:用 `msvcrt` 檔案鎖、暫存檔名改為每次唯一;文件註明 Windows 未列入正式支援、無 CI。
 - 第二次外部審查修正(8 項,回歸測試在 tests/test_share_redaction.py、tests/test_persistence_safety.py):
   - 預設(未 `--reveal`)的 brief、`brief --json`、board、Markdown/HTML 報告、writeup、Obsidian 匯出,會先把已登錄的密碼與 flag 從所有自由文字遮蔽(筆記、時間線、finding 標題/說明/證據、指令、script 輸出、提權線索),在截斷與跳脫之前處理;測試搜尋整份輸出確認沒有明文。
   - 同時編輯不再遺失資料:load 記住當時的檔案內容,save 在跨程序鎖內檢查;檔案已被別人改過就拒存並明確說明(`ConflictError`),`watch` 遇到衝突會重載後重掃。
