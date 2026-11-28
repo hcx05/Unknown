@@ -58,3 +58,32 @@ def test_export_uncracked_hashes(tmp_path, monkeypatch, capsys):
     f = out_dir / "krb5asrep.txt"
     assert f.read_text() == ASREP and oct(os.stat(f).st_mode & 0o777) == "0o600"
     assert main(["creds", "--uncracked", "--export", str(out_dir)]) == 1   # never overwrite
+
+
+NTDS = ("[*] Using the DRSUAPI method to get NTDS.DIT secrets\n"
+        "lab.htb\\jdoe:1103:aad3b435b51404eeaad3b435b51404ee:0011223344556677889900aabbccddee:::\n"
+        "lab.htb\\svc:1104:aad3b435b51404eeaad3b435b51404ee:112233445566778899aabbccddeeff00:::\n")
+MIMI = ("mimikatz # sekurlsa::logonpasswords\n"
+        "\t * Username : helen\n\t * Domain   : LAB\n\t * Password : Fict-shared-9\n"
+        "\t * Username : george\n\t * Domain   : LAB\n\t * Password : Fict-shared-9\n")
+
+
+def test_ad_domain_compromise_and_reuse(tmp_path, monkeypatch, capsys):
+    import json as _json
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    (tmp_path / "scan.gnmap").write_text(GNMAP)
+    (tmp_path / "ntds.txt").write_text(NTDS)
+    (tmp_path / "mimi.txt").write_text(MIMI)
+    main(["new", "dc", "--scope", "10.0.0.0/24", "--domain", "lab.htb"])
+    assert main(["import", str(tmp_path / "scan.gnmap"), str(tmp_path / "ntds.txt"), str(tmp_path / "mimi.txt")]) == 0
+    capsys.readouterr()
+    main(["board"])
+    board = capsys.readouterr().out
+    assert "網域已淪陷" in board          # NTDS dump => domain owned
+    assert "密碼重用" in board            # helen/george share a password
+    assert "Fict-shared-9" not in board   # secret stays masked
+    main(["brief", "--json"])
+    snap = _json.loads(capsys.readouterr().out)
+    assert snap["domain_owned"] is True
+    assert any(g["count"] >= 2 for g in snap["reuse"]["shared_secrets"])
+    assert "Fict-shared-9" not in _json.dumps(snap, ensure_ascii=False)
