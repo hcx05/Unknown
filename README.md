@@ -94,6 +94,7 @@ foothold writeup --out writeup.md      # 答案表、偵察、步驟、攻擊鏈
 | `report [--out --reveal --format md\|html]` | 產生 Markdown 或單檔離線 HTML 報告(`--out x.html` 自動選 HTML) |
 | `observe [--accept N\|all] [--dismiss N]` | 從已存掃描輸出找設定問題(SMB 簽章、FTP 匿名、.git)與情報(憑證主機名、AD 網域),以及網域層級問題(不需預驗證帳號、無鎖定、密碼過短、無限制委派);只提議,接受才寫入 |
 | `export <dir> [--reveal]` | 匯出 Obsidian 資料夾;放進 Pentest-Note vault,`[[...]]` 直接連到你的筆記 |
+| `vault <cpts-prep-vault> [--reveal]` | 填 cpts-prep-vault 的 Exam:`Exam/Targets/`、`Exam/Findings/` 各一篇筆記(frontmatter 和範本相同,Targets.base、Findings.base 直接列出),`Exam/Foothold/` 放憑證表與 Reuse Matrix、flag 表、網段圖(Network Map.canvas);你改過的檔一律不覆寫 |
 | `writeup [--out --reveal --force]` | 依 HTB-Academy writeup 版型產生骨架:答案表、偵察、由時間線里程碑生成的步驟、攻擊鏈、防禦(依 finding 自動帶修補建議);不覆蓋已存在檔案 |
 | `undo [--list]` | 還原上一次存檔前的狀態(每次有變動才自動快照,保留最近 20 版,可連續還原) |
 | `stats [--platform HTB]` | 跨所有 engagement 的學習統計:到第一組憑證/flag/管理員的中位耗時、最常見服務與 finding、題目進度、用過的提權線索、破解類型 |

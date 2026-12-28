@@ -590,6 +590,23 @@ def cmd_export(a) -> int:
     return 0
 
 
+def cmd_vault(a) -> int:
+    from . import cptsvault
+    eng = _resolve(a.engagement)
+    try:
+        res = cptsvault.export(eng, a.vault, reveal=a.reveal)
+    except FileNotFoundError as e:
+        return _err(str(e))
+    print(f"✓ 寫入 {len(res['written'])} 個檔案到 {a.vault}(Exam/Targets、Exam/Findings、Exam/Foothold)")
+    for p in res["kept"]:
+        print(f"  保留你改過的檔案,沒有覆寫:{p.name}")
+    for p in res["removed"]:
+        print(f"  刪除不再需要、也沒被你改過的檔案:{p.name}")
+    if not a.reveal:
+        print("  密碼/flag 已遮蔽;加 --reveal 才寫原值(檔案只有你能讀)。")
+    return 0
+
+
 def cmd_observe(a) -> int:
     from .observe import observe
     from .store import now_iso
@@ -1373,6 +1390,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("out", help="輸出目錄,例如 ../Pentest-Note/Engagements")
     sp.add_argument("--reveal", action="store_true")
     sp.add_argument("--no-free-text", action="store_true", help="對外分享用:不含你打的筆記、finding 說明/證據與指令(已登錄的密碼/flag 本來就會遮蔽,這個選項處理沒登錄過的)"); sp.set_defaults(func=cmd_export)
+
+    sp = sub.add_parser("vault", help="填 cpts-prep-vault 的 Exam:Targets、Findings 筆記(給 Bases 表格用)與 Exam/Foothold/ 的憑證、flag、網段圖")
+    sp.add_argument("vault", help="cpts-prep-vault 的根目錄(裡面要有 Exam/)")
+    sp.add_argument("--reveal", action="store_true", help="寫入密碼與 flag 原值")
+    sp.set_defaults(func=cmd_vault)
 
     sp = sub.add_parser("writeup", help="依 HTB-Academy writeup 版型產生骨架(答案表、偵察、步驟、攻擊鏈、防禦)")
     sp.add_argument("--out"); sp.add_argument("--reveal", action="store_true"); sp.add_argument("--force", action="store_true")
