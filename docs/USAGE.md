@@ -72,7 +72,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | Metasploit `scanner/*/…_login` | 主控台輸出存檔 | 成功登入的帳密,標記在哪台哪個服務可用(失敗的略過) |
 | ldapdomaindump `domain_users.json` | 原檔 | 帳號與 asrep/spn/disabled/admincount/desc-pw 標記(描述內容不存) |
 | snmpwalk | 主控台輸出存檔,匯入時加 `--url snmp://<IP>`,或檔名帶 IP(`snmpwalk_10.0.0.5.txt`,`watch` 也適用) | sysDescr/sysName/sysContact;值看起來含帳密(程式參數裡的 `-p`、password=…)時只記筆數不存內容,`observe` 提議 finding |
-| ssh-audit | 主控台輸出存檔,`--url ssh://<IP>` 或檔名帶 IP | 軟體版本、[fail] 演算法、列出的 CVE;`observe` 提議「SSH 支援不安全的演算法」 |
+| ssh-audit | 主控台輸出存檔,`--url ssh://<IP>` 或檔名帶 IP;SSH 不在 22 埠時用 `--url ssh://<IP>:<埠>` | 軟體版本、[fail] 演算法、列出的 CVE;`observe` 提議「SSH 支援不安全的演算法」 |
 | `smbclient -L` | 主控台輸出存檔,匯入時加 `--url smb://<IP>`,或檔名帶 IP(輸出裡沒有目標) | share 名稱(權限未知,記為 LIST,不觸發 share finding) |
 | `net accounts`(`/domain`) | 主控台輸出存檔 | 密碼政策:最短長度、鎖定門檻、鎖定時間與觀察窗;任何匯入檔裡有 enum4linux 式政策段落也會一併記下 |
 | impacket-GetADUsers `-all` | 主控台輸出存檔 | 使用者帳號名稱 |

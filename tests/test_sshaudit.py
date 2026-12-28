@@ -30,3 +30,44 @@ def test_sshaudit():
     obs = {o.title: o for o in observe.observe(eng)}
     assert "diffie-hellman-group1-sha1" in obs["SSH 支援不安全的演算法"].detail
     assert "SSH 支援不安全的演算法" in writeup.REMEDIATION
+
+
+def _eng_with_ssh_on(port):
+    eng = store.Engagement(name="s", scope=["10.0.0.0/24"])
+    h = store.Host(ip="10.0.0.70")
+    h.services.append(store.Service(port=port, name="ssh"))
+    eng.hosts.append(h)
+    return eng
+
+
+def test_url_port_used_when_output_has_no_target_line():
+    """ssh-audit 3.1 實際的一般輸出沒有 target 行；`--url ssh://IP:2222` 的埠要用上，不能另外長出 22/tcp。"""
+    eng = _eng_with_ssh_on(2222)
+    ingest.ingest_text(eng, OUT, "audit.txt", base_url="ssh://10.0.0.70:2222")
+    h = eng.host("10.0.0.70")
+    assert [s.port for s in h.services] == [2222]
+    assert "failing algorithms" in h.service(2222).scripts["ssh-audit"]
+
+
+def test_target_line_in_output_wins_over_url():
+    eng = _eng_with_ssh_on(2200)
+    out = "(gen) target: 10.0.0.70:2200\n" + OUT
+    ingest.ingest_text(eng, out, "audit.txt", base_url="ssh://10.0.0.70:2222")
+    assert [s.port for s in eng.host("10.0.0.70").services] == [2200]
+
+
+def test_url_without_port_keeps_22():
+    eng = _eng_with_ssh_on(22)
+    ingest.ingest_text(eng, OUT, "audit.txt", base_url="ssh://10.0.0.70")
+    assert [s.port for s in eng.host("10.0.0.70").services] == [22]
+
+
+def test_port_from():
+    from foothold import smbmap
+    assert smbmap.port_from("ssh://10.0.0.5:2222") == 2222
+    assert smbmap.port_from("10.0.0.5:2222") == 2222
+    assert smbmap.port_from("ssh://[dead::beef]:2222") == 2222
+    assert smbmap.port_from("ssh://10.0.0.5") is None
+    assert smbmap.port_from("ssh://dead::beef") is None
+    assert smbmap.port_from("ssh://10.0.0.5:0") is None
+    assert smbmap.port_from(None) is None

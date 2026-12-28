@@ -475,6 +475,8 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         ip = smbmap.target_from(base_url) or smbmap.target_from_name(name)
         if not ip:
             raise ValueError("ssh-audit 輸出沒有目標資訊,請加 --url ssh://<IP>(或檔名帶 IP,例:ssh-audit_10.0.0.5.txt)")
+        if not p["port_in_output"] and smbmap.port_from(base_url):
+            p["port"] = smbmap.port_from(base_url)
         st = sshaudit.merge(eng, ip, p)
         if st["skipped_scope"]:
             return f"ssh-audit:{ip} 不在 scope,未匯入"
