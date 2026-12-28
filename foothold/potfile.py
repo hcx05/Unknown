@@ -22,7 +22,8 @@ _TGS = re.compile(r"^\$krb5tgs\$\d+\$\*([^$*:]{1,128})\$([^$*:]{1,253})\$[^*]*\*
 _ASREP = re.compile(r"^\$krb5asrep\$\d+\$([^@:$]{1,128})@([^:$]{1,253}):[0-9a-fA-F]+\$[0-9a-fA-F]+:(.*)$")
 _NETNTLM = re.compile(r"^([^:\s]{1,128})::([^:\s]{1,253}):[0-9a-fA-F]{16}:[0-9a-fA-F]{32}:[0-9a-fA-F]+:(.*)$")
 _IPMI = re.compile(r"^([0-9a-fA-F]{40,1024}:[0-9a-fA-F]{40}):(.*)$")  # hashcat -m 7300: salt:hash:plain
-_CRYPT = re.compile(r"^(\$(?:1|5|6|y|gy|7|2[abxy])\$[./0-9A-Za-z$=,]{8,400}):(.*)$")  # crypt hashes never hold ':'
+_CRYPT = re.compile(r"^(\$(?:1|5|6|y|gy|7|2[abxy])\$[^\s:;*!\\]{8,400}):(.*)$")  # crypt(5): never ':' ';' '*' '!' '\\'
+_DES = re.compile(r"^([./0-9A-Za-z]{13}):(.*)$")  # traditional DES crypt, hashcat -m 1500
 _HEXPLAIN = re.compile(r"^\$HEX\[([0-9a-fA-F]*)\]$")
 _USER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._$-]{0,127}$")
 
@@ -45,7 +46,7 @@ def parse(text: str) -> list[tuple[str, str, str, str]]:
     from .nxc import _ANSI
     for raw in text.splitlines():
         line = _ANSI.sub("", raw).strip()
-        for kind, rx in (("kerberoast", _TGS), ("asrep", _ASREP), ("netntlmv2", _NETNTLM), ("ipmi", _IPMI), ("crypt", _CRYPT), ("nt", _NT)):
+        for kind, rx in (("kerberoast", _TGS), ("asrep", _ASREP), ("netntlmv2", _NETNTLM), ("ipmi", _IPMI), ("crypt", _CRYPT), ("crypt", _DES), ("nt", _NT)):
             m = rx.match(line)
             if m:
                 if kind == "ipmi":

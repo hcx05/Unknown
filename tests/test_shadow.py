@@ -119,3 +119,18 @@ def test_export_splits_by_algorithm(tmp_path, monkeypatch, capsys):
     main(["creds", "--kind", "crypt"])
     listed = capsys.readouterr().out
     assert "[sha512crypt・hashcat -m 1800]" in listed and SHA512 not in listed   # masked by default
+
+
+DES = "0omXH./1V/RPE"   # chpasswd -c DES on the same lab container; hashcat -m 1500 pot line below
+
+
+def test_descrypt_and_odd_salt_chars():
+    text = SHADOW + f"labdes:{DES}:20815:0:99999:7:::\nodd:$1$a%b&c$F8LImTCCGa9TZZRZ4H8yX.:20815::::::\n"
+    p = shadow.parse(text)
+    assert [h["user"] for h in p["hashes"]][-2:] == ["labdes", "odd"]   # crypt(5) allows any printable salt char
+    assert shadow.algo(DES) == ("descrypt", "hashcat -m 1500")
+    assert not shadow.is_crypt("$6$ab;cd$" + "a" * 86) and not shadow.is_crypt("x")
+    eng = _eng()
+    ingest.ingest_text(eng, text, "shadow.txt")
+    st = potfile.merge(eng, potfile.parse(f"{DES}:qwerty\n"))
+    assert st["new"] == 1 and {c.user: c.secret for c in eng.creds if c.kind == "password"} == {"labdes": "qwerty"}
