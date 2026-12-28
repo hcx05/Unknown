@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- scope 閘門補兩個回歸測試(tests/test_store.py):筆記裡的主機名只在該主機 IP 在範圍內時才算在範圍內;精確主機名不會比對到包含它的名稱(`notexample.com`、`example.com.evil.net`)。改壞這兩處時,原本 492 個測試都會通過,現在會失敗。
+- 同時有 IPv4 與 IPv6 主機時,`topology.segments()`(board、報告的網段)與 `foothold targets` 不再丟出 `TypeError`;新增 `store.ip_sort_key`,先排 IPv4 再排 IPv6,各自照位址數值排序。
 - 第三次審查修正(5 項,測試在 tests/test_share_redaction.py、tests/test_lifecycle_locking.py):
   - 短密碼:1–3 字元的已登錄密碼在自由文字中以獨立 token 遮蔽(不改其他單字);`mask()` 對 4 字元以下一律全遮。新增 `report --no-free-text`、`export --no-free-text`,對外分享時不輸出筆記、finding 說明/證據與指令。
   - `rename` 全有或全無:移動前先確認可寫,儲存失敗就把資料夾搬回;資料夾、JSON 名稱、目前案件指標一致。

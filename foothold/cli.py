@@ -774,8 +774,8 @@ def cmd_targets(a) -> int:
         for entry in eng.scope:
             print(entry)
         return 0
-    import ipaddress
-    for ip in sorted(set(ips), key=ipaddress.ip_address):
+    from .store import ip_sort_key
+    for ip in sorted(set(ips), key=ip_sort_key):
         print(ip)
     return 0
 

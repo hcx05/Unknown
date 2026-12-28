@@ -101,3 +101,27 @@ def test_history_is_capped(home, monkeypatch):
         eng.domain = f"d{i}.local"
         store.save(eng)
     assert len(store.history("cap")) == 3
+
+
+def test_hostname_of_out_of_scope_host_is_not_in_scope():
+    # A hostname we noted on a host is only in scope when that host's IP is.
+    # Guards against resolving the hostname and then allowing it unconditionally.
+    eng = Engagement(name="x", scope=["10.10.10.0/24"])
+    h = eng.host("10.10.20.5", create=True)
+    h.hostnames.append("db.corp.local")
+    assert not eng.in_scope("db.corp.local")
+
+
+def test_exact_hostname_scope_does_not_match_substrings():
+    # "example.com" in scope authorises that name only, not names that contain it.
+    eng = Engagement(name="x", scope=["example.com"])
+    assert eng.in_scope("example.com")
+    assert eng.in_scope("EXAMPLE.com")
+    assert not eng.in_scope("notexample.com")
+    assert not eng.in_scope("example.com.evil.net")
+    assert not eng.in_scope("www.example.com")
+
+
+def test_ip_sort_key_mixed_versions():
+    ips = ["fd00::5", "10.10.10.20", "10.10.10.5", "::1"]
+    assert sorted(ips, key=store.ip_sort_key) == ["10.10.10.5", "10.10.10.20", "::1", "fd00::5"]

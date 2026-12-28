@@ -186,3 +186,15 @@ def test_hosts_and_targets(home, capsys):
     assert out.split() == ["10.10.10.5"]
     _, out, _ = run(["targets", "--scope"], capsys)
     assert out.split() == ["10.10.10.0/24"]
+
+
+def test_targets_with_ipv4_and_ipv6_hosts(home, capsys):
+    run(["new", "M", "--scope", "10.10.10.0/24"], capsys)
+    eng = store.load("M")
+    eng.scope.append("fd00::/64")
+    eng.host("fd00::5", create=True)
+    eng.host("10.10.10.20", create=True)
+    eng.host("10.10.10.5", create=True)
+    store.save(eng)
+    _, out, _ = run(["targets"], capsys)
+    assert out.split() == ["10.10.10.5", "10.10.10.20", "fd00::5"]

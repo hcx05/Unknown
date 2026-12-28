@@ -15,6 +15,17 @@ from pathlib import Path
 SCHEMA_VERSION = 1
 
 
+def ip_sort_key(ip: str):
+    """Sort key for IP strings that works when IPv4 and IPv6 are mixed.
+
+    ipaddress refuses to compare an IPv4Address with an IPv6Address, so
+    sorting a mixed list by ip_address() alone raises TypeError. Ordering by
+    (version, address) puts IPv4 first and keeps numeric order within each.
+    """
+    addr = ipaddress.ip_address(ip)
+    return (addr.version, addr)
+
+
 class ConflictError(RuntimeError):
     """The engagement file changed on disk after this copy was loaded."""
 

@@ -94,3 +94,12 @@ def test_reports_include_topology(tmp_path):
     obsidian.export(eng, tmp_path)
     readme = (tmp_path / "t/README.md").read_text(encoding="utf-8")
     assert "## 網段" in readme and "憑證重用" in readme and "Credential-Reuse" in readme
+
+
+def test_segments_with_ipv4_and_ipv6_hosts():
+    eng = Engagement(name="t", scope=["10.10.10.0/24", "fd00::/64"])
+    eng.host("fd00::5", create=True)
+    eng.host("10.10.10.5", create=True)
+    segs = {s.network: s for s in topology.segments(eng)}
+    assert segs["10.10.10.0/24"].hosts == ["10.10.10.5"]
+    assert segs["fd00::/64"].hosts == ["fd00::5"]

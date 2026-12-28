@@ -11,7 +11,7 @@ from __future__ import annotations
 import ipaddress
 from dataclasses import dataclass, field
 
-from .store import Engagement, now_iso
+from .store import Engagement, ip_sort_key, now_iso
 
 PIVOT_NOTE = "06-Lateral-Movement/Pivot-Networking.md"
 REUSE_NOTE = "06-Lateral-Movement/Credential-Reuse.md"
@@ -93,7 +93,7 @@ def segments(eng: Engagement) -> list[Segment]:
     nets.sort(key=lambda n: (-n.prefixlen, int(n.network_address)))
     segs = {str(n): Segment(network=str(n)) for n in nets}
     other = Segment(network="其他")
-    for h in sorted(eng.hosts, key=lambda x: ipaddress.ip_address(x.ip)):
+    for h in sorted(eng.hosts, key=lambda x: ip_sort_key(x.ip)):
         addr = ipaddress.ip_address(h.ip)
         for n in nets:
             if addr.version == n.version and addr in n:
