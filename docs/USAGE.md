@@ -85,7 +85,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | hydra | 主控台輸出存檔(或 `-o`) | 找到的帳密,標記在哪台哪個服務可用 |
 | Metasploit ipmi_dumphashes | 主控台輸出存檔 | IPMI RAKP 雜湊(待破解)、預設密碼命中;`observe` 提議 finding |
 | /etc/shadow | 讀到的 shadow(或備份)、`unshadow passwd shadow` 輸出;`--url ssh://<IP>` 或檔名帶 IP 會記下來源主機 | 每個帳號的 crypt 雜湊(md5crypt、sha256crypt、sha512crypt、bcrypt、yescrypt、傳統 DES);鎖定帳號只計數,空密碼帳號直接列出。`creds --uncracked --export` 依演算法分檔,並標 hashcat 模式或 `john --format=crypt` |
-| hashcat / john | hashcat potfile 或 `--show` 輸出、john.pot | 破解出的密碼對回帳號(NT、Kerberoast、AS-REP、NetNTLMv2、IPMI、shadow crypt) |
+| hashcat / john | hashcat potfile 或 `--show` 輸出、john.pot、`john --show`(對 unshadow 或 shadow 檔) | 破解出的密碼對回帳號(NT、Kerberoast、AS-REP、NetNTLMv2、IPMI、shadow crypt) |
 | Nuclei | `-jsonl` | 結果掛到服務,`observe` 提議 finding |
 | 本機列舉 / LinPEAS / WinPEAS / pspy | 存成文字檔後用 `local <IP> <檔>` | 提權線索 |
 | shell 歷史 | `cmds import ~/.zsh_history` | 碰到 scope 目標的指令(writeup 用) |

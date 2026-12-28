@@ -134,3 +134,36 @@ def test_descrypt_and_odd_salt_chars():
     ingest.ingest_text(eng, text, "shadow.txt")
     st = potfile.merge(eng, potfile.parse(f"{DES}:qwerty\n"))
     assert st["new"] == 1 and {c.user: c.secret for c in eng.creds if c.kind == "password"} == {"labdes": "qwerty"}
+
+
+# john 1.9 `john --show --format=crypt` on the same lab files (unshadow and shadow input)
+JOHN_SHOW_UNSHADOW = ("labuser:Winter2026!:30034:30035::/home/labuser:/bin/sh\n"
+                      "labyes:monkey:30038:30039:Lab labyes:/home/labyes:/bin/bash\n"
+                      "\n2 password hashes cracked, 3 left\n")
+JOHN_SHOW_SHADOW = ("labuser:Winter2026!:20815:0:99999:7:::\n"
+                    "labyes:monkey:20815:0:99999:7:::\n"
+                    "\n2 password hashes cracked, 3 left\n")
+
+
+def test_john_show_both_forms():
+    assert shadow.parse_john_show(JOHN_SHOW_UNSHADOW) == [("labuser", "Winter2026!"), ("labyes", "monkey")]
+    assert shadow.parse_john_show(JOHN_SHOW_SHADOW) == [("labuser", "Winter2026!"), ("labyes", "monkey")]
+    assert ingest.detect(JOHN_SHOW_UNSHADOW) == "john-show" and ingest.detect(JOHN_SHOW_SHADOW) == "john-show"
+    assert ingest.detect(SHADOW) == "shadow"             # a shadow file has no summary line
+    colon = "svc:pa:ss:w0rd:1001:1001::/home/svc:/bin/sh\n1 password hash cracked, 0 left\n"
+    assert shadow.parse_john_show(colon) == [("svc", "pa:ss:w0rd")]
+
+
+def test_john_show_import_and_ambiguous_root():
+    eng = _eng()
+    ingest.ingest_text(eng, SHADOW.replace("labyes:", "root2:"), "a.txt")
+    line = ingest.ingest_text(eng, JOHN_SHOW_SHADOW, "show.txt")
+    assert line.startswith("john --show:新密碼 2(labuser, labyes)")
+    assert {c.user: c.secret for c in eng.creds if c.kind == "password"} == {"labuser": "Winter2026!", "labyes": "monkey"}
+    # root on two hosts with different hashes: a name alone cannot say which one cracked
+    eng2 = _eng()
+    ingest.ingest_text(eng2, f"root:{MD5}:20815:0:99999:7:::\n", "shadow_10.0.0.5.txt")
+    ingest.ingest_text(eng2, f"root:{SHA512}:20815:0:99999:7:::\n", "shadow_10.0.0.6.txt")
+    line = ingest.ingest_text(eng2, "root:toor:20815:0:99999:7:::\n\n1 password hash cracked, 0 left\n", "s.txt")
+    assert "對不到是哪一筆:root" in line and "沒解析出任何新資料" not in line
+    assert not [c for c in eng2.creds if c.kind == "password"]

@@ -105,3 +105,46 @@ def merge(eng: Engagement, p: dict, ip: str = "") -> dict:
         name = algo(h["hash"])[0] or "crypt"
         st["algos"][name] = st["algos"].get(name, 0) + 1
     return st
+
+
+# `john --show <unshadowed.txt|shadow>`: "user:plain:<the rest of that line>" + a summary line
+_JOHN_SUMMARY = re.compile(r"(?m)^\d+ password hash(?:es)? cracked, \d+ left\s*$")
+
+
+def parse_john_show(text: str) -> list[tuple[str, str]]:
+    """[(user, plaintext)]. The plaintext may hold ':', so the tail is matched from the right."""
+    out = []
+    for raw in text.splitlines():
+        f = raw.rstrip("\r\n").split(":")
+        if len(f) < 3 or not _USER.match(f[0]):
+            continue
+        if len(f) >= 9 and all(_DAYS.match(x) for x in f[-7:]):
+            plain = ":".join(f[1:-7])          # shadow input: 7 trailing day fields
+        elif len(f) >= 7 and _ID.match(f[-5]) and _ID.match(f[-4]):
+            plain = ":".join(f[1:-5])          # unshadow input: uid:gid:gecos:home:shell
+        else:
+            continue
+        if plain and (f[0], plain) not in out:
+            out.append((f[0], plain))
+    return out
+
+
+def looks_like_john_show(text: str) -> bool:
+    return bool(_JOHN_SUMMARY.search(text))
+
+
+def merge_john_show(eng: Engagement, rows: list[tuple[str, str]]) -> dict:
+    """Each cracked account becomes a password credential. When several stored crypt
+    hashes share the user name (root on two hosts), the result is ambiguous and skipped."""
+    st = {"new": 0, "users": [], "ambiguous": []}
+    for user, plain in rows:
+        hashes = {c.secret for c in eng.creds if c.kind == "crypt" and c.user == user}
+        if len(hashes) > 1:
+            st["ambiguous"].append(user)
+            continue
+        before = len(eng.creds)
+        eng.add_cred(Credential(user=user, secret=plain, kind="password", source="cracked (john --show)"))
+        if len(eng.creds) > before:
+            st["new"] += 1
+            st["users"].append(user)
+    return st
