@@ -231,7 +231,10 @@ def observe(eng: Engagement) -> list[Observation]:
                         key=f"{h.ip}|{s.key}|{title}", kind="finding", host=h.ip,
                         title=title, severity=sev,
                         detail=(f"{s.key}:{sid} " + "、".join([ln for ln in txt.splitlines() if re.search(rx, ln)][:3]))
-                        if sid in ("wpscan", "snmpwalk", "ssh-audit") else f"{s.key}:nmap {sid} 有回應", note=note,
+                        if sid in ("wpscan", "snmpwalk", "ssh-audit")
+                        # dns.merge writes "AXFR <zone>: …" after a dig axfr import: say so, not "nmap"
+                        else f"{s.key}:dig {txt}" if sid == "dns-zone-transfer" and txt.startswith("AXFR ")
+                        else f"{s.key}:nmap {sid} 有回應", note=note,
                     ))
             # intel: names from TLS certificates
             cert = sc.get("ssl-cert", "")

@@ -16,15 +16,19 @@ from .store import Engagement, Service
 
 _RR = re.compile(r"^(\S{1,253}?)\.?\s+\d+\s+IN\s+(A|AAAA|SOA|NS|CNAME|MX|TXT|PTR|SRV)\s+(\S.*)$")
 _SERVER = re.compile(r"^;;\s*SERVER:\s*([0-9a-fA-F.:]+)#\d+")
+_SERVER_PORT = re.compile(r"^;;\s*SERVER:\s*[0-9a-fA-F.:]+#(\d{1,5})\b")
 _AT = re.compile(r"<<>>.*\baxfr\b.*@(\d{1,3}(?:\.\d{1,3}){3})", re.I)
 _NAME = re.compile(r"^(?=.{1,253}$)(?!-)[A-Za-z0-9_-]{1,63}(?:\.[A-Za-z0-9_-]{1,63})+$")
 
 
 def parse(text: str) -> dict:
     """{server, zone, records: n, a: [(name, ip)]}"""
-    out = {"server": "", "zone": "", "records": 0, "a": []}
+    out = {"server": "", "zone": "", "records": 0, "a": [], "port": 53}
     for raw in text.splitlines():
         line = _ANSI.sub("", raw).strip()
+        mp = _SERVER_PORT.match(line)
+        if mp and 0 < int(mp.group(1)) < 65536:
+            out["port"] = int(mp.group(1))   # `dig -p 5353 …` answers from a non-standard port
         m = _AT.search(line) or _SERVER.match(line)
         if m and not out["server"]:
             out["server"] = m.group(1)
@@ -111,9 +115,10 @@ def merge(eng: Engagement, p: dict) -> dict:
     srv = p["server"]
     if srv and p["zone"] and eng.in_scope(srv) and eng.host(srv) is not None:
         h = eng.host(srv)
-        svc = h.service(53) or h.service(53, "udp")
+        port = p.get("port", 53)
+        svc = h.service(port) or h.service(port, "udp")
         if svc is None:
-            svc = Service(port=53, name="domain")
+            svc = Service(port=port, name="domain")
             h.services.append(svc)
             h.services.sort(key=lambda x: (x.proto, x.port))
         svc.scripts["dns-zone-transfer"] = f"AXFR {p['zone']}: {p['records']} records (SOA/NS/A …)"
