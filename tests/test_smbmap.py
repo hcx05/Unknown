@@ -114,3 +114,14 @@ def test_import_from_stdin(tmp_path, monkeypatch, capsys):
     assert "匯入 stdin — nmap" in out and "列出 3 個 share" in out
     monkeypatch.setattr("sys.stdin", io.StringIO(SMBCLIENT))
     assert main(["import", "-"]) == 1   # no target anywhere
+
+
+def test_smbclient_url_port():
+    """`smbclient -L //IP -p 4445` 的輸出沒有埠；`--url smb://IP:4445` 要把 share 掛到 4445/tcp。"""
+    eng = store.Engagement(name="s", scope=["10.0.0.0/24"])
+    h = store.Host(ip="10.0.0.40")
+    h.services.append(store.Service(port=4445, name="netbios-ssn"))
+    eng.hosts.append(h)
+    ingest.ingest_text(eng, SMBCLIENT, "l.txt", base_url="smb://10.0.0.40:4445")
+    assert [s.port for s in h.services] == [4445]
+    assert ("sambashare", "LIST", "smbclient -L") in nxc.shares(h.service(4445))

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- ssh-audit 匯入:`--url ssh://IP:2222` 的埠會用上。ssh-audit 3.1 的一般輸出沒有 target 行,以前一律掛到 22/tcp,SSH 在別的埠時會多出一個空的 22/tcp、真正的服務反而沒有結果。
+- ssh-audit 匯入:`--url ssh://IP:2222` 的埠會用上。ssh-audit 3.1 的一般輸出沒有 target 行,以前一律掛到 22/tcp,SSH 在別的埠時會多出一個空的 22/tcp、真正的服務反而沒有結果。`smbclient -L` 匯入同樣改用 `--url smb://IP:埠` 的埠(以前一律 445/tcp)。
 - 第三次審查修正(5 項,測試在 tests/test_share_redaction.py、tests/test_lifecycle_locking.py):
   - 短密碼:1–3 字元的已登錄密碼在自由文字中以獨立 token 遮蔽(不改其他單字);`mask()` 對 4 字元以下一律全遮。新增 `report --no-free-text`、`export --no-free-text`,對外分享時不輸出筆記、finding 說明/證據與指令。
   - `rename` 全有或全無:移動前先確認可寫,儲存失敗就把資料夾搬回;資料夾、JSON 名稱、目前案件指標一致。

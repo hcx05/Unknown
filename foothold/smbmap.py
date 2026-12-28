@@ -143,7 +143,7 @@ def target_from(base: str | None) -> str:
         return ""
 
 
-def merge_smbclient(eng: Engagement, ip: str, names: list[str]) -> dict:
+def merge_smbclient(eng: Engagement, ip: str, names: list[str], port: int = 445) -> dict:
     st = {"shares": 0, "skipped_scope": False, "unknown": False}
     if not eng.in_scope(ip):
         st["skipped_scope"] = True
@@ -152,5 +152,5 @@ def merge_smbclient(eng: Engagement, ip: str, names: list[str]) -> dict:
     if h is None:
         st["unknown"] = True
         return st
-    st["shares"] = add_shares(h, [(n, "LIST", "smbclient -L") for n in names])
+    st["shares"] = add_shares(h, [(n, "LIST", "smbclient -L") for n in names], port)
     return st
