@@ -378,7 +378,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         ip = smbmap.target_from(base_url) or smbmap.target_from_name(name)
         if not ip:
             raise ValueError("smbclient -L 輸出沒有目標資訊,請加 --url smb://<IP>(或檔名帶 IP,例:shares_10.0.0.5.txt)")
-        st = smbmap.merge_smbclient(eng, ip, names)
+        st = smbmap.merge_smbclient(eng, ip, names, smbmap.port_from(base_url) or 445)
         if st["skipped_scope"]:
             return f"smbclient:{ip} 不在 scope,未匯入"
         if st["unknown"]:
