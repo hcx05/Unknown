@@ -187,6 +187,16 @@ def _sanitize(h: Host) -> None:
         s.scripts = {_ANSI.sub("", k): _ANSI.sub("", v) for k, v in (s.scripts or {}).items() if isinstance(v, str)}
 
 
+def _is_text_form(val: str, new: Service, cur: Service) -> bool:
+    """-oN 與 -oG 沒有分開的 version 欄位，整個 VERSION 欄（例如 "vsftpd 3.0.3"、
+    "OpenSSH 8.9p1 Ubuntu 3ubuntu0.10 (Ubuntu Linux; protocol 2.0)"）都放進 product。
+    同一個服務已經從 -oX 拿到 product="vsftpd"、version="3.0.3" 時，這段文字只是同一筆
+    資料的另一種寫法；拿它蓋掉 product 會讓畫面與報告變成 "vsftpd 3.0.3 3.0.3"。"""
+    if not val or new.version or not cur.product or not cur.version:
+        return False
+    return val == f"{cur.product} {cur.version}" or val.startswith(f"{cur.product} {cur.version} ")
+
+
 def merge(eng: Engagement, hosts: list[Host]) -> dict:
     """Merge scanned hosts into the engagement. Returns counts for reporting."""
     stats = {"hosts_new": 0, "services_new": 0, "services_updated": 0, "out_of_scope": []}
@@ -220,10 +230,15 @@ def merge(eng: Engagement, hosts: list[Host]) -> dict:
                 changed = False
                 for attr in ("name", "product", "version", "extra"):
                     val = getattr(s, attr)
+                    if attr == "product" and _is_text_form(val, s, cur):
+                        continue  # -oN/-oG 的 VERSION 欄，不蓋掉 -oX 拆好的 product/version
+                    if attr == "product" and val and val != cur.product and not s.version and not s.extra:
+                        # 文字格式的 product 已經含版本與括號裡的說明；舊的 version/extra 不再對得上
+                        cur.version = cur.extra = ""
                     if val and val != getattr(cur, attr):
                         setattr(cur, attr, val)
                         changed = True
-                if s.scripts:
+                if any(cur.scripts.get(k) != v for k, v in s.scripts.items()):
                     cur.scripts.update(s.scripts)
                     changed = True
                 stats["services_updated"] += int(changed)
