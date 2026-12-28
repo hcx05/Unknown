@@ -28,8 +28,29 @@ def test_axfr():
     line = ingest.ingest_text(eng, AXFR, "axfr.txt")
     assert "新主機名 1" in line and "10.0.0.16" in line and "scope 外位址 1" in line
     assert "app.lab.htb" in eng.host("10.0.0.15").hostnames and eng.host("10.0.0.16") is None
-    assert any(o.title == "DNS 允許 zone transfer" for o in observe.observe(eng))
+    obs = [o for o in observe.observe(eng) if o.title == "DNS 允許 zone transfer"]
+    assert obs and obs[0].detail == "53/tcp:dig AXFR lab.htb: 7 records (SOA/NS/A …)"   # not "nmap … 有回應"
     assert ingest.detect("; Transfer failed.\n") is None
+
+
+def test_axfr_non_standard_port():
+    """dig -p 5353 的結果掛到 5353/tcp,不另外長出 53/tcp(本機 BIND 9.18 實測的 SERVER 行格式)。"""
+    text = AXFR.replace("10.0.0.2#53(10.0.0.2)", "10.0.0.2#5353(10.0.0.2)")
+    assert dns.parse(text)["port"] == 5353
+    eng = store.Engagement(name="d", scope=["10.0.0.0/24"])
+    nmap.merge(eng, nmap.parse_normal("Nmap scan report for 10.0.0.2\nPORT STATE SERVICE\n5353/tcp open domain\n"))
+    ingest.ingest_text(eng, text, "axfr.txt")
+    h = eng.host("10.0.0.2")
+    assert [s.port for s in h.services] == [5353] and "dns-zone-transfer" in h.service(5353).scripts
+
+
+def test_nmap_zone_transfer_wording_unchanged():
+    eng = store.Engagement(name="d", scope=["10.0.0.0/24"])
+    h = store.Host(ip="10.0.0.2")
+    h.services.append(store.Service(port=53, name="domain", scripts={"dns-zone-transfer": "\nlab.htb SOA ns.lab.htb\nlab.htb NS ns.lab.htb"}))
+    eng.hosts.append(h)
+    obs = [o for o in observe.observe(eng) if o.title == "DNS 允許 zone transfer"]
+    assert obs[0].detail == "53/tcp:nmap dns-zone-transfer 有回應"
 
 
 GB_DNS = (
