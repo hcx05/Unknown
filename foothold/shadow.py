@@ -17,8 +17,10 @@ from .store import Credential, Engagement
 
 NOTE = "05-Privilege-Escalation/Linux/Shadow-File-Cracking.md"
 
-# $id$ prefixes glibc / libxcrypt write into /etc/shadow
-CRYPT = re.compile(r"^\$(?:1|5|6|y|gy|7|2[abxy])\$[./0-9A-Za-z$=,]{8,400}$")
+# crypt(5) (libxcrypt 4.4.36): a hashed passphrase is printable ASCII with no whitespace and
+# none of : ; * ! \ ; $id$ selects the method, and traditional DES is 13 chars of [./0-9A-Za-z]
+CRYPT = re.compile(r"^(?:\$(?:1|5|6|y|gy|7|2[abxy])\$[!-~]{8,400}|[./0-9A-Za-z]{13})$")
+_FORBIDDEN = re.compile(r"[:;*!\\]")
 _USER = re.compile(r"^[A-Za-z_][A-Za-z0-9._-]{0,31}\$?$")
 _DAYS = re.compile(r"^\d{0,6}$")
 _ID = re.compile(r"^\d{1,10}$")
@@ -32,11 +34,18 @@ _ALGO = {
     "y": ("yescrypt", "john --format=crypt"),
     "gy": ("gost-yescrypt", "john --format=crypt"),
     "7": ("scrypt", "john --format=crypt"),
+    "des": ("descrypt", "hashcat -m 1500"),
 }
+
+
+def is_crypt(h: str) -> bool:
+    return bool(CRYPT.match(h)) and not _FORBIDDEN.search(h)
 
 
 def algo(h: str) -> tuple[str, str]:
     """("sha512crypt", "hashcat -m 1800") for a crypt hash, ("", "") if unknown."""
+    if re.fullmatch(r"[./0-9A-Za-z]{13}", h):
+        return _ALGO["des"]
     m = re.match(r"^\$(1|5|6|y|gy|7|2)[abxy]?\$", h)
     return _ALGO.get(m.group(1), ("", "")) if m else ("", "")
 
@@ -64,7 +73,7 @@ def parse(text: str) -> dict:
         user, pw = f[0], f[1]
         if pw == "":
             out["empty"].append(user)
-        elif CRYPT.match(pw):
+        elif is_crypt(pw):
             if all(h["user"] != user or h["hash"] != pw for h in out["hashes"]):
                 out["hashes"].append({"user": user, "hash": pw})
         elif pw[0] in "!*" or pw == "x":
