@@ -218,8 +218,18 @@ def gaps(eng: Engagement) -> list[str]:
         pset = {p.lower() for p in pending}
         rc4 = sorted({c.user for c in eng.creds if c.user.lower() in pset and enc_label(c.secret) == "RC4"})
         rc4_hint = f"其中 {len(rc4)} 個是 RC4(優先破:{', '.join(rc4[:3])}{'…' if len(rc4) > 3 else ''});" if rc4 else ""
-        g.append(f"{len(pending)} 個帳號的 NetNTLM / Kerberos 雜湊還沒破解({', '.join(pending[:3])}{'…' if len(pending) > 3 else ''}):"
-                 f"{rc4_hint}`foothold creds --uncracked --export <資料夾>` 取出雜湊檔,離線破解後把 potfile `import` 回來(見 {CRACK_NOTE})。")
+        crypt_users = {c.user.lower() for c in eng.creds if c.kind == "crypt"}
+        other_users = {c.user.lower() for c in eng.creds if c.kind.startswith(("netntlm", "krb5", "ipmi"))}
+        note = CRACK_NOTE
+        if pset <= crypt_users - other_users:
+            from .shadow import NOTE as note
+            what = "shadow"
+        elif pset & crypt_users:
+            what = "NetNTLM / Kerberos / shadow"
+        else:
+            what = "NetNTLM / Kerberos"
+        g.append(f"{len(pending)} 個帳號的 {what} 雜湊還沒破解({', '.join(pending[:3])}{'…' if len(pending) > 3 else ''}):"
+                 f"{rc4_hint}`foothold creds --uncracked --export <資料夾>` 取出雜湊檔,離線破解後把 potfile `import` 回來(見 {note})。")
     from .topology import gaps as topo_gaps
     g.extend(topo_gaps(eng))
     from .observe import observe

@@ -5,6 +5,7 @@ Recognised lines (hash:plaintext):
   Kerberoast (TGS)   $krb5tgs$<etype>$*user$realm$spn*$...:<plain>
   AS-REP             $krb5asrep$<etype>$user@realm:...:<plain>
   NetNTLMv2          user::domain:<challenge>:<proof>:<blob>:<plain>
+  crypt (shadow)     $6$salt$hash:<plain>          -> matches a stored crypt credential (john.pot too)
 
 Each result becomes a password credential with source "cracked (<type>)".
 Plaintexts are stored like any other secret (masked in output by default).
@@ -21,6 +22,7 @@ _TGS = re.compile(r"^\$krb5tgs\$\d+\$\*([^$*:]{1,128})\$([^$*:]{1,253})\$[^*]*\*
 _ASREP = re.compile(r"^\$krb5asrep\$\d+\$([^@:$]{1,128})@([^:$]{1,253}):[0-9a-fA-F]+\$[0-9a-fA-F]+:(.*)$")
 _NETNTLM = re.compile(r"^([^:\s]{1,128})::([^:\s]{1,253}):[0-9a-fA-F]{16}:[0-9a-fA-F]{32}:[0-9a-fA-F]+:(.*)$")
 _IPMI = re.compile(r"^([0-9a-fA-F]{40,1024}:[0-9a-fA-F]{40}):(.*)$")  # hashcat -m 7300: salt:hash:plain
+_CRYPT = re.compile(r"^(\$(?:1|5|6|y|gy|7|2[abxy])\$[./0-9A-Za-z$=,]{8,400}):(.*)$")  # crypt hashes never hold ':'
 _HEXPLAIN = re.compile(r"^\$HEX\[([0-9a-fA-F]*)\]$")
 _USER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._$-]{0,127}$")
 
@@ -43,11 +45,13 @@ def parse(text: str) -> list[tuple[str, str, str, str]]:
     from .nxc import _ANSI
     for raw in text.splitlines():
         line = _ANSI.sub("", raw).strip()
-        for kind, rx in (("kerberoast", _TGS), ("asrep", _ASREP), ("netntlmv2", _NETNTLM), ("ipmi", _IPMI), ("nt", _NT)):
+        for kind, rx in (("kerberoast", _TGS), ("asrep", _ASREP), ("netntlmv2", _NETNTLM), ("ipmi", _IPMI), ("crypt", _CRYPT), ("nt", _NT)):
             m = rx.match(line)
             if m:
                 if kind == "ipmi":
                     out.append((kind, m.group(1).lower(), "", _plain(m.group(2))))
+                elif kind == "crypt":
+                    out.append((kind, m.group(1), "", _plain(m.group(2))))  # case matters in crypt hashes
                 elif kind == "nt":
                     if re.fullmatch(r"[0-9a-fA-F]{32}", m.group(2)):
                         break  # an LM:NT pair, not a cracked result
@@ -71,8 +75,10 @@ def merge(eng: Engagement, rows: list[tuple[str, str, str, str]]) -> dict:
     for kind, who, domain, plain in rows:
         if not plain:
             continue
-        if kind in ("nt", "ipmi"):
-            if kind == "nt":
+        if kind in ("nt", "ipmi", "crypt"):
+            if kind == "crypt":
+                owners = [c for c in eng.creds if c.kind == "crypt" and c.secret == who]
+            elif kind == "nt":
                 owners = [c for c in eng.creds if c.kind == "hash" and c.secret.lower().rsplit(":", 1)[-1] == who]
             else:
                 owners = [c for c in eng.creds if c.kind == "ipmi" and c.secret.lower() == who]
