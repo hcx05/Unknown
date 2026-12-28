@@ -1015,12 +1015,16 @@ def cmd_serve(a) -> int:
     from . import demo, serve
     if getattr(a, "demo", False):
         preview = demo.build_preview()
-        loader = lambda: preview
+
+        def loader():
+            return preview
     else:
         name = a.engagement or get_current()
         if not name:
             return _err("沒有選定的 engagement。")
-        loader = lambda: load(name)
+
+        def loader():
+            return load(name)
     try:
         srv = serve.make_app_server(loader, host=a.host, port=a.port, refresh=a.refresh)
     except (ValueError, OSError) as e:
