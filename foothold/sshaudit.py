@@ -19,12 +19,14 @@ _TARGET_PORT = re.compile(r"^\(gen\)\s+target:\s+\S+?:(\d{1,5})")
 
 
 def parse(text: str) -> dict:
-    out = {"banner": "", "software": "", "fail": [], "cves": [], "port": 22}
+    # ssh-audit 3.x 的一般輸出沒有 target 行，連到非 22 埠時 port 要靠 --url 補（見 ingest）
+    out = {"banner": "", "software": "", "fail": [], "cves": [], "port": 22, "port_in_output": False}
     for raw in text.splitlines():
         line = _ANSI.sub("", raw).strip()
         m = _TARGET_PORT.match(line)
         if m:
             out["port"] = int(m.group(1))
+            out["port_in_output"] = True
             continue
         if line.startswith("(gen) banner:"):
             out["banner"] = line.split(":", 1)[1].strip()[:120]

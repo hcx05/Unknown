@@ -118,6 +118,17 @@ def target_from_name(name: str) -> str:
         return ""
 
 
+def port_from(base: str | None) -> int | None:
+    """`--url ssh://10.0.0.5:2222`, `10.0.0.5:2222` or `[dead::beef]:2222` -> 2222, else None."""
+    s = (base or "").strip()
+    s = re.sub(r"^(?:[a-z]{2,8}:)?//", "", s).split("/")[0]
+    m = re.fullmatch(r"\[[^\]]+\]:(\d{1,5})", s) or (re.fullmatch(r"[^:\[\]]+:(\d{1,5})", s))
+    if not m:
+        return None
+    port = int(m.group(1))
+    return port if 0 < port < 65536 else None
+
+
 def target_from(base: str | None) -> str:
     """`--url smb://10.0.0.5`, `//10.0.0.5` or a bare IP -> IP, else ""."""
     s = (base or "").strip()
