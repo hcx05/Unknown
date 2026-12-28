@@ -1,7 +1,5 @@
 import json
 
-import pytest
-
 from foothold import cptsvault
 from foothold.cli import main
 from foothold.store import Credential, Engagement, Event, Finding, Service, load, save
