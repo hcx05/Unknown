@@ -7,6 +7,7 @@
 - 新指令 `vault`:把 engagement 寫進 cpts-prep-vault 的 Exam。每台主機一篇 `Exam/Targets/<ip>.md`、每個 finding 一篇 `Exam/Findings/F<id> <標題>.md`,frontmatter 欄位和 vault 範本相同,所以 Targets.base、Findings.base 的表格直接有資料;status/access 只從 Foothold 記錄推出(有可用憑證=user、有管理員 milestone=admin)。`Exam/Foothold/` 放 Credentials(含 Reuse Matrix)、Flags、Network Map.canvas(依網段分組、pivot 畫成箭頭)。用 `.foothold-vault.json` 記住自己寫過的檔:你改過或自己建的檔不覆寫、不搬走,不再需要且沒被改過的才刪。預設遮蔽密碼與 flag。
 - 同一次 `nmap -oA` 的 .xml 與 .nmap/.gnmap 都匯入時,服務不再顯示成「vsftpd 3.0.3 3.0.3」:文字格式的 VERSION 欄只是 -oX 已拆好的 product/version 的另一種寫法,不再蓋掉;文字格式回報不同版本時更新 product 並清掉舊的 version/extra。重新匯入相同輸出時「更新」計數為 0(以前腳本輸出相同也算一筆)。
 - ssh-audit 匯入:`--url ssh://IP:2222` 的埠會用上。ssh-audit 3.1 的一般輸出沒有 target 行,以前一律掛到 22/tcp,SSH 在別的埠時會多出一個空的 22/tcp、真正的服務反而沒有結果。
+- 新匯入格式 `/etc/shadow` 與 `unshadow` 輸出:crypt 雜湊存成 `crypt` 憑證,`creds --uncracked --export` 依演算法分檔並標 hashcat 模式(500/7400/1800/3200)或 `john --format=crypt`(yescrypt)。john.pot 與 hashcat potfile 的 crypt 行會對回帳號。對應 Pentest-Note 的 Shadow-File-Cracking。
 - 第三次審查修正(5 項,測試在 tests/test_share_redaction.py、tests/test_lifecycle_locking.py):
   - 短密碼:1–3 字元的已登錄密碼在自由文字中以獨立 token 遮蔽(不改其他單字);`mask()` 對 4 字元以下一律全遮。新增 `report --no-free-text`、`export --no-free-text`,對外分享時不輸出筆記、finding 說明/證據與指令。
   - `rename` 全有或全無:移動前先確認可寫,儲存失敗就把資料夾搬回;資料夾、JSON 名稱、目前案件指標一致。

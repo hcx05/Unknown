@@ -43,7 +43,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 
 也可以 `foothold import -` 從 stdin 讀(例:`xclip -o | foothold import - --name snmpwalk_10.0.0.5`)。
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、RustScan(主控台 `Open IP:PORT`、`-g`,或接 nmap 的整份輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec(含 `--users`、`--loggedon-users`、`--sessions`)、kerbrute userenum / passwordspray / bruteuser、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、mimikatz(logonpasswords / lsadump::sam)、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、RustScan(主控台 `Open IP:PORT`、`-g`,或接 nmap 的整份輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec(含 `--users`、`--loggedon-users`、`--sessions`)、kerbrute userenum / passwordspray / bruteuser、hashcat potfile / john.pot、/etc/shadow 或 `unshadow` 輸出、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、mimikatz(logonpasswords / lsadump::sam)、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
 
 ### 認得哪些輸出
 
@@ -84,7 +84,8 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | ODAT(`all`/`sidguesser`/`passwordguesser`) | 主控台輸出存檔 | 有效的 Oracle SID、找到的帳密(標記 oracle 可用);`next` 的 SID 步驟顯示已知 SID |
 | hydra | 主控台輸出存檔(或 `-o`) | 找到的帳密,標記在哪台哪個服務可用 |
 | Metasploit ipmi_dumphashes | 主控台輸出存檔 | IPMI RAKP 雜湊(待破解)、預設密碼命中;`observe` 提議 finding |
-| hashcat | potfile 或 `--show` 輸出 | 破解出的密碼對回帳號(NT、Kerberoast、AS-REP、NetNTLMv2、IPMI) |
+| /etc/shadow | 讀到的 shadow(或備份)、`unshadow passwd shadow` 輸出;`--url ssh://<IP>` 或檔名帶 IP 會記下來源主機 | 每個帳號的 crypt 雜湊(md5crypt、sha256crypt、sha512crypt、bcrypt、yescrypt);鎖定帳號只計數,空密碼帳號直接列出。`creds --uncracked --export` 依演算法分檔,並標 hashcat 模式或 `john --format=crypt` |
+| hashcat / john | hashcat potfile 或 `--show` 輸出、john.pot | 破解出的密碼對回帳號(NT、Kerberoast、AS-REP、NetNTLMv2、IPMI、shadow crypt) |
 | Nuclei | `-jsonl` | 結果掛到服務,`observe` 提議 finding |
 | 本機列舉 / LinPEAS / WinPEAS / pspy | 存成文字檔後用 `local <IP> <檔>` | 提權線索 |
 | shell 歷史 | `cmds import ~/.zsh_history` | 碰到 scope 目標的指令(writeup 用) |
@@ -127,7 +128,7 @@ foothold flag user 'HTB{...}'
 foothold note "WinRM 進得去但沒權限讀 C:\\Users\\Administrator"
 ```
 
-破解結果也直接 `import`:hashcat 的 potfile 或 `--show` 輸出(NT、Kerberoast、AS-REP、NetNTLMv2)會變成該帳號的密碼憑證(來源標 `cracked`),NT 雜湊會對回已存的雜湊憑證。
+破解結果也直接 `import`:hashcat 的 potfile 或 `--show` 輸出、john.pot(NT、Kerberoast、AS-REP、NetNTLMv2、shadow crypt)會變成該帳號的密碼憑證(來源標 `cracked`),NT 雜湊與 shadow 的 crypt 雜湊會對回已存的雜湊憑證(crypt 要完全相同,大小寫有差)。
 
 NetExec 的輸出直接 `import`:成功登入會自動變成憑證並標記可用位置,`Pwn3d!` 記為管理員里程碑;`--shares` 的表格也會讀:每個 share 記在登入的帳號(或匿名)名下,`show <IP>` 看得到。
 

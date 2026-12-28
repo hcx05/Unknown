@@ -1,7 +1,7 @@
 """One entry point for every supported tool output, plus folder watching.
 
 detect() looks at the content (not the filename) and returns one of:
-  nmap | rustscan | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | mimikatz | hashdump | potfile | roast |
+  nmap | rustscan | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | mimikatz | hashdump | shadow | potfile | roast |
   responder | ldif | smbmap | smbclient | odat | msf-login | hydra | ipmi | dnsenum | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | ssh-audit | smtp-user-enum | netuser | rpcclient | net-accounts | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from . import bloodhound, dns, e4l, hashdump, ipmi, mimikatz, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, rustscan, smbmap, snmp, sshaudit, users, web, whatweb, wpscan
+from . import bloodhound, dns, e4l, hashdump, ipmi, mimikatz, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, rustscan, shadow, smbmap, snmp, sshaudit, users, web, whatweb, wpscan
 from .store import Credential, Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -45,6 +45,8 @@ def detect(text: str) -> str | None:
         return "mimikatz"
     if hashdump.looks_like(text) and not nxc.parse(text):
         return "hashdump"
+    if shadow.looks_like(text):
+        return "shadow"
     if potfile.looks_like(text):
         return "potfile"
     if roast.looks_like(text) and not nxc.parse(text):
@@ -320,6 +322,22 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if st["empty"]:
             line += f" ｜ 空密碼/停用 {st['empty']}"
         return line
+    if kind == "shadow":
+        p = shadow.parse(text)
+        ip = smbmap.target_from(base_url) or smbmap.target_from_name(name)
+        st = shadow.merge(eng, p, ip)
+        if st["skipped_scope"]:
+            return f"shadow:{ip} 不在 scope,未匯入"
+        algos = "、".join(f"{k} {v}" for k, v in st["algos"].items())
+        eng.log(f"匯入 {name}(shadow{' ' + ip if ip else ''}):+{st['new']} 雜湊({algos})", kind="cmd")
+        line = f"shadow:新雜湊 {st['new']}({algos})"
+        if p["locked"]:
+            line += f" ｜ 鎖定 {len(p['locked'])}"
+        if p["empty"]:
+            line += f" ｜ 沒有密碼(可直接 su):{', '.join(p['empty'][:5])}{'…' if len(p['empty']) > 5 else ''}"
+        if st["new"]:
+            line += f"(`foothold creds --uncracked --export <資料夾>` 取出,離線破解後把 john.pot / potfile import 回來;見 {shadow.NOTE})"
+        return line
     if kind == "responder":
         st = responder.merge(eng, responder.parse(text))
         for u in st["users"]:
@@ -580,7 +598,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、RustScan、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、mimikatz、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、net accounts、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、RustScan、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile / john.pot、/etc/shadow 或 unshadow 輸出、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、mimikatz、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、net accounts、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
 
 
 MAX_ZIP_MEMBERS = 16  # BloodHound zips hold one users.json and one computers.json
