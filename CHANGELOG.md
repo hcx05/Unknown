@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 新指令 `vault`:把 engagement 寫進 cpts-prep-vault 的 Exam。每台主機一篇 `Exam/Targets/<ip>.md`、每個 finding 一篇 `Exam/Findings/F<id> <標題>.md`,frontmatter 欄位和 vault 範本相同,所以 Targets.base、Findings.base 的表格直接有資料;status/access 只從 Foothold 記錄推出(有可用憑證=user、有管理員 milestone=admin)。`Exam/Foothold/` 放 Credentials(含 Reuse Matrix)、Flags、Network Map.canvas(依網段分組、pivot 畫成箭頭)。用 `.foothold-vault.json` 記住自己寫過的檔:你改過或自己建的檔不覆寫、不搬走,不再需要且沒被改過的才刪。預設遮蔽密碼與 flag。
 - 第三次審查修正(5 項,測試在 tests/test_share_redaction.py、tests/test_lifecycle_locking.py):
   - 短密碼:1–3 字元的已登錄密碼在自由文字中以獨立 token 遮蔽(不改其他單字);`mask()` 對 4 字元以下一律全遮。新增 `report --no-free-text`、`export --no-free-text`,對外分享時不輸出筆記、finding 說明/證據與指令。
   - `rename` 全有或全無:移動前先確認可寫,儲存失敗就把資料夾搬回;資料夾、JSON 名稱、目前案件指標一致。
