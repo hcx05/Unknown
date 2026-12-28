@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 同一次 `nmap -oA` 的 .xml 與 .nmap/.gnmap 都匯入時,服務不再顯示成「vsftpd 3.0.3 3.0.3」:文字格式的 VERSION 欄只是 -oX 已拆好的 product/version 的另一種寫法,不再蓋掉;文字格式回報不同版本時更新 product 並清掉舊的 version/extra。重新匯入相同輸出時「更新」計數為 0(以前腳本輸出相同也算一筆)。
 - 第三次審查修正(5 項,測試在 tests/test_share_redaction.py、tests/test_lifecycle_locking.py):
   - 短密碼:1–3 字元的已登錄密碼在自由文字中以獨立 token 遮蔽(不改其他單字);`mask()` 對 4 字元以下一律全遮。新增 `report --no-free-text`、`export --no-free-text`,對外分享時不輸出筆記、finding 說明/證據與指令。
   - `rename` 全有或全無:移動前先確認可寫,儲存失敗就把資料夾搬回;資料夾、JSON 名稱、目前案件指標一致。
