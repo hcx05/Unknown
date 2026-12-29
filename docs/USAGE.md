@@ -43,7 +43,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 
 也可以 `foothold import -` 從 stdin 讀(例:`xclip -o | foothold import - --name snmpwalk_10.0.0.5`)。
 
-支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、RustScan(主控台 `Open IP:PORT`、`-g`,或接 nmap 的整份輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec(含 `--users`、`--loggedon-users`、`--sessions`)、kerbrute userenum / passwordspray / bruteuser、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、mimikatz(logonpasswords / lsadump::sam)、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
+支援自動辨識:nmap(XML / greppable / normal,含 `-sC` 輸出)、RustScan(主控台 `Open IP:PORT`、`-g`,或接 nmap 的整份輸出)、feroxbuster、gobuster dir(要加 `--url`)、ffuf `-of json`、NetExec / CrackMapExec(含 `--users`、`--loggedon-users`、`--sessions`)、kerbrute userenum / passwordspray / bruteuser、hashcat potfile、BloodHound users.json(或 zip)、enum4linux-ng `-oJ`、Responder(主控台或 logs)、Nuclei `-jsonl`、secretsdump、mimikatz(logonpasswords / lsadump::sam)、Kerberoast / AS-REP 雜湊檔、smbmap、smbclient -L、smbclient 的 ls / `recurse ON; ls`、rpcclient、ldapsearch LDIF、`net user`、`net accounts`、onesixtyone、snmpwalk、ssh-audit、showmount、dig axfr、gobuster dns、dnsenum、smtp-user-enum、lookupsid / NetExec `--rid-brute`、GetADUsers、ldapdomaindump、WhatWeb、WPScan、Metasploit ipmi_dumphashes / *_login、hydra、ODAT。
 
 ### 認得哪些輸出
 
@@ -72,6 +72,7 @@ foothold board --live           # 另一個 pane:看板自動刷新
 | Metasploit `scanner/*/…_login` | 主控台輸出存檔 | 成功登入的帳密,標記在哪台哪個服務可用(失敗的略過) |
 | ldapdomaindump `domain_users.json` | 原檔 | 帳號與 asrep/spn/disabled/admincount/desc-pw 標記(描述內容不存) |
 | snmpwalk | 主控台輸出存檔,匯入時加 `--url snmp://<IP>`,或檔名帶 IP(`snmpwalk_10.0.0.5.txt`,`watch` 也適用) | sysDescr/sysName/sysContact;值看起來含帳密(程式參數裡的 `-p`、password=…)時只記筆數不存內容,`observe` 提議 finding |
+| smbclient ls | `smbclient //<IP>/<SHARE> -N -c 'recurse ON; ls'` 的輸出存檔,`--url smb://<IP>/<SHARE>`(埠不是 445 時 `smb://<IP>:<埠>/<SHARE>`) | 該 share 記為可讀(READ,取代 `smbclient -L` 的 LIST);依檔名標出值得先看的檔案(私鑰、密碼庫、web.config／unattend.xml 等設定、腳本、備份與磁碟映像、檔名提到密碼),只看檔名不讀內容;`show <IP> --scripts` 看清單。輸出裡沒有身分,所以不會判定匿名可讀 |
 | ssh-audit | 主控台輸出存檔,`--url ssh://<IP>` 或檔名帶 IP | 軟體版本、[fail] 演算法、列出的 CVE;`observe` 提議「SSH 支援不安全的演算法」 |
 | `smbclient -L` | 主控台輸出存檔,匯入時加 `--url smb://<IP>`,或檔名帶 IP(輸出裡沒有目標) | share 名稱(權限未知,記為 LIST,不觸發 share finding) |
 | `net accounts`(`/domain`) | 主控台輸出存檔 | 密碼政策:最短長度、鎖定門檻、鎖定時間與觀察窗;任何匯入檔裡有 enum4linux 式政策段落也會一併記下 |

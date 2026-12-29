@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 新匯入格式:`smbclient //IP/SHARE -c 'recurse ON; ls'`(或單層 `ls`)。需要 `--url smb://IP/SHARE`;share 記為 READ,並依檔名列出值得先看的檔案(私鑰、.kdbx、web.config、unattend.xml、Groups.xml、腳本、備份與磁碟映像、檔名提到密碼)。
 - 第三次審查修正(5 項,測試在 tests/test_share_redaction.py、tests/test_lifecycle_locking.py):
   - 短密碼:1–3 字元的已登錄密碼在自由文字中以獨立 token 遮蔽(不改其他單字);`mask()` 對 4 字元以下一律全遮。新增 `report --no-free-text`、`export --no-free-text`,對外分享時不輸出筆記、finding 說明/證據與指令。
   - `rename` 全有或全無:移動前先確認可寫,儲存失敗就把資料夾搬回;資料夾、JSON 名稱、目前案件指標一致。
