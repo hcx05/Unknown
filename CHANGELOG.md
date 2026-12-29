@@ -9,6 +9,7 @@
 - ssh-audit 匯入:`--url ssh://IP:2222` 的埠會用上。ssh-audit 3.1 的一般輸出沒有 target 行,以前一律掛到 22/tcp,SSH 在別的埠時會多出一個空的 22/tcp、真正的服務反而沒有結果。`smbclient -L` 匯入同樣改用 `--url smb://IP:埠` 的埠(以前一律 445/tcp)。
 - `dig axfr` 匯入後,observe 的「DNS 允許 zone transfer」證據寫成 `dig AXFR <zone>: N records`,不再說是「nmap dns-zone-transfer 有回應」(接受後會原樣進報告)。`dig -p` 非 53 埠的結果掛到該埠。
 - 新匯入格式 `/etc/shadow` 與 `unshadow` 輸出:crypt 雜湊存成 `crypt` 憑證,`creds --uncracked --export` 依演算法分檔並標 hashcat 模式(500/7400/1800/3200/1500)或 `john --format=crypt`(yescrypt)。也認得傳統 DES(13 字元)。`john --show`(unshadow 或 shadow 輸入)也能匯入;同名帳號有多筆 shadow 雜湊時不猜,請改匯入 john.pot。john.pot 與 hashcat potfile 的 crypt 行會對回帳號。對應 Pentest-Note 的 Shadow-File-Cracking。
+- 新匯入格式:`smbclient //IP/SHARE -c 'recurse ON; ls'`(或單層 `ls`)。需要 `--url smb://IP/SHARE`;share 記為 READ,並依檔名列出值得先看的檔案(私鑰、.kdbx、web.config、unattend.xml、Groups.xml、腳本、備份與磁碟映像、檔名提到密碼)。
 - 第三次審查修正(5 項,測試在 tests/test_share_redaction.py、tests/test_lifecycle_locking.py):
   - 短密碼:1–3 字元的已登錄密碼在自由文字中以獨立 token 遮蔽(不改其他單字);`mask()` 對 4 字元以下一律全遮。新增 `report --no-free-text`、`export --no-free-text`,對外分享時不輸出筆記、finding 說明/證據與指令。
   - `rename` 全有或全無:移動前先確認可寫,儲存失敗就把資料夾搬回;資料夾、JSON 名稱、目前案件指標一致。

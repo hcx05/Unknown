@@ -2,7 +2,7 @@
 
 detect() looks at the content (not the filename) and returns one of:
   nmap | rustscan | wpscan | nuclei | enum4linux-ng | bloodhound | ldapdomaindump | mimikatz | hashdump | john-show | shadow | potfile | roast |
-  responder | ldif | smbmap | smbclient | odat | msf-login | hydra | ipmi | dnsenum | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | ssh-audit | smtp-user-enum | netuser | rpcclient | net-accounts | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
+  responder | ldif | smbmap | smbclient | smbclient-ls | odat | msf-login | hydra | ipmi | dnsenum | axfr | gobuster-dns | showmount | onesixtyone | snmpwalk | ssh-audit | smtp-user-enum | netuser | rpcclient | net-accounts | getadusers | lookupsid | kerbrute | nxc | whatweb | web | None
 Order matters: the more specific formats are checked first.
 ingest_file() imports a file into the engagement and returns a summary line.
 Files are only read; nothing is executed or fetched.
@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from . import bloodhound, dns, e4l, hashdump, ipmi, mimikatz, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, rustscan, shadow, smbmap, snmp, sshaudit, users, web, whatweb, wpscan
+from . import bloodhound, dns, e4l, hashdump, ipmi, mimikatz, msf, odat, ldif, nfs, nmap, nuclei, nxc, potfile, responder, roast, rustscan, shadow, smbls, smbmap, snmp, sshaudit, users, web, whatweb, wpscan
 from .store import Credential, Engagement
 
 MAX_BYTES = 50 * 1024 * 1024  # refuse absurdly large inputs
@@ -59,6 +59,8 @@ def detect(text: str) -> str | None:
         return "ldif"
     if smbmap.looks_like(text):
         return "smbmap"
+    if smbls.looks_like(text):
+        return "smbclient-ls"
     if sshaudit.looks_like(text):
         return "ssh-audit"
     if " = " in text and snmp.looks_like_walk(text):
@@ -383,6 +385,22 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
         if st["unmatched"]:
             line += f" ｜ 對不到已存雜湊 {st['unmatched']}"
         return line
+    if kind == "smbclient-ls":
+        ip, port, share = smbls.target(base_url)
+        ip = smbmap.target_from(ip)
+        if not ip or not share:
+            raise ValueError("smbclient 的 ls 輸出沒有主機與 share,請加 --url smb://<IP>/<SHARE>(埠不是 445 時寫 smb://<IP>:<埠>/<SHARE>)")
+        entries = smbls.parse(text)
+        st = smbls.merge(eng, ip, port, share, entries)
+        if st["skipped_scope"]:
+            return f"smbclient ls:{ip} 不在 scope,未匯入"
+        if st["unknown"]:
+            return f"smbclient ls:{ip} 還沒有掃描結果(先 import nmap)"
+        eng.log(f"匯入 {name}(smbclient ls //{ip}/{share}):{st['files']} 個檔案", kind="cmd")
+        top = "、".join(f"{p.rsplit(chr(92), 1)[-1]}({why})" for p, why in st["notable"][:5])
+        return (f"smbclient ls:{share} 有 {st['files']} 個檔案,記為可讀(READ)"
+                + (f" ｜ 值得先看 {len(st['notable'])} 個:{top}{'…' if len(st['notable']) > 5 else ''}" if st["notable"] else "")
+                + f"(完整清單:foothold show {ip} --scripts)")
     if kind == "smbclient":
         names = smbmap.parse_smbclient(text)
         ip = smbmap.target_from(base_url) or smbmap.target_from_name(name)
@@ -608,7 +626,7 @@ def _ingest(eng: Engagement, text: str, name: str, base_url: str | None, kind: s
     from . import local
     if local.parse(text):
         raise ValueError("這看起來是本機列舉輸出(id、sudo -l、LinPEAS…),請用 `foothold local <IP> <檔>` 記到那台主機")
-    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、RustScan、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile / john.pot、john --show、/etc/shadow 或 unshadow 輸出、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、mimikatz、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、net accounts、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
+    raise ValueError("看不出是哪種工具的輸出(支援 nmap -oX/-oG/-oN、RustScan、feroxbuster、gobuster dir、ffuf JSON、NetExec、kerbrute、hashcat potfile / john.pot、john --show、/etc/shadow 或 unshadow 輸出、BloodHound users.json、enum4linux-ng JSON、Responder、Nuclei JSONL、secretsdump、mimikatz、GetUserSPNs/GetNPUsers 雜湊、smbmap、smbclient -L(加 --url smb://IP)、smbclient 的 ls / recurse ls(加 --url smb://IP/SHARE)、rpcclient enumdomusers/querydispinfo、ldapsearch LDIF、net user、net accounts、onesixtyone、snmpwalk(加 --url snmp://IP)、ssh-audit(加 --url ssh://IP)、showmount -e、dig axfr、gobuster dns、dnsenum、smtp-user-enum、wpscan、whatweb、lookupsid / --rid-brute、GetADUsers、ldapdomaindump、hydra、ODAT、Metasploit *_login / ipmi_dumphashes)")
 
 
 MAX_ZIP_MEMBERS = 16  # BloodHound zips hold one users.json and one computers.json
